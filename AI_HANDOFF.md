@@ -63,6 +63,12 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 
 ## 6. Recent Handoffs / Change Log (newest at top)
 
+### 2026-11-30 · Antigravity · Feature 133b `complete prepare` / `archive` CLI (`feature/133b-complete-prepare-archive-cli`)
+- **What:** Created `packages/create-nexus-devflow/lib/completion-archive.ts` (`prepareCompletionArchive`, `buildCompletionArchiveBuffer`, `executeCompletionArchive`), wired `complete prepare` & `complete archive` in `packages/create-nexus-devflow/bin/create-nexus-devflow.ts`, updated `.agents/skills/complete/reference/completion-archive.md` & `.agents/skills/complete/SKILL.md` (synced to `.claude/skills/`), added real-git tests in `packages/create-nexus-devflow/test/completion-archive.test.ts`, archived `133b-complete-prepare-archive-cli.md`, checked `[x] 133b` in `devflow/build-plan.md`, and refreshed `devflow/context/project-overview.md`.
+- **Why:** Replace inline `node -e` and manual `sourceTree`/`absentOptional`/`specBytes`/`specSha256`/annotation assembly with deterministic, unit-tested CLI helpers.
+- **Verification:** `sync:adapters`, `check` (`129/129` routing, `17/17` regression, `test:package`), `check:static`, `check:budgets`, `npm test` (`241+6+11+7+58`), `check:release`, and live `complete archive 133b-complete-prepare-archive-cli --json` all passed (`0` failures).
+- **Pending / Notes for next agent:** Committed on `feature/133b-complete-prepare-archive-cli`; awaiting Option A delivery gate choice (local squash-merge to `main` or PR/MR). `133c` remains unchecked in `devflow/build-plan.md`.
+
 ### 2026-11-30 · Antigravity · Feature 133a `overview stamp` & `overview check` CLI (`feature/133a-overview-stamp-check-cli`)
 - **What:** Added `stampOverviewContent`, `runOverviewStamp`, and `runOverviewCheck` in `packages/create-nexus-devflow/lib/overview-integrity.ts`; wired `overview stamp` (`--dry-run`, `--json`) and `overview check` (`--json`) in `packages/create-nexus-devflow/bin/create-nexus-devflow.ts`; updated `.agents/skills/overview/SKILL.md` + synced `.claude/skills/overview/SKILL.md`; added unit/CLI tests in `packages/create-nexus-devflow/test/overview-integrity.test.ts`; added Feature `133` (`133a`–`133c`) to `devflow/build-plan.md`, archived `133a-overview-stamp-check-cli.md`, and refreshed `devflow/context/project-overview.md`.
 - **Why:** Replace manual LLM `devflow:source-hash` calculation and `< 20,000` byte checking in user projects with deterministic CLI enforcement while preserving exact byte parity.

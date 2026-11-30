@@ -116,14 +116,7 @@ evidence is missing.
 
 ## Step 1 - log the work
 
-Follow `reference/completion-archive.md` to capture the source tree and compact
-archive annotation before any logging edits. Preserve the exact verified spec
-prefix, its UTF-8 byte length and SHA-256, branch, original HEAD, and local base.
-Record the reference's narrow `absentOptional` proof before creating any optional
-findings/review stub on an older installation; tree absence alone is insufficient.
-Prepare the entire archive, including the sections below and any generated try
-guide, before placing it at its destination in `devflow/history/features/`, `fixes/`, or `rollbacks/`. An existing matching archive
-enters recovery; never overwrite it or append duplicate sections.
+Follow `reference/completion-archive.md` using `npx nexus-devflow complete prepare <xxx-slug> --json` and `npx nexus-devflow complete archive <xxx-slug> [--try-guide-file <path>] --json` to capture `sourceTree`, `absentOptional`, raw `specBytes`/`specSha256`, and the `<!-- devflow:completion ... -->` annotation, validate findings/review gates, and write the archive exclusively (`wx`) before any plan/history bookkeeping edits. An existing matching archive (`archive_exists`) enters recovery; never overwrite it or append duplicate sections.
 
 Check whether the spec is a feature, fix, or rollback. A fix is marked
 `Type: Fix` and has no build-plan number. A rollback is marked `Type: Rollback`

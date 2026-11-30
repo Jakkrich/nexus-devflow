@@ -32,6 +32,10 @@ import {
   runOverviewStamp
 } from "../lib/overview-integrity.js";
 import {
+  executeCompletionArchive,
+  prepareCompletionArchive
+} from "../lib/completion-archive.js";
+import {
   formatHistoryHuman,
   readHistory
 } from "../lib/history.js";
@@ -101,6 +105,7 @@ interface CliOptions {
   | "findings"
   | "doctor"
   | "overview"
+  | "complete"
   | "archive"
   | "check-gate"
   | "verify-layers"
@@ -108,8 +113,12 @@ interface CliOptions {
   | "mcp"
   | "skill"
   | "skills";
-  subcommandAction?: "add" | "list" | "resolve" | "stats" | "install" | "uninstall" | "remove" | "sync" | "update" | "upgrade" | "restore" | "stamp" | "check";
+  subcommandAction?: "add" | "list" | "resolve" | "stats" | "install" | "uninstall" | "remove" | "sync" | "update" | "upgrade" | "restore" | "stamp" | "check" | "prepare" | "archive";
   subcommandArg?: string;
+  runId?: string;
+  baseRef?: string;
+  tryGuideFile?: string;
+  allowDefaultBranch: boolean;
   hookType?: GitHookType;
   ideaTitle?: string;
   findingStatus?: FindingStatus;
@@ -221,6 +230,44 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
         for (const issue of result.issues) {
           console.error(`  - ${style.yellow(issue.file)}: ${issue.remediation}`);
         }
+      }
+    }
+
+    if (!result.ok) {
+      process.exitCode = 1;
+    }
+    return;
+  }
+
+  if (options.command === "complete") {
+    const result =
+      options.subcommandAction === "archive"
+        ? await executeCompletionArchive(targetDir, {
+            runId: options.runId,
+            baseRef: options.baseRef,
+            tryGuideFile: options.tryGuideFile,
+            allowDefaultBranch: options.allowDefaultBranch,
+            dryRun: options.dryRun
+          })
+        : await prepareCompletionArchive(targetDir, {
+            runId: options.runId,
+            baseRef: options.baseRef,
+            allowDefaultBranch: options.allowDefaultBranch
+          });
+
+    if (options.json) {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      const style = createStyle(shouldUseColor());
+      const prefix = result.ok ? style.green("✔") : style.red("✖");
+      const line = `${prefix} ${style.bold(result.message)}`;
+      if (result.ok) {
+        console.log(line);
+        if ("annotationLine" in result && result.annotationLine) {
+          console.log(`  ${style.dim(result.annotationLine)}`);
+        }
+      } else {
+        console.error(line);
       }
     }
 
@@ -710,6 +757,10 @@ function parseArgs(args: readonly string[]): CliOptions {
   let version = false;
   let yes = false;
   let keepHistory = false;
+  let runId: string | undefined;
+  let baseRef: string | undefined;
+  let tryGuideFile: string | undefined;
+  let allowDefaultBranch = false;
 
   const positional: string[] = [];
 
@@ -768,6 +819,47 @@ function parseArgs(args: readonly string[]): CliOptions {
 
     if (arg === "--strict") {
       strict = true;
+      continue;
+    }
+
+    if (arg === "--allow-default-branch") {
+      allowDefaultBranch = true;
+      continue;
+    }
+
+    if (arg === "--run-id") {
+      const next = args[++i];
+      if (!next) throw new Error(`${arg} requires a run ID`);
+      runId = next;
+      continue;
+    }
+
+    if (arg.startsWith("--run-id=")) {
+      runId = arg.slice("--run-id=".length);
+      continue;
+    }
+
+    if (arg === "--base-ref") {
+      const next = args[++i];
+      if (!next) throw new Error(`${arg} requires a branch or ref name`);
+      baseRef = next;
+      continue;
+    }
+
+    if (arg.startsWith("--base-ref=")) {
+      baseRef = arg.slice("--base-ref=".length);
+      continue;
+    }
+
+    if (arg === "--try-guide-file") {
+      const next = args[++i];
+      if (!next) throw new Error(`${arg} requires a file path`);
+      tryGuideFile = next;
+      continue;
+    }
+
+    if (arg.startsWith("--try-guide-file=")) {
+      tryGuideFile = arg.slice("--try-guide-file=".length);
       continue;
     }
 
@@ -1002,13 +1094,15 @@ function parseArgs(args: readonly string[]): CliOptions {
     ]);
 
     if (aiSkills.has(normalizedCmd)) {
-      if (!(normalizedCmd === "overview" && positional.length > 1)) {
+      if (!((normalizedCmd === "overview" || normalizedCmd === "complete") && positional.length > 1)) {
         const style = createStyle();
         console.log(`\n${style.yellow("💡 Note:")} "${positional[0]}" is an AI workflow skill, not a terminal CLI command.`);
         console.log(`To use this skill, open your project in an AI-powered assistant (Google Antigravity, Claude Code, Codex, or Cursor) and prompt:`);
         console.log(`  ${style.cyan(`/${normalizedCmd}`)}${positional.slice(1).length > 0 ? " " + positional.slice(1).join(" ") : ""}\n`);
         if (normalizedCmd === "overview") {
           console.log(`${style.dim("For deterministic overview hash/size CLI helpers, use:")} ${style.brightCyan("npx nexus-devflow overview stamp")} ${style.dim("or")} ${style.brightCyan("overview check")}\n`);
+        } else if (normalizedCmd === "complete") {
+          console.log(`${style.dim("For deterministic completion archive CLI helpers, use:")} ${style.brightCyan("npx nexus-devflow complete prepare")} ${style.dim("or")} ${style.brightCyan("complete archive")}\n`);
         }
         process.exit(0);
       }
@@ -1116,6 +1210,23 @@ function parseArgs(args: readonly string[]): CliOptions {
       command = "overview";
       subcommandAction = action;
       target = positional[2] || target || ".";
+    } else if (first === "complete") {
+      const action = positional[1]?.toLowerCase();
+      if (action !== "prepare" && action !== "archive") {
+        throw new Error(`Unknown complete action "${positional[1] ?? ""}". Expected: prepare, archive`);
+      }
+      command = "complete";
+      subcommandAction = action;
+      const arg2 = positional[2];
+      const looksLikePath = Boolean(arg2 && (arg2 === "." || arg2 === ".." || arg2.includes("/") || arg2.includes("\\")));
+      if (looksLikePath) {
+        target = target || arg2;
+      } else if (arg2) {
+        if (!runId) runId = arg2;
+        target = positional[3] || target || ".";
+      } else {
+        target = target || ".";
+      }
     } else if (first === "archive") {
       command = "archive";
       if (positional[1] === "list") {
@@ -1216,7 +1327,11 @@ function parseArgs(args: readonly string[]): CliOptions {
     json,
     version,
     yes,
-    keepHistory
+    keepHistory,
+    runId,
+    baseRef,
+    tryGuideFile,
+    allowDefaultBranch
   };
 }
 
@@ -1245,6 +1360,7 @@ ${style.bold("Advanced, CI & AI Tooling Commands:")}
   ${style.brightCyan("check-gate")} [--strict] [--json]             CI/CD quality gate check (exits 0 or 1)
   ${style.brightCyan("verify-layers")} [target-dir] [--dry-run] [--json] 3-layer code check (lint -> tests -> TLA+/Lean)
   ${style.brightCyan("overview")} stamp|check [dir] [--dry-run]     Stamp devflow:source-hash or verify <20KB freshness
+  ${style.brightCyan("complete")} prepare|archive [id] [dir]        Prepare completion metadata or write exclusive archive
   ${style.brightCyan("hook")} install|uninstall [pre-commit|pre-push]  Manage local Git gatekeeper hooks
   ${style.brightCyan("skill")} [list|add|update|restore|remove|sync]  Manage bundled extras & third-party skills
   ${style.brightCyan("archive")} [list|stats] [--json]              Inspect completed runs in devflow/history/

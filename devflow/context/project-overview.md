@@ -2,7 +2,7 @@
 
 <!-- devflow:source-hash 425e5f0379d23fb742c1051094605ed93a690fef4b83214642f2a82b0e023da7 -->
 
-> Living context artifact generated via `/overview` on 2026-11-30T13:38:36.027Z.
+> Living context artifact generated via `/overview` on 2026-11-30T13:50:55.372Z.
 
 ## 1. Project Purpose & Target Users
 
@@ -81,11 +81,12 @@ Nexus-DevFlow ช่วย solo developer, ทีมขนาดเล็ก แ
 - [x] 125. **Production Release Readiness** - ตรวจ security hygiene, package contents, semantic version, release notes, rollback steps และ full quality matrix ก่อน publish (การ publish/push ต้องได้รับอนุญาตแยกต่างหาก)
 - [ ] 133. **Deterministic CLI Validation & Helpers for Markdown Rules (Wave 1)** - แปลงกฎที่ยังอยู่ใน `.md` ของ `overview`, `complete` และ `publish-devflow` เป็นคำสั่ง CLI/script แบบ deterministic โดยคง byte parity ของ hash/artifact และผ่าน full verification gate
 - [x] 133a. **(Tracer Bullet) `overview stamp` & `overview check` CLI** - ยกการ normalize checkbox, คำนวณ `devflow:source-hash` (`project-overview.md`) และตรวจเพดาน 20,000 bytes จาก `overview-integrity.ts` มาเป็นคำสั่ง CLI ของ `create-nexus-devflow` พร้อมอัปเดต `overview/SKILL.md` (sync `.agents` ↔ `.claude`) และ unit tests
-- [ ] 133b. **(Tracer Bullet) `complete prepare` / `archive` Deterministic Helper** - แปลง inline `node -e` และขั้นตอนคำนวณ `sourceTree`, `lstat` `absentOptional`, `specBytes`/`specSha256` และ `<!-- devflow:completion ... -->` annotation จาก `completion-archive.md` เป็นคำสั่ง CLI ของ `create-nexus-devflow` พร้อม regression tests เทียบผลลัพธ์ตรงทุก byte และอัปเดต `complete/SKILL.md` + `completion-archive.md`
+- [x] 133b. **(Tracer Bullet) `complete prepare` / `archive` Deterministic Helper** - แปลง inline `node -e` และขั้นตอนคำนวณ `sourceTree`, `lstat` `absentOptional`, `specBytes`/`specSha256` และ `<!-- devflow:completion ... -->` annotation จาก `completion-archive.md` เป็นคำสั่ง CLI ของ `create-nexus-devflow` พร้อม regression tests เทียบผลลัพธ์ตรงทุก byte และอัปเดต `complete/SKILL.md` + `completion-archive.md`
 - [ ] 133c. **(Skateboard) `scripts/tag-release.ts` Pre-flight Safety Guards** - เพิ่ม pre-flight guards ใน `scripts/tag-release.ts` (clean `git status`, active branch `main`, zero active specs ใน `devflow/context/*/`, non-placeholder `CHANGELOG.md`, `AI_HANDOFF.md` `§2 Active Lock` ว่าง และเรียก `check:release` + `npm run check`) พร้อม unit tests และ sync `publish-devflow/SKILL.md`
 
 ## 6. Shipped Capabilities Snapshot
 
+- **Feature**: (Tracer Bullet) `complete prepare` / `archive` Deterministic Helper
 - **Feature**: (Tracer Bullet) `overview stamp` & `overview check` CLI
 - **Feature**: (Tracer Bullet) Seamless `pstack` Detection, Playbook Namespace Isolation & Coordinator Precedence
 - **Feature**: Production Release Readiness (`3.0.0`)
@@ -93,7 +94,6 @@ Nexus-DevFlow ช่วย solo developer, ทีมขนาดเล็ก แ
 - **Feature**: (Journey) Multi-IDE E2E Proof, Installer Matrix & v3 Migration
 - **Feature**: (Tracer Bullet) Evidence-First Verification & `verify` Bootstrap
 - **Feature**: (Tracer Bullet) `devflow-mode`, `devflow-help`, Playbooks & `pstack` Adapter
-- **Feature**: (Skateboard) v3 Config Policy, Contract & Autonomous Core Loop
 
 ## 7. Ideas & Backlog Pulse
 
