@@ -1,7 +1,7 @@
 ---
 name: publish-devflow
-description: "[maintainer] Release, bump version, create git tag, and push to remote for Nexus-DevFlow framework repository. Automates semver versioning across package.json, manifest, CHANGELOG.md, runs full test suites, commits, creates annotated git tag, and pushes to origin/main with tags to trigger GitHub Actions CI/CD NPM publishing. Use when releasing a new version of Nexus-DevFlow after /complete."
-argument-hint: "[{patch|minor|major|version}]"
+description: "[maintainer] Release, bump version, create git tag, and push to remote for Nexus-DevFlow. Enforces pre-flight safety guards, bumps 4 lockstep manifests, runs npm run check, npm test, and release-readiness verification before committing, tagging, and pushing to origin/main."
+argument-hint: "[{patch|minor|major|version}] [--dry-run] [--no-push] [--verify-only] [--summary=...]"
 ---
 
 # publish-devflow - Maintainer Release, Tag & NPM Publish Automation
@@ -9,71 +9,67 @@ argument-hint: "[{patch|minor|major|version}]"
 Where this sits in the Nexus-DevFlow framework maintainer lifecycle:
 
     /complete  ->  /publish-devflow  ->  GitHub Actions CI/CD
-    (feature       (bump, test,          (auto-publish to
-     archived)      tag & push)           NPM registry)
+    (feature       (pre-flight, bump,    (auto-publish to
+     archived)      verify, tag & push)   NPM registry)
 
-This skill is designed **strictly for maintainers of the `nexus-devflow` repository**. It automates the post-`/complete` release ceremony: bumping package versions across the repository, ensuring all tests pass, creating the official release commit and annotated Git tag, and pushing to GitHub to trigger automatic NPM publication.
+This skill is designed **strictly for maintainers of the `nexus-devflow` repository**. It automates the post-`/complete` release ceremony via `scripts/tag-release.ts` (`npm run release:tag`): validating release safety invariants, bumping lockstep package versions, running full verification gates before committing/tagging, and pushing to GitHub to trigger NPM publication.
 
 ---
 
 ## Input
 
-- `/publish-devflow` (or `/publish-devflow patch`): Bumps patch version (e.g. `2.9.4` -> `2.9.5`). Default.
-- `/publish-devflow minor`: Bumps minor version (e.g. `2.9.4` -> `2.10.0`).
-- `/publish-devflow major`: Bumps major version (e.g. `2.9.4` -> `3.0.0`).
-- `/publish-devflow 2.9.5`: Sets explicit semantic version number.
+- `/publish-devflow` (or `/publish-devflow patch`): Bumps patch version (e.g. `3.0.1` -> `3.0.2`). Default.
+- `/publish-devflow minor`: Bumps minor version (e.g. `3.0.1` -> `3.1.0`).
+- `/publish-devflow major`: Bumps major version (e.g. `3.0.1` -> `4.0.0`).
+- `/publish-devflow 3.0.2`: Sets explicit semantic version number.
 
 ---
 
 ## Execution Protocol
 
-### Step 1: Pre-flight Safety Inspection
-1. Verify working directory is clean (`git status`).
-2. Verify active branch is `main` (or ask to switch/merge from completed feature branch).
-3. Confirm all prior feature/fix living specs under `devflow/context/` have been archived via `/complete`.
+### Step 1: Automated Pre-flight Safety Guards (`runReleasePreflight`)
+Before mutating any manifest (in both normal and `--dry-run` modes), `scripts/tag-release.ts` enforces 6 mandatory gates and aborts immediately if any fail:
+1. **Clean Working Tree**: `git status --porcelain` must be empty.
+2. **Main Branch Only**: Active branch (`git symbolic-ref --short HEAD`) must be `main` (rejects feature branches and detached HEAD).
+3. **Zero Unarchived Contexts**: `devflow/context/` must contain zero non-dot task directories (archive all runs with `/complete` first).
+4. **`AI_HANDOFF.md` Lock Cleared**: If `AI_HANDOFF.md` exists, `§2 Active Lock` must contain no active rows (only `—`, `-`, `no active tasks`, or empty cells).
+5. **`CHANGELOG.md` Release Section Ready**: `CHANGELOG.md` must already contain `## [<target-version>]` with real release notes plus `Migration` and `Rollback` guidance. Generic single-line `- Release v...` auto-insertion is permanently removed.
+6. **Unique Git Tag**: `refs/tags/v<target-version>` must not already exist.
 
-### Step 2: Version Resolution & File Synchronization
-Reads current version from `package.json` and updates the following files in lockstep:
+### Step 2: Lockstep Manifest Version Bump
+Reads current version from `package.json` and updates the 4 lockstep manifests (never modifying `CHANGELOG.md`):
 - `package.json` -> `"version": "<new-version>"`
 - `packages/create-nexus-devflow/package.json` -> `"version": "<new-version>"`
-- `packages/nexus-devflow/package.json` -> `"version": "<new-version>"` and dependency update
+- `packages/nexus-devflow/package.json` -> `"version": "<new-version>"` and `@jakkrichm/create-nexus-devflow` dependency
 - `.nexus/nexus-devflow.json` -> `"version": "<new-version>"`
-- `CHANGELOG.md` -> Prepares and inserts comprehensive release notes following Keep a Changelog format (`### Added`, `### Changed`, `### Fixed`) detailing all completed features, fixes, and architectural enhancements. Never write a generic single-line release note.
 
-### Step 3: Multi-Lane Verification
-Runs full automated test and framework contract validation:
-- `npm run check:static` (Static framework contracts & skill naming)
-- `npm test` (Unit and integration test suites)
-- `npm run check` (TypeScript typecheck & package smoke test)
+### Step 3: Multi-Lane Verification Before Commit & Tag
+Runs full verification **before** creating any Git commit or tag:
+- `npm run check` (`typecheck` + `scripts/check-devflow.ts`)
+- `npm test` (package, overview, sandbox, run-state, and tooling suites)
+- `evaluateReleaseReadiness` (`scripts/check-release-readiness.ts` semver lockstep, engines, CI matrix, doc contract, security hygiene, and tarball hygiene)
 
 ### Step 4: Git Release Commit & Annotated Tagging
-1. Stages release metadata files:
-   ```bash
-   git add package.json packages/create-nexus-devflow/package.json packages/nexus-devflow/package.json .nexus/nexus-devflow.json CHANGELOG.md
-   ```
-2. Commits release:
-   ```bash
-   git commit -m "chore(release): bump version to v<new-version>"
-   ```
-3. Creates annotated Git tag:
-   ```bash
-   git tag -a v<new-version> -m "Release v<new-version>: <summary>"
-   ```
+Uses `execFileSync("git", [...])` array arguments (no shell string interpolation):
+1. `git add package.json packages/create-nexus-devflow/package.json packages/nexus-devflow/package.json .nexus/nexus-devflow.json CHANGELOG.md`
+2. `git commit -m "chore(release): bump version to v<new-version>"`
+3. `git tag -a v<new-version> -m "<summary>"`
 
 ### Step 5: Push to Remote & Trigger GitHub Actions
-Pushes commits and annotated tag to remote repository:
+Unless `--no-push` is passed, pushes branch and annotated tag:
 ```bash
-git push origin main --tags
+git push origin main v<new-version>
 ```
-Informs user that GitHub Actions CI/CD workflow is triggered to build, verify, and publish `@jakkrichm/create-nexus-devflow` to NPM.
+Informs the maintainer that GitHub Actions CI/CD is triggered to publish `@jakkrichm/create-nexus-devflow` and `nexus-devflow` to NPM.
 
 ---
 
 ## Automated Maintainer Script Alternative
-You can also execute the automated script directly via terminal:
+Execute the guarded release script directly via terminal:
 ```bash
-npm run release:tag
-# or specify version type:
-npm run release:tag minor
-npm run release:tag 2.10.0
+npm run release:tag -- --dry-run
+npm run release:tag -- patch --no-push
+npm run release:tag -- minor
+npm run release:tag -- 3.0.2 --summary="Release v3.0.2: ..."
+npm run release:tag -- --verify-only
 ```

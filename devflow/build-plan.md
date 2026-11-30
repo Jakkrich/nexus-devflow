@@ -56,10 +56,10 @@
 
 ## Phase 5: Deterministic CLI Enforcement
 
-- [ ] 133. **Deterministic CLI Validation & Helpers for Markdown Rules (Wave 1)** - แปลงกฎที่ยังอยู่ใน `.md` ของ `overview`, `complete` และ `publish-devflow` เป็นคำสั่ง CLI/script แบบ deterministic โดยคง byte parity ของ hash/artifact และผ่าน full verification gate
+- [x] 133. **Deterministic CLI Validation & Helpers for Markdown Rules (Wave 1)** - แปลงกฎที่ยังอยู่ใน `.md` ของ `overview`, `complete` และ `publish-devflow` เป็นคำสั่ง CLI/script แบบ deterministic โดยคง byte parity ของ hash/artifact และผ่าน full verification gate
   - [x] 133a. **(Tracer Bullet) `overview stamp` & `overview check` CLI** - ยกการ normalize checkbox, คำนวณ `devflow:source-hash` (`project-overview.md`) และตรวจเพดาน 20,000 bytes จาก `overview-integrity.ts` มาเป็นคำสั่ง CLI ของ `create-nexus-devflow` พร้อมอัปเดต `overview/SKILL.md` (sync `.agents` ↔ `.claude`) และ unit tests
   - [x] 133b. **(Tracer Bullet) `complete prepare` / `archive` Deterministic Helper** - แปลง inline `node -e` และขั้นตอนคำนวณ `sourceTree`, `lstat` `absentOptional`, `specBytes`/`specSha256` และ `<!-- devflow:completion ... -->` annotation จาก `completion-archive.md` เป็นคำสั่ง CLI ของ `create-nexus-devflow` พร้อม regression tests เทียบผลลัพธ์ตรงทุก byte และอัปเดต `complete/SKILL.md` + `completion-archive.md`
-  - [ ] 133c. **(Skateboard) `scripts/tag-release.ts` Pre-flight Safety Guards** - เพิ่ม pre-flight guards ใน `scripts/tag-release.ts` (clean `git status`, active branch `main`, zero active specs ใน `devflow/context/*/`, non-placeholder `CHANGELOG.md`, `AI_HANDOFF.md` `§2 Active Lock` ว่าง และเรียก `check:release` + `npm run check`) พร้อม unit tests และ sync `publish-devflow/SKILL.md`
+  - [x] 133c. **(Skateboard) `scripts/tag-release.ts` Pre-flight Safety Guards** - เพิ่ม pre-flight guards ใน `scripts/tag-release.ts` (clean `git status`, active branch `main`, zero active specs ใน `devflow/context/*/`, non-placeholder `CHANGELOG.md`, `AI_HANDOFF.md` `§2 Active Lock` ว่าง และเรียก `check:release` + `npm run check`) พร้อม unit tests และ sync `publish-devflow/SKILL.md`
 
 ---
 

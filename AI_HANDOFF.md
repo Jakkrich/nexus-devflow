@@ -63,6 +63,12 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 
 ## 6. Recent Handoffs / Change Log (newest at top)
 
+### 2026-11-30 · Antigravity · Feature 133c `scripts/tag-release.ts` pre-flight guards (`feature/133c-tag-release-preflight-guards`)
+- **What:** Added `runReleasePreflight`, `parseReleaseCliArgs`, strict semver validation (`calculateNextVersion`), and pre-commit/tag full verification (`npm run check`, `npm test`, `evaluateReleaseReadiness`) in `scripts/tag-release.ts`; shared `extractChangelogVersionSection` + UTF-8 BOM stripping from `scripts/check-release-readiness.ts`; added 15 tests in `scripts/test/tag-release.test.ts`; updated `.agents/skills/publish-devflow/SKILL.md` (synced to `.claude/skills/`); archived `133c-tag-release-preflight-guards.md`, checked `[x] 133c` & `[x] 133` in `devflow/build-plan.md`, and refreshed `devflow/context/project-overview.md`.
+- **Why:** Enforce all `publish-devflow` pre-flight rules deterministically in code before mutating any release manifest or creating tags (completing Feature 133 Wave 1).
+- **Verification:** Independent Reviewer (`2a2ab926-6730-4887-adf8-c23e05b6d3d0`) passed (`0 P0, 0 P1`); post-repair `check`, `check:static`, `check:budgets`, `npm test` (`241+6+11+7+73`), `check:release`, and `complete archive 133c-tag-release-preflight-guards --json` all passed (`0` failures).
+- **Pending / Notes for next agent:** Committed on `feature/133c-tag-release-preflight-guards`; awaiting Option A delivery gate choice (local squash-merge to `main` or PR/MR). Wave 1 (`133a`–`133c`) is complete.
+
 ### 2026-11-30 · Antigravity · Feature 133b `complete prepare` / `archive` CLI (`feature/133b-complete-prepare-archive-cli`)
 - **What:** Created `packages/create-nexus-devflow/lib/completion-archive.ts` (`prepareCompletionArchive`, `buildCompletionArchiveBuffer`, `executeCompletionArchive`), wired `complete prepare` & `complete archive` in `packages/create-nexus-devflow/bin/create-nexus-devflow.ts`, updated `.agents/skills/complete/reference/completion-archive.md` & `.agents/skills/complete/SKILL.md` (synced to `.claude/skills/`), added real-git tests in `packages/create-nexus-devflow/test/completion-archive.test.ts`, archived `133b-complete-prepare-archive-cli.md`, checked `[x] 133b` in `devflow/build-plan.md`, and refreshed `devflow/context/project-overview.md`.
 - **Why:** Replace inline `node -e` and manual `sourceTree`/`absentOptional`/`specBytes`/`specSha256`/annotation assembly with deterministic, unit-tested CLI helpers.

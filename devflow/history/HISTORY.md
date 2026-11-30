@@ -8,6 +8,7 @@ This master ledger tracks all released delivery runs, milestones, and rollbacks 
 
 | Completed Date | Run ID | Category | Title | Git Commit | Status | Archive Link |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-11-30 | `133c` | Feature | (Skateboard) `scripts/tag-release.ts` Pre-flight Safety Guards | `PENDING` | `Completed` | [`133c-tag-release-preflight-guards.md`](features/133c-tag-release-preflight-guards.md) |
 | 2026-11-30 | `133b` | Feature | (Tracer Bullet) `complete prepare` / `archive` Deterministic Helper | `PENDING` | `Completed` | [`133b-complete-prepare-archive-cli.md`](features/133b-complete-prepare-archive-cli.md) |
 | 2026-11-30 | `133a` | Feature | (Tracer Bullet) `overview stamp` & `overview check` CLI | `PENDING` | `Completed` | [`133a-overview-stamp-check-cli.md`](features/133a-overview-stamp-check-cli.md) |
 | 2026-11-27 | `132` | Feature | (Tracer Bullet) Seamless `pstack` Detection, Playbook Namespace Isolation & Coordinator Precedence | `72db2bf` | `Completed` | [`132-pstack-integration-hardening.md`](features/132-pstack-integration-hardening.md) |

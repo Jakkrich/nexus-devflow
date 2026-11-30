@@ -186,7 +186,7 @@ async function inspectRealPackageTarballs(projectRoot: string): Promise<TarballI
   }
 }
 
-function extractChangelogVersionSection(changelog: string, version: string): string | null {
+export function extractChangelogVersionSection(changelog: string, version: string): string | null {
   const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const headerRegex = new RegExp(`^## \\[${escaped}\\](?:\\s|$).*$`, "m");
   const match = headerRegex.exec(changelog);
@@ -279,7 +279,7 @@ export async function evaluateReleaseReadiness(
   let changelogMsg = "CHANGELOG.md missing or version section incomplete.";
   if (version) {
     try {
-      const changelogRaw = await fs.readFile(path.join(projectRoot, "CHANGELOG.md"), "utf8");
+      const changelogRaw = (await fs.readFile(path.join(projectRoot, "CHANGELOG.md"), "utf8")).replace(/^\uFEFF/, "");
       const section = extractChangelogVersionSection(changelogRaw, version);
       if (!section) {
         changelogMsg = `CHANGELOG.md is missing section "## [${version}]".`;
