@@ -7,9 +7,9 @@ description: "Prove overlay update and rollback never overwrite customized, non-
 
 ## Property
 
-`prepareUpdate` and `applyPreparedUpdate` never silently overwrite customized or non-regular files, never prune protected/vendor/modified orphans, reject symlinked parent paths, and roll back disk and manifest state atomically when a write fails mid-update.
+`prepareUpdate` and `applyPreparedUpdate` never silently overwrite customized or non-regular files, never prune protected or modified orphans, reject symlinked parent paths, and roll back disk and manifest state atomically when a write fails mid-update.
 
-Harm: a broken update silently destroys user-edited specs, custom skills, or third-party skills, or leaves a project half-updated with a mismatched `.nexus/nexus-devflow.json`.
+Harm: a broken update silently destroys user-edited specs, custom skills, or project data, or leaves a project half-updated with a mismatched `.nexus/nexus-devflow.json`.
 
 ## When to run
 
@@ -48,9 +48,9 @@ If a change in `update.ts` intentionally alters conflict, protection, or rollbac
 
 ## Scope
 
-Covers an exhaustive matrix of `180` combinations (`6` file categories x `3` manifest record states x `2` template presence states x `5` on-disk states), `48` `applyPreparedUpdate(..., { replaceConflicts: false })` conflict-gate checks, `1` mid-apply directory-collision rollback check, and `1` symlinked parent check (`junction` in temp dir; skipped only if the OS denies symlink/junction creation, which is printed explicitly).
+Covers an exhaustive matrix of `90` combinations (`3` file categories x `3` manifest record states x `2` template presence states x `5` on-disk states), `16` `applyPreparedUpdate(..., { replaceConflicts: false })` conflict-gate checks, `1` mid-apply directory-collision rollback check, and `1` symlinked parent check (`junction` in temp dir; skipped only if the OS denies symlink/junction creation, which is printed explicitly).
 
-Does not cover `role` skill filtering (`getSkillsForRole`), `thirdPartySkills` live network sync, `handleExtrasSkillsSetup`, or uninstall (`uninstall.ts`).
+Does not cover `role` skill filtering (`getSkillsForRole`), `handleExtrasSkillsSetup`, or uninstall (`uninstall.ts`).
 
 ## Sync
 

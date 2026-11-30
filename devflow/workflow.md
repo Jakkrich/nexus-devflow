@@ -29,7 +29,7 @@ Unused adapter families can be removed. Codex, Antigravity, GitHub Copilot, and 
 
 ### Universal Invocation & Agent Directives
 
-1. **Canonical Command Names & AI Provider Invocation**: Each workflow stage and companion tool has **one Canonical Name across the 15 Core Skills** (`feature`, `fix`, `implement`, `check`, `complete`, `discovery`, `explore`, `idea`, `devflow-help`, `overview`, `debug`, `onboard`, `devflow-mode`, `prototype`, `audit`, plus optional opt-in extensions via `npx nexus-devflow skill add` — or `@jakkrichm/create-nexus-devflow` — such as `setup-tests`, `ci`, `release`, `rollback`, `vendor`, `convert-any-to-md`, `browseros-neo`). Invocation depends on your AI tool:
+1. **Canonical Command Names & AI Provider Invocation**: Each workflow stage and companion tool has **one Canonical Name across the 15 Core Skills** (`feature`, `fix`, `implement`, `check`, `complete`, `discovery`, `explore`, `idea`, `devflow-help`, `overview`, `debug`, `onboard`, `devflow-mode`, `prototype`, `audit`, plus the opt-in extension `browseros-neo` via `npx nexus-devflow skill add browseros-neo` or `@jakkrichm/create-nexus-devflow`). Invocation depends on your AI tool:
    - **Canonical Name (Plain text)**: e.g., `feature`, `implement`, `devflow-mode`, `devflow-help`, `discovery`, `onboard`.
    - **Slash Prefix (`/`)**: Claude Code, Google Antigravity, Gemini CLI, e.g., `/feature`, `/fix`, `/implement`, `/devflow-mode --all`, `/devflow-help`, `/discovery`.
    - **Dollar Prefix (`$`)**: OpenAI Codex CLI, e.g., `$feature`, `$fix`, `$devflow-mode --all`, `$devflow-help`, `$discovery`.
@@ -59,10 +59,9 @@ Unused adapter families can be removed. Codex, Antigravity, GitHub Copilot, and 
 - `idea`: Quick idea capture and AI feasibility scoring (`devflow/ideas.md`).
 - `feature --preview`: Read-only build-plan scope, dependency, and sizing preview before drafting `spec.md`.
 
-### 🧩 Opt-in Team & Ops Extensions (`npx nexus-devflow skill add <name>`)
+### 🧩 Opt-in Extensions (`npx nexus-devflow skill add browseros-neo`)
 
-- `browseros-neo`: Custom team E2E testing (`--verify`) and live E2E debugging (`--debug`) over BrowserOS neo MCP. Resolves `{run-id}` (`{xxx-slug}`, `DISC-*`, or `adhoc-YYYYMMDD-HHMMSS`), tags `name_session` with `{run-id}` for native BrowserOS video/session replay (no video files stored in `devflow/`), and writes mandatory `devflow/reports/{run-id}/browser-test-plan.md` + `evidence.md` (+ `screenshots/`, gitignored).
-- `setup-tests`, `ci`, `release`, `rollback`, `vendor`, `convert-any-to-md`: Tier-2 setup, ops, and document conversion extensions stored in `extras/skills/` (`publish-devflow` is repo-local in `.agents/skills/` for framework maintainers only).
+- `browseros-neo`: Custom team E2E testing (`--verify`) and live E2E debugging (`--debug`) over BrowserOS neo MCP. Resolves `{run-id}` (`{xxx-slug}`, `DISC-*`, or `adhoc-YYYYMMDD-HHMMSS`), tags `name_session` with `{run-id}` for native BrowserOS video/session replay (no video files stored in `devflow/`), and writes mandatory `devflow/reports/{run-id}/browser-test-plan.md` + `evidence.md` (+ `screenshots/`, gitignored). Stored in `extras/skills/browseros-neo/` (`publish-devflow` is repo-local in `.agents/skills/` for framework maintainers only).
 
 ### 🌿 Parallel Worktree Workflows & Recovery
 

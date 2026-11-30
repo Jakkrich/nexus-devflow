@@ -1,98 +1,63 @@
 import {
   SkillRegistryEngine,
-  type SkillRepositoryAdapter,
-  DefaultGitRepositoryAdapter,
-  type InstalledSkillRecord,
   type SkillDetail,
   type SkillListResult,
   type InstallSkillOptions,
   type InstallResult,
-  type SkillUpdateResult,
   type DevFlowRole,
   DEV_ROLE_SKILLS,
   SA_ROLE_SKILLS,
   FULL_ROLE_SKILLS,
   getSkillsForRole,
   type ExtrasSkillPreset,
+  BUNDLED_EXTRAS_SKILLS,
   getExtrasSkillCatalog,
   resolveBundledExtrasSkillDir,
-  KNOWN_SKILL_ALIASES,
-  parseSkillFrontmatter,
-  type DiscoveredSkill,
-  discoverSkillsInDirectory,
-  findSkillSourceDirectory,
-  isAntivirusSafeVendorPath
+  parseSkillFrontmatter
 } from "./skill-registry-engine.js";
 
 export {
   SkillRegistryEngine,
-  type SkillRepositoryAdapter,
-  DefaultGitRepositoryAdapter,
-  type InstalledSkillRecord,
   type SkillDetail,
   type SkillListResult,
   type InstallSkillOptions,
   type InstallResult,
-  type SkillUpdateResult,
   type DevFlowRole,
   DEV_ROLE_SKILLS,
   SA_ROLE_SKILLS,
   FULL_ROLE_SKILLS,
   getSkillsForRole,
   type ExtrasSkillPreset,
+  BUNDLED_EXTRAS_SKILLS,
   getExtrasSkillCatalog,
   resolveBundledExtrasSkillDir,
-  KNOWN_SKILL_ALIASES,
-  parseSkillFrontmatter,
-  type DiscoveredSkill,
-  discoverSkillsInDirectory,
-  findSkillSourceDirectory,
-  isAntivirusSafeVendorPath
+  parseSkillFrontmatter
 };
 
 function getEngine(projectRoot: string): SkillRegistryEngine {
   return new SkillRegistryEngine(projectRoot);
 }
 
-export async function readDevflowManifest(projectRoot: string): Promise<Record<string, unknown> | null> {
-  return getEngine(projectRoot).readManifest();
-}
-
-export async function writeDevflowManifest(projectRoot: string, manifest: Record<string, unknown>): Promise<void> {
-  return getEngine(projectRoot).writeManifest(manifest);
-}
-
 export async function listInstalledSkills(projectRoot: string): Promise<SkillListResult> {
   return getEngine(projectRoot).list();
 }
 
-export async function installThirdPartySkill(
+export async function installExtrasSkill(
   projectRoot: string,
-  source: string,
+  name: string,
   options?: InstallSkillOptions
-): Promise<SkillDetail | SkillDetail[]> {
-  const result = await getEngine(projectRoot).install(source, options);
-  if (result.details.length === 1 && !options?.all) {
-    return result.details[0];
-  }
-  return result.details;
+): Promise<SkillDetail> {
+  const result = await getEngine(projectRoot).install(name, options);
+  return result.details[0];
 }
 
-export async function removeThirdPartySkill(projectRoot: string, name: string): Promise<boolean> {
+export async function removeExtraSkill(projectRoot: string, name: string): Promise<boolean> {
   const res = await getEngine(projectRoot).remove(name);
   return res.removed;
 }
 
 export async function syncSkills(projectRoot: string): Promise<{ syncedCount: number; skills: string[] }> {
   return getEngine(projectRoot).sync();
-}
-
-export async function updateThirdPartySkills(
-  projectRoot: string,
-  targetSkillName?: string,
-  options?: { force?: boolean }
-): Promise<SkillUpdateResult> {
-  return getEngine(projectRoot).update(targetSkillName, options);
 }
 
 export interface InstallExtrasOptions {
@@ -109,20 +74,12 @@ export async function installExtrasSkills(
   const installedList: SkillDetail[] = [];
 
   for (const name of uniqueNames) {
-    const alias = KNOWN_SKILL_ALIASES[name.toLowerCase()];
-    const bundledDir = resolveBundledExtrasSkillDir(name, { extrasRoot: options?.extrasRoot });
-    const source = bundledDir || name;
-    const result = await installThirdPartySkill(projectRoot, source, {
-      name: alias?.name || name,
-      force: options?.force ?? true,
-      ...(bundledDir && alias ? { overrideSource: alias.source } : {})
-    });
-
-    if (Array.isArray(result)) {
-      installedList.push(...result);
-    } else {
-      installedList.push(result);
-    }
+    installedList.push(
+      await installExtrasSkill(projectRoot, name, {
+        force: options?.force ?? true,
+        extrasRoot: options?.extrasRoot
+      })
+    );
   }
 
   return installedList;

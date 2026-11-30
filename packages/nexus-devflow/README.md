@@ -23,11 +23,8 @@ npx nexus-devflow
 # 2. Check active workspace status, living specs, and findings
 npx nexus-devflow status
 
-# 3. Install an individual bundled Opt-in Extras skill anytime (offline-safe)
-npx nexus-devflow skill add setup-tests   # or ci, release, rollback, vendor, convert-any-to-md, browseros-neo, verify-harness
-
-# 4. Or install third-party visual diagram skills (archify, diagram-design)
-npx nexus-devflow skill add archify
+# 3. Install the bundled Opt-in Extras skill anytime (offline-safe)
+npx nexus-devflow skill add browseros-neo
 ```
 
 > **Migrating from v2 to v3:** Run `npx nexus-devflow update` (or `--dry-run` first) to prune retired `/autopilot` and `/devflow` skills, install `/devflow-mode` (Coordinator + 5 Playbooks) and `/devflow-help` (Interactive Guide, Status & Doctor), and preserve existing `devflow/config.json`, plans, and history.
@@ -78,17 +75,16 @@ The `nexus-devflow` CLI bundles complete management commands for agents and deve
 npx nexus-devflow status [--json]
 ```
 
-### 🧠 Skills Management (Extensible Ecosystem)
+### 🧠 Skills Management
 ```bash
 # List all installed skills across adapters
 npx nexus-devflow skill list
 
-# Install visual skills or any Git skill repository by name or URL:
-npx nexus-devflow skill add archify        # Architecture, sequence & data flow trace diagrams
-npx nexus-devflow skill add diagram-design # 39 editorial charts & presentation diagram templates
+# Install the bundled opt-in E2E testing extension
+npx nexus-devflow skill add browseros-neo
 
-# Update installed third-party skills to latest versions
-npx nexus-devflow skill update
+# Remove an installed opt-in extra skill
+npx nexus-devflow skill remove browseros-neo
 
 # Synchronize skill inventory between .agents and .claude adapters
 npx nexus-devflow skill sync

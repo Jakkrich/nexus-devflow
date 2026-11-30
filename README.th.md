@@ -204,7 +204,7 @@ DevFlow จะอัปเดตเฉพาะไฟล์ Skill ภายใ�
 > [!NOTE]
 > **การอัปเกรดจาก v2 เป็น v3 (v2 → v3 Migration)**: คำสั่ง `npx nexus-devflow update` จะถอดโฟลเดอร์ v2 ที่ปลดระวางแล้ว (`autopilot`, `devflow`) ให้อัตโนมัติ พร้อมติดตั้ง `devflow-mode` (และ 5 playbooks) กับ `devflow-help` โดยยังคงรักษา `devflow/config.json`, `devflow/build-plan.md` และ `devflow/history/` ของคุณไว้ครบถ้วน (พร้อมเติมค่าเริ่มต้น v3 `execution.engine: "auto"` และ `delivery.gate: "option-a-evidence-packet"` ให้อัตโนมัติ)
 
-เมื่อรันใน Interactive Terminal ขั้นตอนที่ 3 (`[3/3] 🧩 Configuring Extras Skills...`) จะแสดง Checkbox (`↑`/`↓`, `Space`, `a`, `Enter`, `Esc`) สำหรับเลือกติดตั้ง Opt-in Extras Skills จากแพ็กเกจแบบ offline-safe (`setup-tests`, `ci`, `release`, `rollback`, `vendor`, `convert-any-to-md`, `browseros-neo`, `verify-harness`) โดยติ๊กเลือกให้อัตโนมัติสำหรับตัวที่ติดตั้งแล้วตอน `update` และไม่ลบตัวที่เอาติ๊กออก (ข้ามอัตโนมัติเมื่อใช้ `--yes`, `--dry-run`, หรือโหมด non-interactive)
+เมื่อรันใน Interactive Terminal ขั้นตอนที่ 3 (`[3/3] 🧩 Configuring Extras Skills...`) จะแสดง Checkbox (`↑`/`↓`, `Space`, `a`, `Enter`, `Esc`) สำหรับเลือกติดตั้ง Opt-in Extras Skill จากแพ็กเกจแบบ offline-safe (`browseros-neo`) โดยติ๊กเลือกให้อัตโนมัติสำหรับตัวที่ติดตั้งแล้วตอน `update` และไม่ลบตัวที่เอาติ๊กออก (ข้ามอัตโนมัติเมื่อใช้ `--yes`, `--dry-run`, หรือโหมด non-interactive)
 
 ---
 
@@ -489,18 +489,6 @@ AI จะสร้าง Fix Spec พร้อมขั้นตอนการ�
 
 ---
 
-### การย้อนคืนฟีเจอร์อย่างปลอดภัย (Rollbacks)
-
-ใช้คำสั่ง `/rollback` เมื่อต้องการถอดฟีเจอร์ที่ส่งมอบไปแล้วออกอย่างปลอดภัย:
-
-```text
-/rollback 054 เนื่องจากพบปัญหา Snapshot latency สูงผิดปกติ
-```
-
-ระบบจะค้นหาสเปกและ Git Commit ต้นทาง, ตรวจสอบความเสี่ยงต่อฟีเจอร์อื่น และทำ Revert เฉพาะส่วนที่เกี่ยวข้องโดยไม่ทำลายประวัติใน Git
-
----
-
 ## ตารางอ้างอิงคำสั่งทั้งหมด (Command reference)
 
 Nexus-DevFlow แจก **15 bundled Core Skills** ตาม canonical `core_skills`
@@ -526,7 +514,7 @@ inventory ใน `agent-bundle.manifest.json` ส่วน Local หรือ Pe
 | **overview** | `/overview` / `$overview` | Setup | สังเคราะห์ `project-overview.md` ไม่เกิน 20KB พร้อมเสนอทำ Planning Baseline Commit |
 | **prototype** | `/prototype` / `$prototype` | UI/UX | สร้าง Mockup แบบ Static HTML/CSS ในโฟลเดอร์ `prototypes/` |
 
-> **Opt-in Tier-2 Ops & Utility Extensions** (`setup-tests`, `ci`, `release`, `rollback`, `vendor`, `convert-any-to-md`, `browseros-neo`, `verify-harness`): ติดตั้งเพิ่มเฉพาะเมื่อต้องใช้ด้วย `npx nexus-devflow skill add <name>` และ `/devflow-help` มีตารางนำทางสำหรับคำสั่งเดิมครบถ้วน (เช่น `/autopilot`, `/devflow`, `/adopt`, `/analyze`, `/grill`, `/brainstorm`, `/brief`, `/try`, `/devflow-status`, `/devflow-doctor`, `/continuous`)
+> **Opt-in Extension** (`browseros-neo`): ติดตั้งเพิ่มเฉพาะเมื่อต้องใช้ด้วย `npx nexus-devflow skill add browseros-neo` และ `/devflow-help` มีตารางนำทางสำหรับคำสั่งเดิมครบถ้วน (เช่น `/autopilot`, `/devflow`, `/adopt`, `/analyze`, `/grill`, `/brainstorm`, `/brief`, `/try`, `/devflow-status`, `/devflow-doctor`, `/continuous`)
 
 ---
 
@@ -539,20 +527,6 @@ inventory ใน `agent-bundle.manifest.json` ส่วน Local หรือ Pe
 
 ---
 
-## การตรวจสอบอัตโนมัติบน GitHub (Automatic GitHub checks)
-
-ตั้งค่าระบบ CI เพื่อให้ทั้งทีมและ AI มีมาตรฐานการตรวจสอบเดียวกัน (ติดตั้งส่วนเสริมก่อนด้วย `npx nexus-devflow skill add ci`):
-
-```text
-/ci
-```
-
-1. **Verify Recipe**: ตรวจจับคำสั่งใน Stack (Typecheck -> Test -> Build) และกำหนดเป็นคำสั่งเดียวใน `AGENTS.md` (เช่น `npm run verify`)
-2. **GitHub Actions Worker**: สร้างไฟล์ `.github/workflows/verify.yml` ทำงานบน Pull Request และ Push บน Branch หลัก
-3. **Zero Magic**: ใช้งานคำสั่งเดิมของโปรเจกต์ ไม่มีการติดตั้ง Dependency หนักๆ เพิ่มเติม
-
----
-
 ## การทดสอบและวินัย Strict TDD (Testing & Strict TDD Discipline)
 
 การพัฒนาใน DevFlow ขับเคลื่อนด้วย **วินัย Strict TDD**:
@@ -560,14 +534,6 @@ inventory ใน `agent-bundle.manifest.json` ส่วน Local หรือ Pe
 ```text
 [TDD-Red] เขียน Test ที่ล้มเหลว ──▶ [TDD-Green] เขียนโค้ดขั้นต่ำให้ผ่าน ──▶ [TDD-Refactor] ปรับโค้ดให้สะอาด
 ```
-
-ตั้งค่าระบบ Unit & Browser Testing ให้ตรงกับ Tech Stack ของโปรเจกต์ (ติดตั้งส่วนเสริมด้วย `npx nexus-devflow skill add setup-tests`):
-
-```text
-/setup-tests
-```
-
-ระบบจะเลือก Test Runner ที่เหมาะสม (Vitest, Jest, pytest, go test), เพิ่มเคสตัวอย่างเริ่มต้น และอัปเดตคำสั่งใน `AGENTS.md` ให้ทันที
 
 สำหรับทีมที่ใช้ **BrowserOS neo MCP** กับ browser session ที่ล็อกอินไว้แล้ว สามารถติดตั้งส่วนเสริม `browseros-neo` (`npx nexus-devflow skill add browseros-neo`) เพื่อทดสอบและแก้ปัญหาแบบ E2E:
 
@@ -667,32 +633,18 @@ npx nexus-devflow update [--dry-run]
 
 ---
 
-## สกิลเสริมและส่วนขยาย (Optional Skills & Extensions)
+## สกิลเสริมและส่วนขยาย (Optional Extensions)
 
 Nexus-DevFlow ติดตั้งมาพร้อมกับ **15 Core Skills** มาตรฐานที่ควบรวมคุณค่าวิศวกรรมระดับสูง (เช่น Scrutiny & Prove-by-Run ใน `/audit`, 4 Debug Mantras & Post-Mortem 8 บล็อกใน `/debug`, และ Executive Summary ใน `/devflow-help --exec` / `/complete`) ไว้ในตัวแล้ว
 
-สำหรับงานด้านสถาปัตยกรรมภาพและแผนภาพเพิ่มเติม คุณสามารถเลือกติดตั้ง bundled Extras ได้ใน Step `[3/3]` ของ `npx nexus-devflow` หรือเพิ่มสกิลจากภายนอกด้วย `nexus-devflow skill add <name-or-git-url>`:
+สำหรับทีมที่ใช้ **BrowserOS neo MCP** สามารถเลือกติดตั้ง bundled Opt-in Extension (`browseros-neo`) ได้ใน Step `[3/3]` ของ `npx nexus-devflow` หรือติดตั้งภายหลัง:
 
 | สกิล (Skill) | หมวดหมู่ | หน้าที่และความสามารถ | คำสั่งติดตั้ง |
 | :--- | :--- | :--- | :--- |
-| **archify** | Visual Architecture | แผนผังสถาปัตยกรรมระบบ Interactive HTML (สลับธีม Dark/Light, มี Animation, ตรวจสอบความถูกต้องได้) | `npx nexus-devflow skill add https://github.com/tt-a1i/archify` |
-| **diagram-design** | Editorial Diagram | ไดอะแกรมสาย Editorial 39 รูปแบบ (Business Quadrant, Timeline, Mindmap, Radar) | `npx nexus-devflow skill add https://github.com/cathrynlavery/diagram-design` |
+| **browseros-neo** | E2E Browser Automation | วางแผนทดสอบ E2E (`--verify`), แก้บั๊กบน session จริง (`--debug`) และบันทึกหลักฐานอ้างอิง `{run-id}` ผ่าน BrowserOS neo MCP | `npx nexus-devflow skill add browseros-neo` |
 
 > [!NOTE]
 > **Consolidated Built-in Capabilities**: ทักษะจาก 9arm-skills (`debug-mantra`, `scrutinize`, `post-mortem`, `management-talk`) ได้รับการผสานรวมเป็นส่วนหนึ่งของ Core Skills (`/debug`, `/audit`, `/devflow-help --exec`, `/complete`) ใน Nexus-DevFlow เรียบร้อยแล้ว จึงพร้อมใช้งานทันทีโดยไม่ต้องติดตั้งเพิ่มเติม
-
----
-
-## การเตรียมความพร้อมก่อน Deploy (Deployment readiness)
-
-สั่ง `/release` เพื่อเตรียมความพร้อมในการนำแอปพลิเคชันขึ้นสู่ Production บน Render หรือ Vercel:
-
-```text
-/release render
-/release vercel
-```
-
-ระบบจะตรวจสอบ Environment Variables, ตรวจเช็กไฟล์ `render.yaml` หรือ `vercel.json`, รัน Build ทดสอบในเครื่อง และเตรียม Checklist การทำ Smoke test โดยจะ **หยุดรอเสมอ** ก่อนมีการ Deploy หรือแตะต้องเซอร์วิสจริงบนคลาวด์
 
 ---
 

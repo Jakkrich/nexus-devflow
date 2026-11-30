@@ -30,9 +30,8 @@ test("root .gitignore covers transient, raw inbox, analysis, and development fil
   // Must ignore scratch files
   assert.match(gitignoreContent, /devflow\/scratch\/\*/);
 
-  // Must ignore vendor and state
+  // Must ignore state
   assert.match(gitignoreContent, /devflow\/\.state\//);
-  assert.match(gitignoreContent, /devflow\/\.vendor\//);
   assert.match(gitignoreContent, /\.nexus\//);
 });
 
@@ -203,13 +202,13 @@ test("shouldCopyExtrasEntry bundles only tracked extras/skills files and package
   }).shouldCopyExtrasEntry;
 
   const tracked = buildTrackedIndex([
-    "extras/skills/setup-tests/SKILL.md",
+    "extras/skills/browseros-neo/SKILL.md",
     "extras/skills/browseros-neo/reference/e2e-templates.md"
   ]);
 
-  assert.equal(shouldCopyExtrasEntry("extras/skills/setup-tests/SKILL.md", false, tracked), true);
-  assert.equal(shouldCopyExtrasEntry("extras/skills/setup-tests", true, tracked), true);
-  assert.equal(shouldCopyExtrasEntry("extras/skills/setup-tests/untracked.md", false, tracked), false);
+  assert.equal(shouldCopyExtrasEntry("extras/skills/browseros-neo/SKILL.md", false, tracked), true);
+  assert.equal(shouldCopyExtrasEntry("extras/skills/browseros-neo", true, tracked), true);
+  assert.equal(shouldCopyExtrasEntry("extras/skills/browseros-neo/untracked.md", false, tracked), false);
 
   const pkgJson = JSON.parse(await fs.readFile(path.join(packageRoot, "package.json"), "utf8")) as { files?: string[] };
   assert.ok(Array.isArray(pkgJson.files) && pkgJson.files.includes("extras/"), "package.json files must include extras/");

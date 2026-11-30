@@ -78,12 +78,11 @@ import {
 import {
   type DevFlowRole,
   getExtrasSkillCatalog,
+  installExtrasSkill,
   installExtrasSkills,
-  installThirdPartySkill,
   listInstalledSkills,
-  removeThirdPartySkill,
-  syncSkills,
-  updateThirdPartySkills
+  removeExtraSkill,
+  syncSkills
 } from "../lib/skill-manager.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -127,8 +126,6 @@ interface CliOptions {
   findingLocation?: string;
   findingImpact?: string;
   findingRemediation?: string;
-  skillName?: string;
-  installAllSkills: boolean;
   blockersOnly: boolean;
   fix: boolean;
   statsOnly: boolean;
@@ -310,42 +307,24 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
   if (options.command === "skill" || options.command === "skills") {
     const style = createStyle(shouldUseColor());
     if (options.subcommandAction === "add" || options.subcommandAction === "install") {
-      const source = options.subcommandArg || "";
-      if (!source.trim()) {
-        throw new Error("Skill source (bundled extra name, Git URL, or local directory) is required. Example: nexus-devflow skill add browseros-neo");
+      const name = options.subcommandArg || "";
+      if (!name.trim()) {
+        throw new Error("Bundled extra skill name is required. Example: nexus-devflow skill add browseros-neo");
       }
-      const spinner = createSpinner(`Installing skill from ${source}...`).start();
+      const spinner = createSpinner(`Installing bundled extra skill ${name}...`).start();
       try {
-        const detail = await installThirdPartySkill(targetDir, source, {
-          name: options.skillName,
-          all: options.installAllSkills,
+        const detail = await installExtrasSkill(targetDir, name, {
           force: options.force
         });
-        if (Array.isArray(detail)) {
-          spinner.succeed(`Successfully installed ${detail.length} third-party skill(s): ${detail.map((d) => style.bold(style.cyan(d.name))).join(", ")}`);
-          if (options.json) {
-            console.log(JSON.stringify(detail, null, 2));
-          } else {
-            for (const d of detail) {
-              console.log(`\n  ${style.dim("Name    :")} ${style.bold(d.name)}`);
-              if (d.version) console.log(`  ${style.dim("Version :")} ${d.version}`);
-              if (d.description) console.log(`  ${style.dim("Desc    :")} ${d.description}`);
-              console.log(`  ${style.dim("Adapters:")} ${d.adapters.join(", ")}`);
-            }
-            console.log(`\n${style.green("✔")} All ${detail.length} skills ready to use! Invocable as /<skill-name> in workflows.`);
-          }
+        spinner.succeed(`Successfully installed extra skill: ${style.bold(style.cyan(detail.name))}`);
+        if (options.json) {
+          console.log(JSON.stringify(detail, null, 2));
         } else {
-          spinner.succeed(`Successfully installed third-party skill: ${style.bold(style.cyan(detail.name))}`);
-          if (options.json) {
-            console.log(JSON.stringify(detail, null, 2));
-          } else {
-            console.log(`\n  ${style.dim("Name    :")} ${style.bold(detail.name)}`);
-            if (detail.version) console.log(`  ${style.dim("Version :")} ${detail.version}`);
-            if (detail.description) console.log(`  ${style.dim("Desc    :")} ${detail.description}`);
-            console.log(`  ${style.dim("Source  :")} ${detail.source}`);
-            console.log(`  ${style.dim("Adapters:")} ${detail.adapters.join(", ")}`);
-            console.log(`\n${style.green("✔")} Skill ready to use! Invocable as ${style.cyan(`/${detail.name}`)} or inside /discovery, /feature, /explore.`);
-          }
+          console.log(`\n  ${style.dim("Name    :")} ${style.bold(detail.name)}`);
+          if (detail.version) console.log(`  ${style.dim("Version :")} ${detail.version}`);
+          if (detail.description) console.log(`  ${style.dim("Desc    :")} ${detail.description}`);
+          console.log(`  ${style.dim("Adapters:")} ${detail.adapters.join(", ")}`);
+          console.log(`\n${style.green("✔")} Skill ready to use! Invocable as ${style.cyan(`/${detail.name}`)} inside your AI IDE.`);
         }
       } catch (err: unknown) {
         spinner.fail(`Failed to install skill: ${err instanceof Error ? err.message : String(err)}`);
@@ -357,13 +336,13 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
     if (options.subcommandAction === "remove" || options.subcommandAction === "uninstall") {
       const name = options.subcommandArg || "";
       if (!name.trim()) {
-        throw new Error("Skill name is required. Example: nexus-devflow skill remove diagram-design");
+        throw new Error("Skill name is required. Example: nexus-devflow skill remove browseros-neo");
       }
       const spinner = createSpinner(`Removing skill ${name}...`).start();
       try {
-        const removed = await removeThirdPartySkill(targetDir, name);
+        const removed = await removeExtraSkill(targetDir, name);
         if (removed) {
-          spinner.succeed(`Successfully removed third-party skill: ${style.bold(name)}`);
+          spinner.succeed(`Successfully removed skill: ${style.bold(name)}`);
         } else {
           spinner.fail(`Skill "${name}" was not found or already removed.`);
         }
@@ -386,59 +365,24 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
       return;
     }
 
-    if (options.subcommandAction === "update" || options.subcommandAction === "upgrade" || options.subcommandAction === "restore") {
-      const targetSkill = options.subcommandArg || (options.installAllSkills ? "--all" : undefined);
-      const isAllTarget = !targetSkill || targetSkill === "--all" || targetSkill.toLowerCase() === "all";
-      const spinner = createSpinner(!isAllTarget ? `Updating skill ${targetSkill}...` : "Updating third-party skills...").start();
-      try {
-        const result = await updateThirdPartySkills(targetDir, targetSkill);
-        if (result.totalUpdated === 0 && result.failedSkills.length === 0) {
-          spinner.succeed("No third-party skills installed to update.");
-        } else if (result.failedSkills.length > 0 && result.totalUpdated === 0) {
-          spinner.fail(`Failed to update skills: ${result.failedSkills.map((f) => `${f.name} (${f.reason})`).join(", ")}`);
-          process.exitCode = 1;
-        } else {
-          spinner.succeed(`Successfully updated ${result.totalUpdated} third-party skill(s): ${result.updatedSkills.map((s) => style.bold(style.cyan(s.name))).join(", ")}`);
-          if (options.json) {
-            console.log(JSON.stringify(result, null, 2));
-          } else {
-            for (const d of result.updatedSkills) {
-              console.log(`  ✔ ${style.bold(style.cyan(d.name))} ${d.version ? `v${d.version}` : ""}`);
-            }
-            if (result.failedSkills.length > 0) {
-              console.log(`\n${style.yellow("⚠")} Failed to update (${result.failedSkills.length}):`);
-              for (const f of result.failedSkills) {
-                console.log(`  ✖ ${style.red(f.name)}: ${f.reason}`);
-              }
-            }
-          }
-        }
-      } catch (err: unknown) {
-        spinner.fail(`Failed to update skills: ${err instanceof Error ? err.message : String(err)}`);
-        process.exitCode = 1;
-      }
-      return;
-    }
-
     // Default: list
     const result = await listInstalledSkills(targetDir);
     if (options.json) {
       console.log(JSON.stringify(result, null, 2));
     } else {
       console.log(style.bold(style.cyan("\n[Nexus-DevFlow Installed Skills Inventory]")));
-      console.log(style.dim(`Total Skills: ${result.totalCount} (Core: ${result.coreSkills.length}, Third-Party / Extensions: ${result.thirdPartySkills.length})\n`));
+      console.log(style.dim(`Total Skills: ${result.totalCount} (Core: ${result.coreSkills.length}, Extras & Local Extensions: ${result.extraSkills.length})\n`));
 
       console.log(style.bold("📦 Core Skills (Framework Standard):"));
       console.log(`  ${result.coreSkills.map((s) => s.name).join(", ")}`);
 
-      console.log(style.bold("\n🔌 Third-Party Skills & Local Extensions:"));
-      if (result.thirdPartySkills.length === 0) {
-        console.log(style.dim("  (No third-party skills installed. Install with: nexus-devflow skill add <repo-or-path>)"));
+      console.log(style.bold("\n🧩 Opt-in Extras & Local Extensions:"));
+      if (result.extraSkills.length === 0) {
+        console.log(style.dim("  (No extras installed. Install bundled extra with: nexus-devflow skill add browseros-neo)"));
       } else {
-        for (const s of result.thirdPartySkills) {
+        for (const s of result.extraSkills) {
           const syncIcon = s.synced ? style.green("✔") : style.yellow("⚠ (desynced)");
           console.log(`  ${syncIcon} ${style.bold(style.cyan(s.name))} ${s.version ? `v${s.version}` : ""} [${s.category}]`);
-          if (s.source) console.log(`     ${style.dim("Source:")} ${s.source}`);
           if (s.description) console.log(`     ${style.dim("Desc  :")} ${s.description}`);
         }
       }
@@ -741,8 +685,6 @@ function parseArgs(args: readonly string[]): CliOptions {
   let findingLocation: string | undefined;
   let findingImpact: string | undefined;
   let findingRemediation: string | undefined;
-  let skillName: string | undefined;
-  let installAllSkills = false;
   let blockersOnly = false;
   let fix = false;
   let statsOnly = false;
@@ -1044,34 +986,14 @@ function parseArgs(args: readonly string[]): CliOptions {
       continue;
     }
 
-    if (arg === "--name" || arg === "-n") {
-      const next = args[++i];
-      if (!next) {
-        throw new Error(`${arg} requires a skill name`);
-      }
-      skillName = next;
-      continue;
-    }
-
-    if (arg.startsWith("--name=")) {
-      skillName = arg.slice("--name=".length);
-      continue;
-    }
-
-    if (arg === "--all-skills") {
-      installAllSkills = true;
-      continue;
-    }
-
     if (arg === "--recommended" || arg === "--preset=recommended" || (arg === "--preset" && args[i + 1] === "recommended")) {
       throw new Error(
-        "Flag `--recommended` has been removed in v3.0. Run `npx nexus-devflow` for interactive Extras selection or `npx nexus-devflow skill add <name-or-git-url>`."
+        "Flag `--recommended` has been removed. Run `npx nexus-devflow` for interactive Extras selection or `npx nexus-devflow skill add browseros-neo`."
       );
     }
 
     if (arg === "--all" || arg === "--both") {
       adapter = "all";
-      installAllSkills = true;
       continue;
     }
 
@@ -1086,11 +1008,10 @@ function parseArgs(args: readonly string[]): CliOptions {
     const first = positional[0].toLowerCase();
     const normalizedCmd = first.replace(/^[/$\\]+/, "");
     const aiSkills = new Set([
-      "audit", "autopilot", "check", "complete", "debug", "devflow",
+      "audit", "autopilot", "browseros-neo", "check", "complete", "debug", "devflow",
       "devflow-help", "devflow-mode",
-      "discovery", "explore", "feature", "fix", "implement",
-      "onboard", "overview", "prototype",
-      "ci", "convert-any-to-md", "release", "rollback", "setup-tests"
+      "discovery", "explore", "feature", "fix", "idea", "implement",
+      "onboard", "overview", "prototype"
     ]);
 
     if (aiSkills.has(normalizedCmd)) {
@@ -1246,7 +1167,7 @@ function parseArgs(args: readonly string[]): CliOptions {
         subcommandAction = "add";
         if (positional[2] === "recommended") {
           throw new Error(
-            "Flag `--recommended` has been removed in v3.0. Run `npx nexus-devflow` for interactive Extras selection or `npx nexus-devflow skill add <name-or-git-url>`."
+            "Flag `--recommended` has been removed. Run `npx nexus-devflow` for interactive Extras selection or `npx nexus-devflow skill add browseros-neo`."
           );
         }
         subcommandArg = positional[2];
@@ -1255,10 +1176,13 @@ function parseArgs(args: readonly string[]): CliOptions {
         positional[1] === "add-recommended" ||
         positional[1] === "install-recommended" ||
         positional[1] === "update-recommended" ||
-        positional[1] === "upgrade-recommended"
+        positional[1] === "upgrade-recommended" ||
+        positional[1] === "update" ||
+        positional[1] === "upgrade" ||
+        positional[1] === "restore"
       ) {
         throw new Error(
-          "Command `skill " + positional[1] + "` has been removed in v3.0. Run `npx nexus-devflow` for interactive Extras selection or `npx nexus-devflow skill add <name-or-git-url>`."
+          `Command \`skill ${positional[1]}\` has been removed. Use \`npx nexus-devflow update\` for framework updates or \`npx nexus-devflow skill add browseros-neo\` for bundled extras.`
         );
       } else if (positional[1] === "remove" || positional[1] === "uninstall" || positional[1] === "rm") {
         subcommandAction = "remove";
@@ -1267,22 +1191,13 @@ function parseArgs(args: readonly string[]): CliOptions {
       } else if (positional[1] === "sync") {
         subcommandAction = "sync";
         target = positional[2] || target || ".";
-      } else if (positional[1] === "update" || positional[1] === "upgrade" || positional[1] === "restore") {
-        subcommandAction = positional[1] === "restore" ? "restore" : "update";
-        if (positional[2] === "recommended") {
-          throw new Error(
-            "Flag `--recommended` has been removed in v3.0. Run `npx nexus-devflow skill update [name|--all]` instead."
-          );
-        }
-        subcommandArg = positional[2];
-        target = positional[3] || target || ".";
       } else if (positional[1] === "list" || positional[1] === "ls") {
         subcommandAction = "list";
         target = positional[2] || target || ".";
       } else if (positional[1] && !positional[1].startsWith("-")) {
         if (positional[1] === "recommended") {
           throw new Error(
-            "Flag `--recommended` has been removed in v3.0. Run `npx nexus-devflow` for interactive Extras selection or `npx nexus-devflow skill add <name-or-git-url>`."
+            "Flag `--recommended` has been removed. Run `npx nexus-devflow` for interactive Extras selection or `npx nexus-devflow skill add browseros-neo`."
           );
         }
         subcommandAction = "add";
@@ -1312,8 +1227,6 @@ function parseArgs(args: readonly string[]): CliOptions {
     findingLocation,
     findingImpact,
     findingRemediation,
-    skillName,
-    installAllSkills,
     blockersOnly,
     fix,
     statsOnly,
@@ -1362,7 +1275,7 @@ ${style.bold("Advanced, CI & AI Tooling Commands:")}
   ${style.brightCyan("overview")} stamp|check [dir] [--dry-run]     Stamp devflow:source-hash or verify <20KB freshness
   ${style.brightCyan("complete")} prepare|archive [id] [dir]        Prepare completion metadata or write exclusive archive
   ${style.brightCyan("hook")} install|uninstall [pre-commit|pre-push]  Manage local Git gatekeeper hooks
-  ${style.brightCyan("skill")} [list|add|update|restore|remove|sync]  Manage bundled extras & third-party skills
+  ${style.brightCyan("skill")} [list|add|remove|sync]               Manage bundled extras & adapter sync
   ${style.brightCyan("archive")} [list|stats] [--json]              Inspect completed runs in devflow/history/
   ${style.brightCyan("mcp")} [target-dir]                           Run MCP JSON-RPC stdio server for AI agents
 
@@ -1378,7 +1291,6 @@ ${style.bold("Common Options:")}
   ${style.cyan("--help, -h")}         Show help screen
 
 ${style.bold("Command-Specific Options:")}
-  ${style.cyan("--name <skill>")}     Target a specific skill in a multi-skill repo (${style.cyan("--all")} installs all)
   ${style.cyan("--strict")}           Strict check-gate mode (fails unverified active runs)
   ${style.cyan("--fix")}              Repair missing workspace files (doctor)
   ${style.cyan("--title <text>")}     Custom title for idea add

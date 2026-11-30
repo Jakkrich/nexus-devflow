@@ -5,6 +5,26 @@ All notable changes to **Nexus-DevFlow** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.1] - 2026-11-30
+
+### Added
+- **Ultra-Clean Purge & Web Docs Completeness Automation**: Added `validateUltraCleanPurge` in `scripts/validate-framework.ts`, seeded-mismatch unit tests in `scripts/test/ultra-clean-purge.test.ts` and `scripts/test/docs-completeness.test.ts`, and automated web docs coverage checks in `scripts/check-docs-completeness.ts` (`npm run check:docs` wired into `npm run validate:docs`).
+- **Web Docs QoL, Getting Started & `AI_HANDOFF.md` Guide**: Added offline `file://` search (`docs/js/search-index.js`), keyboard search navigation, code-block copy buttons, sidebar quick filter, heading `#` anchors, reading progress bar, back-to-top button, post-install workspace folder tree (`getting-started` and `file-reference`), and a dedicated `AI_HANDOFF.md` (§0–§6 + Update/Uninstall Immunity) section.
+
+### Changed
+- **Minimal Opt-in Extensions Surface**: Simplified bundled opt-in extras in `extras/skills/` and interactive Setup/Update Checkbox to `browseros-neo` only (`lib/skill-registry-engine.ts`, `lib/skill-manager.ts`, `bin/create-nexus-devflow.ts`, `lib/doctor.ts`, `lib/update.ts`).
+- **Updated Docs & Playwright Verification**: Removed the standalone app-scaffolding prerequisite from Getting Started (`docs/index.html`, `scripts/data/start-pages.ts`) so onboarding begins directly with `npx nexus-devflow`, regenerated 42 docs pages (`npm run build:docs`), and updated `e2e/docs-site.spec.ts` + `scripts/verify-update-resilience.ts`.
+
+### Removed
+- Purged Visual Companions (`archify`, `diagram-design` across `.agents/skills/`, `.claude/skills/`, and `evals/routing/`), 7 retired bundled extras (`ci`, `convert-any-to-md`, `release`, `rollback`, `setup-tests`, `vendor`, `verify-harness`), `devflow/.vendor/` + `.gitignore` vendor entry, retired `docs/commands/*` pages, and third-party Git repository installer/immunity machinery (`DefaultGitRepositoryAdapter`, `SkillRepositoryAdapter`, `KNOWN_SKILL_ALIASES`, `DEVFLOW_PROTECTED_SKILLS`, `thirdPartySkills`, `customVendorSkills`, `skill update/restore`, `--name`, `--all`).
+
+### Migration & Upgrade
+- Run `npx nexus-devflow update --dry-run` followed by `npx nexus-devflow update` to sync the cleaned Core Skills while keeping existing plans, `AI_HANDOFF.md`, `devflow/config.json`, and any already-installed local workspace files intact.
+- If upgrading interactively and using BrowserOS neo MCP, keep `browseros-neo` selected at Step `[3/3]` (or install anytime via `npx nexus-devflow skill add browseros-neo`). Third-party skills must now be maintained directly as local skills rather than via `skill add <git-url>` or `skill update`.
+
+### Rollback Steps
+- Restore overwritten workflow files from backups under `devflow/.state/backups/` or pin `3.1.0` (`npx @jakkrichm/create-nexus-devflow@3.1.0 update`) if any retired bundled extras (`setup-tests`, `ci`, `release`, `rollback`, `vendor`, `convert-any-to-md`, `verify-harness`) or `skill update` Git installer flows are still required.
+
 ## [3.1.0] - 2026-11-30
 
 ### Added

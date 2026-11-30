@@ -13,14 +13,19 @@ export const SHIP_PAGES: DocPage[] = [
         id: 'framework-release-process',
         title: 'Framework Release Process (ขั้นตอนการ Release สำหรับ Maintainers)',
         contentHtml: `
-          <p>คู่มือสำหรับ Maintainer ในการตรวจสอบและเตรียม Release เวอร์ชันใหม่ของ Nexus-DevFlow:</p>
+          <p>คู่มือสำหรับ Maintainer ในการตรวจสอบและเตรียม Release เวอร์ชันใหม่ของ Nexus-DevFlow (หรือเรียกสกิล repo-local <code>/publish-devflow</code>):</p>
           <pre><code># 1. รันชุดการทดสอบและตรวจสอบความสมบูรณ์ 100% จาก Root
 npm run check
 npm run check:static
+npm run check:budgets
+npm run check:docs
 npm test
-npm run test:package
+npm run check:release
 
-# 2. ทดสอบความสะอาดของการอัปเดต Overlay Package
+# 2. รันสคริปต์ Release (6-gate preflight + bump 4 manifests + tag)
+npm run release:tag -- 3.1.0 --dry-run
+
+# 3. ทดสอบความสะอาดของการอัปเดต Overlay Package
 npx @jakkrichm/create-nexus-devflow update --dry-run</code></pre>
           <table>
             <thead><tr><th>ประเภทการ Release (Semver)</th><th>นโยบายการ Commit & Git Tags</th></tr></thead>
@@ -30,8 +35,8 @@ npx @jakkrichm/create-nexus-devflow update --dry-run</code></pre>
                 <td>Commit ตรงเข้า <code>main</code> โดย<strong>ไม่ต้องสร้าง Git Tag</strong></td>
               </tr>
               <tr>
-                <td><strong>Package Release (<code>v2.x.x</code>)</strong></td>
-                <td>สร้าง Annotated Git Tag (เช่น <code>git tag -a v2.20.0 -m "Release v2.20.0"</code>) และ Push ขึ้น <code>origin main --tags</code> เพื่อทริกเกอร์ GitHub Actions NPM Publishing</td>
+                <td><strong>Package Release (<code>v3.x.x</code>)</strong></td>
+                <td>ใช้ <code>/publish-devflow</code> หรือ <code>npm run release:tag -- &lt;version&gt;</code> (รัน 6-gate <code>runReleasePreflight</code>: clean tree, main branch, zero active runs, <code>AI_HANDOFF.md</code> lock, <code>CHANGELOG.md</code>, unique tag) แล้ว Push ขึ้น <code>origin main --tags</code> เพื่อทริกเกอร์ GitHub Actions NPM Publishing</td>
               </tr>
             </tbody>
           </table>
@@ -46,18 +51,13 @@ npx @jakkrichm/create-nexus-devflow update --dry-run</code></pre>
         `
       },
       {
-        id: 'run-release-locally',
-        title: 'รันคำสั่ง Release ในเครื่อง (Run release locally)',
+        id: 'run-release-checks-locally',
+        title: 'ตรวจความพร้อมก่อน Deploy ในเครื่อง (Pre-deploy checks)',
         contentHtml: `
-          <p>ติดตั้งส่วนเสริม Opt-in <code>release</code> ด้วย <code>npx nexus-devflow skill add release</code> จากนั้นเรียกใช้คำสั่งผ่านสัญลักษณ์ที่รองรับตามเครื่องมือ AI ของคุณ:</p>
-          <pre><code># Claude Code / Antigravity / Gemini CLI
-/release render
-/release vercel
-
-# OpenAI Codex CLI
-$release render
-$release vercel</code></pre>
-          <p>เวิร์กโฟลว์ของสกิล <code>/release</code> จะสแกนและตรวจสอบโครงสร้างโปรเจกต์ (Tech Stack, Framework, Runtime, Dependencies) และสร้างหรือปรับแต่งเฉพาะไฟล์ Configuration ในเครื่อง (Local Configuration) ที่ Provider นั้นต้องการ เช่น <code>render.yaml</code> หรือ <code>vercel.json</code> โดยไม่ส่งผลกระทบต่อสภาพแวดล้อมจริง</p>
+          <p>ก่อนนำแอปพลิเคชันขึ้น Render, Vercel หรือ Docker ให้ตรวจเช็ก build, config (<code>render.yaml</code>, <code>vercel.json</code>) และรัน <code>/check</code> + <code>/audit</code> บนเครื่องให้เรียบร้อย:</p>
+          <pre><code>npx nexus-devflow verify-layers --json
+npx nexus-devflow check-gate --strict</code></pre>
+          <p>สำหรับ Maintainer ของ Nexus-DevFlow ใช้ <code>npm run check:release</code> และ <code>npm run release:tag -- &lt;version&gt; --dry-run</code> เพื่อตรวจ 6-gate release pre-flight โดยไม่กระทบสภาพแวดล้อมจริง</p>
         `
       },
       {

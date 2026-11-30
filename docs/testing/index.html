@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="../css/style.css">
 </head>
 <body class="docs-body">
+  <div class="docs-progress" aria-hidden="true"><div class="docs-progress-bar" data-reading-progress></div></div>
   <a class="skip-link" href="#docs-content">ข้ามไปยังเนื้อหาหลัก</a>
 
   <!-- Docs Header -->
@@ -54,6 +55,9 @@
   <div class="docs-shell">
     <!-- Left Sidebar -->
     <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation sidebar" data-docs-sidebar>
+      <div class="docs-sidebar-filter-wrap">
+        <input type="search" class="docs-sidebar-filter" placeholder="กรองหัวข้อในเมนู..." aria-label="กรองหัวข้อในเมนู" autocomplete="off" data-sidebar-filter>
+      </div>
       <nav>
         <!-- START -->
         <div class="docs-nav-group">
@@ -77,6 +81,7 @@
         <div class="docs-nav-group">
           <div class="docs-nav-title">COMMANDS</div>
           <a class="docs-nav-link" href="../commands/onboard/">Onboard & Adopt</a>
+          <a class="docs-nav-link" href="../commands/idea/">Idea (/idea)</a>
           <a class="docs-nav-link" href="../commands/discovery/">Discovery (SA & ADR)</a>
           <a class="docs-nav-link" href="../commands/explore/">Explore & Brainstorm</a>
           <a class="docs-nav-link" href="../commands/overview/">Overview</a>
@@ -90,22 +95,16 @@
           <a class="docs-nav-link" href="../commands/audit/">Audit & YAGNI</a>
           <a class="docs-nav-link" href="../commands/prototype/">Prototype</a>
           <a class="docs-nav-link" href="../commands/devflow-mode/">DevFlow Mode (Coordinator)</a>
-          <a class="docs-nav-link" href="../commands/tests/">Setup Tests (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/ci/">CI (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/release/">Release (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/rollback/">Rollback (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/convert-any-to-md/">Convert Any to MD (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/vendor/">Vendor (Opt-in)</a>
           <a class="docs-nav-link" href="../commands/browseros-neo/">BrowserOS neo (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/archify/">Archify (Diagrams)</a>
-          <a class="docs-nav-link" href="../commands/diagram-design/">Diagram Design</a>
         </div>
 
         <!-- CLI -->
         <div class="docs-nav-group">
           <div class="docs-nav-title">CLI</div>
           <a class="docs-nav-link" href="../cli/">CLI Overview</a>
+          <a class="docs-nav-link" href="../cli/commands/">CLI Commands Reference</a>
           <a class="docs-nav-link" href="../cli/status/">Status</a>
+          <a class="docs-nav-link" href="../cli/mcp/">MCP Server & Tools</a>
         </div>
 
         <!-- REFERENCE -->
@@ -119,7 +118,6 @@
           <a class="docs-nav-link" href="../local-only-mode/">Local-Only Mode</a>
           <a class="docs-nav-link" href="../project-configuration/">Project Configuration</a>
           <a class="docs-nav-link" href="../commands/try/">Try Guide Reference</a>
-          <a class="docs-nav-link" href="../commands/browser-tests/">Browser Tests Reference</a>
         </div>
 
         <!-- QUALITY -->
@@ -250,12 +248,9 @@
         <section id="one-shared-verify-recipe">
           <h2>สูตรการ Verify หนึ่งเดียวที่ใช้ร่วมกันทุกที่ (One shared Verify recipe)</h2>
           
-          <p>ติดตั้งส่วนเสริม Opt-in <code>ci</code> ด้วย <code>npx nexus-devflow skill add ci</code> จากนั้นรันคำสั่ง <strong><code>$ci</code></strong> หรือ <strong><code>/ci</code></strong> ภายหลังขั้นตอน Onboard หรือ Adopt เมื่อต้องการเปิดใช้งาน GitHub Actions Checks อัตโนมัติ</p>
-          <pre><code># ตรวจจับโปรเจกต์และสร้างสูตร Verify + GitHub Actions
-/ci</code></pre>
-          <p>สกิล <code>/ci</code> จะตรวจจับโครงสร้างโปรเจกต์และรวมคำสั่งตรวจสอบที่มีอยู่จริงเข้าด้วยกันตามลำดับ:</p>
+          <p>ระหว่างขั้นตอน <code>/onboard</code> หรือในการตั้งค่า <code>AGENTS.md</code> ให้กำหนดคำสั่ง Verify กลางเพียงชุดเดียวของโปรเจกต์ เพื่อรวมขั้นตอนตรวจสอบที่มีอยู่จริงตามลำดับ:</p>
           <ol>
-            <li><strong>Typecheck</strong></li>
+            <li><strong>Typecheck / Lint</strong></li>
             <li><strong>Tests</strong> (เมื่อมีการตั้งค่า Runner และคำสั่งที่ใช้งานได้จริง)</li>
             <li><strong>Build</strong></li>
           </ol>
@@ -276,9 +271,9 @@
 
       <!-- Bottom Page Navigation -->
       <nav class="docs-page-nav" aria-label="Documentation page navigation">
-        <a class="prev" href="../commands/browser-tests/">
+        <a class="prev" href="../commands/try/">
           <span>ก่อนหน้า (Previous)</span>
-          <strong>Browser Tests Reference</strong>
+          <strong>Try Guide Reference</strong>
         </a>
         <a class="next" href="../manual-review/">
           <span>ถัดไป (Next)</span>
@@ -334,7 +329,10 @@
     </div>
   </footer>
 
+  <button class="docs-back-to-top" type="button" data-back-to-top aria-label="กลับขึ้นด้านบน" hidden>↑ ขึ้นบนสุด</button>
+
   <!-- Scripts -->
+  <script src="../js/search-index.js"></script>
   <script src="../js/main.js"></script>
 </body>
 </html>

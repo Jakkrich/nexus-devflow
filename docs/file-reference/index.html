@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>File Reference (โครงสร้างไฟล์และหน้าที่) - คู่มือ Nexus-DevFlow</title>
-  <meta name="description" content="เอกสารอธิบายโครงสร้างไฟล์และโฟลเดอร์ทั้งหมดภายใต้ devflow/ และหน้าที่ของแต่ละไฟล์ในระบบอย่างละเอียดตามหลัก The 3-Pillars Model">
+  <meta name="description" content="เอกสารอธิบายโครงสร้างไฟล์และโฟลเดอร์ทั้งหมดหลังติดตั้ง Nexus-DevFlow (root adapters, .nexus/ และ devflow/) ตามหลัก The 3-Pillars Model">
   <link rel="canonical" href="https://jakkrich.github.io/nexus-devflow/file-reference/">
   <link rel="icon" href="../brand/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="../css/style.css">
 </head>
 <body class="docs-body">
+  <div class="docs-progress" aria-hidden="true"><div class="docs-progress-bar" data-reading-progress></div></div>
   <a class="skip-link" href="#docs-content">ข้ามไปยังเนื้อหาหลัก</a>
 
   <!-- Docs Header -->
@@ -54,6 +55,9 @@
   <div class="docs-shell">
     <!-- Left Sidebar -->
     <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation sidebar" data-docs-sidebar>
+      <div class="docs-sidebar-filter-wrap">
+        <input type="search" class="docs-sidebar-filter" placeholder="กรองหัวข้อในเมนู..." aria-label="กรองหัวข้อในเมนู" autocomplete="off" data-sidebar-filter>
+      </div>
       <nav>
         <!-- START -->
         <div class="docs-nav-group">
@@ -77,6 +81,7 @@
         <div class="docs-nav-group">
           <div class="docs-nav-title">COMMANDS</div>
           <a class="docs-nav-link" href="../commands/onboard/">Onboard & Adopt</a>
+          <a class="docs-nav-link" href="../commands/idea/">Idea (/idea)</a>
           <a class="docs-nav-link" href="../commands/discovery/">Discovery (SA & ADR)</a>
           <a class="docs-nav-link" href="../commands/explore/">Explore & Brainstorm</a>
           <a class="docs-nav-link" href="../commands/overview/">Overview</a>
@@ -90,22 +95,16 @@
           <a class="docs-nav-link" href="../commands/audit/">Audit & YAGNI</a>
           <a class="docs-nav-link" href="../commands/prototype/">Prototype</a>
           <a class="docs-nav-link" href="../commands/devflow-mode/">DevFlow Mode (Coordinator)</a>
-          <a class="docs-nav-link" href="../commands/tests/">Setup Tests (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/ci/">CI (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/release/">Release (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/rollback/">Rollback (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/convert-any-to-md/">Convert Any to MD (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/vendor/">Vendor (Opt-in)</a>
           <a class="docs-nav-link" href="../commands/browseros-neo/">BrowserOS neo (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/archify/">Archify (Diagrams)</a>
-          <a class="docs-nav-link" href="../commands/diagram-design/">Diagram Design</a>
         </div>
 
         <!-- CLI -->
         <div class="docs-nav-group">
           <div class="docs-nav-title">CLI</div>
           <a class="docs-nav-link" href="../cli/">CLI Overview</a>
+          <a class="docs-nav-link" href="../cli/commands/">CLI Commands Reference</a>
           <a class="docs-nav-link" href="../cli/status/">Status</a>
+          <a class="docs-nav-link" href="../cli/mcp/">MCP Server & Tools</a>
         </div>
 
         <!-- REFERENCE -->
@@ -119,7 +118,6 @@
           <a class="docs-nav-link" href="../local-only-mode/">Local-Only Mode</a>
           <a class="docs-nav-link" href="../project-configuration/">Project Configuration</a>
           <a class="docs-nav-link" href="../commands/try/">Try Guide Reference</a>
-          <a class="docs-nav-link" href="../commands/browser-tests/">Browser Tests Reference</a>
         </div>
 
         <!-- QUALITY -->
@@ -147,7 +145,7 @@
       <h1 class="docs-title">File Reference (โครงสร้างไฟล์และหน้าที่)</h1>
       
       <p class="docs-lead">
-        เอกสารอธิบายโครงสร้างไฟล์และโฟลเดอร์ทั้งหมดภายใต้ devflow/ และหน้าที่ของแต่ละไฟล์ในระบบอย่างละเอียดตามหลัก The 3-Pillars Model
+        เอกสารอธิบายโครงสร้างไฟล์และโฟลเดอร์ทั้งหมดหลังติดตั้ง Nexus-DevFlow (root adapters, .nexus/ และ devflow/) ตามหลัก The 3-Pillars Model
       </p>
 
       <div class="docs-meta">
@@ -157,34 +155,45 @@
         <span class="docs-pill">Pillars</span>
         <span class="docs-pill">Architecture</span>
         <span class="docs-pill">Schema</span>
+        <span class="docs-pill">AI_HANDOFF</span>
       </div>
 
       <div class="docs-prose">
 
-        <!-- Section: โครงสร้างไดเรกทอรี devflow/ ทั้งหมด (The 3-Pillars Workspace) -->
+        <!-- Section: โครงสร้างไดเรกทอรีทั้งหมดหลังติดตั้ง (Workspace & devflow/ Tree) -->
         <section id="directory-tree">
-          <h2>โครงสร้างไดเรกทอรี devflow/ ทั้งหมด (The 3-Pillars Workspace)</h2>
+          <h2>โครงสร้างไดเรกทอรีทั้งหมดหลังติดตั้ง (Workspace & devflow/ Tree)</h2>
           
-          <p>Nexus-DevFlow จัดเก็บไฟล์การวางแผน บริบท และประวัติทั้งหมดไว้ในโฟลเดอร์ <code>devflow/</code> ที่ Root ของโปรเจกต์อย่างเป็นระเบียบ:</p>
-          <pre><code>devflow/
-├── config.json              # นโยบายเวิร์กโฟลว์, Review Cadence และ Quality Gates
+          <p>หลังติดตั้ง <code>npx nexus-devflow</code> ระบบจะวางไฟล์หลักที่ Root ของโปรเจกต์ พร้อม Adapters และโครงสร้าง <code>devflow/</code> อย่างเป็นระเบียบ:</p>
+          <pre><code>AGENTS.md                    # คู่มือกลางข้าม AI Provider (Antigravity, Codex, Cursor, Copilot, OpenCode)
+CLAUDE.md                    # จุดเริ่มต้นสำหรับ Claude Code (อ้างอิง @AGENTS.md)
+AI_HANDOFF.md                # ศูนย์กลาง §0–§6 ส่งต่องาน, Active Lock และ Change Log ข้าม AI Provider
+.agents/skills/              # 15 Core Skills (+ browseros-neo หากเลือกติดตั้ง Opt-in)
+.claude/skills/              # สำเนา Skills คู่ขนานสำหรับ Claude Code
+.nexus/nexus-devflow.json    # Install manifest ติดตามเวอร์ชัน, adapters และ hash ไฟล์ที่ระบบจัดการ
+devflow/
+├── workflow.md              # กฎเวิร์กโฟลว์กลาง, activity schema และ config details (โหลดเมื่อใช้)
+├── config.json              # นโยบายเวิร์กโฟลว์, execution, delivery และ Quality Gates
 ├── project-plan.md          # 🔮 Future (Backlog): เป้าหมายผลิตภัณฑ์, สถาปัตยกรรม
 ├── build-plan.md            # 🔮 Future (Backlog): รายการฟีเจอร์ตามลำดับการสร้างจริง (Checklist)
 ├── ideas.md                 # 🔮 Future (Backlog): กล่องรับไอเดียและการประเมินคะแนนความเป็นไปได้
 ├── context/                 # ⚡ Present (Active Context): Global Truth และ Task Workspaces
-│   ├── project-overview.md  # สรุปบริบทโปรเจกต์ที่คอมไพล์แล้ว (<20KB)
-│   ├── coding-standards.md  # มาตรฐานและข้อตกลงในการเขียนโค้ด (รวม Section 15 & 16)
+│   ├── project-overview.md  # สรุปบริบทโปรเจกต์ที่คอมไพล์แล้ว (<20KB + devflow:source-hash)
+│   ├── coding-standards.md  # มาตรฐานและข้อตกลงในการเขียนโค้ด (รวม Light Theme & Hygiene)
 │   ├── ai-interaction.md    # กฎการสื่อสารและการรีวิวของ AI
 │   ├── glossary.md          # พจนานุกรมศัพท์เฉพาะทางและโมเดลข้อมูล
 │   └── {xxx-slug}/          # Task-Isolated Workspace ปัจจุบัน (ถูกลบเมื่อปิดงาน)
 │       ├── spec.md          # Living Spec ประจำฟีเจอร์
 │       ├── stage.md         # ตัวชี้ขั้นตอนการทำงาน (feature, implement, check, complete)
-│       └── findings.md      # Findings Ledger สำหรับบันทึกข้อค้นพบ
+│       ├── findings.md      # Findings Ledger สำหรับบันทึกข้อค้นพบ
+│       └── review.md        # Independent Review Receipt (เมื่อ gate ถูกเปิดใช้)
 ├── discoveries/             # 🔍 Discoveries: รายงานการสำรวจระดับ Pre-Flight (DISC-ID)
 ├── decisions/               # 🏛️ Decisions: Architecture Decision Records (ADR-NNN)
+├── reports/                 # 🧪 Reports: หลักฐาน E2E/BrowserOS neo ต่อ run (gitignored)
 ├── inbox/                   # เอกสารความต้องการและสเปกดิบ (PDF, Word, Excel, Images)
-├── analysis/                # ผลการแปลงเอกสารและการสแกนผลกระทบต่อโค้ดเบส
+├── analysis/                # ผลการวิเคราะห์และสแกนผลกระทบต่อโค้ดเบส
 ├── reference/               # 📑 Templates และ System Protocols ภายในสำหรับ AI Runtime
+│   ├── ai-handoff-template.md # แม่แบบสำหรับ AI_HANDOFF.md
 │   ├── slicing-archetypes.md # คู่มือ 4 Slicing Archetypes Framework
 │   ├── feature-spec-template.md # แม่แบบ Living Spec พร้อม Input Coverage & AC Matrix
 │   └── help-playbook-protocol.md # กฎการสร้าง Contextual Help Playbooks
@@ -194,8 +203,8 @@
 │   ├── rollbacks/           # เอกสารการย้อนคืนฟีเจอร์
 │   └── HISTORY.md           # Master Release History Ledger
 └── .state/                  # Generated Local State (ไม่ commit ขึ้น Git)
-    ├── run.json             # แดชบอร์ด Activity State
-    └── manifest.json        # ตัวติดตามเวอร์ชันของ DevFlow</code></pre>
+    ├── runs/{run-id}.json   # สถานะการทำงานแยกตาม Run / Worktree
+    └── run.json             # Fallback Activity State (Single-run legacy)</code></pre>
         
           
         </section>
@@ -205,8 +214,12 @@
           <h2>รายละเอียดและหน้าที่ของไฟล์หลัก</h2>
           
           <table>
-            <thead><tr><th>ไฟล์</th><th>บทบาทหน้าที่</th><th>ใครเป็นผู้แก้ไขหลัก</th></tr></thead>
+            <thead><tr><th>ไฟล์ / โฟลเดอร์</th><th>บทบาทหน้าที่</th><th>ใครเป็นผู้แก้ไขหลัก</th></tr></thead>
             <tbody>
+              <tr><td><code>AI_HANDOFF.md</code></td><td>ศูนย์กลาง §0–§6 เก็บ Current State, Active Lock (§2) และประวัติ Change Log (§6) ข้าม AI Provider (ไม่ถูกเขียนทับระหว่าง update/uninstall)</td><td>AI Agent ก่อน/หลังทำงาน และ <code>/onboard</code>, <code>/complete</code></td></tr>
+              <tr><td><code>AGENTS.md</code> / <code>CLAUDE.md</code></td><td>จุดเริ่มต้นกฎเกณฑ์และคำสั่ง Verification ของโปรเจกต์ที่ AI ทุกตัวโหลดอัตโนมัติ</td><td>ผู้ใช้และ <code>/onboard</code></td></tr>
+              <tr><td><code>.agents/skills/</code> &amp; <code>.claude/skills/</code></td><td>ที่เก็บ 15 Core Skills (+ opt-in <code>browseros-neo</code>) สำหรับรันคำสั่ง DevFlow</td><td>ตัวติดตั้ง CLI (<code>update</code>, <code>skill sync</code>)</td></tr>
+              <tr><td><code>.nexus/nexus-devflow.json</code></td><td>Install manifest เก็บเวอร์ชัน, adapters ที่เลือก และ hash ไฟล์ของเฟรมเวิร์ก</td><td>ตัวติดตั้ง CLI (จัดการอัตโนมัติ)</td></tr>
               <tr><td><code>devflow/project-plan.md</code></td><td>กำหนดขอบเขต วิสัยทัศน์ และ Tech Stack</td><td>ผู้ใช้ (Developer / PO)</td></tr>
               <tr><td><code>devflow/build-plan.md</code></td><td>Checklist ฟีเจอร์ที่ต้องพัฒนาตามลำดับ</td><td>ผู้ใช้และ AI ร่วมกัน</td></tr>
               <tr><td><code>devflow/config.json</code></td><td>นโยบายเวิร์กโฟลว์และประตูด่านตรวจคุณภาพ (Quality Gates)</td><td>ผู้ใช้และคำสั่ง <code>/onboard</code></td></tr>
@@ -222,9 +235,9 @@
 
       <!-- Bottom Page Navigation -->
       <nav class="docs-page-nav" aria-label="Documentation page navigation">
-        <a class="prev" href="../cli/status/">
+        <a class="prev" href="../cli/mcp/">
           <span>ก่อนหน้า (Previous)</span>
-          <strong>Status</strong>
+          <strong>MCP Server & Tools</strong>
         </a>
         <a class="next" href="../governance-rules/">
           <span>ถัดไป (Next)</span>
@@ -236,7 +249,7 @@
     <!-- Right Sidebar (TOC) -->
     <aside class="docs-toc" aria-label="On this page">
       <div class="docs-toc-title">ในหน้านี้ (On this page)</div>
-      <a href="#directory-tree">โครงสร้างไดเรกทอรี devflow/ ทั้งหมด (The 3-Pillars Workspace)</a>
+      <a href="#directory-tree">โครงสร้างไดเรกทอรีทั้งหมดหลังติดตั้ง (Workspace & devflow/ Tree)</a>
       <a href="#file-purposes">รายละเอียดและหน้าที่ของไฟล์หลัก</a>
     </aside>
   </div>
@@ -277,7 +290,10 @@
     </div>
   </footer>
 
+  <button class="docs-back-to-top" type="button" data-back-to-top aria-label="กลับขึ้นด้านบน" hidden>↑ ขึ้นบนสุด</button>
+
   <!-- Scripts -->
+  <script src="../js/search-index.js"></script>
   <script src="../js/main.js"></script>
 </body>
 </html>

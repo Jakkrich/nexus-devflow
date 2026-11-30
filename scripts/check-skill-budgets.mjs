@@ -21,12 +21,7 @@ export const DESCRIPTION_CHAR_OVERRIDES = {
 };
 
 export const SUPPORT_MD_OVERRIDES = {
-  'diagram-design/references/primitive-icons.md': 128 * 1024, // Full SVG monochrome icon dictionary
-  'diagram-design/references/type-line.md': 40 * 1024,
-  'diagram-design/references/type-it-state.md': 36 * 1024,
-  'diagram-design/references/type-process.md': 36 * 1024,
-  'diagram-design/references/type-high-level.md': 36 * 1024,
-  'diagram-design/references/type-medallion.md': 30 * 1024,
+  // Granular support markdown overrides if needed
 };
 
 function extractYamlDescription(raw) {

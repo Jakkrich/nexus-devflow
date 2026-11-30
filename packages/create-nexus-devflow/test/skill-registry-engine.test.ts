@@ -4,26 +4,7 @@ import fs from "node:fs/promises";
 import fsSync from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import {
-  SkillRegistryEngine,
-  type SkillRepositoryAdapter
-} from "../lib/skill-registry-engine.js";
-
-class InMemorySkillRepositoryAdapter implements SkillRepositoryAdapter {
-  constructor(private readonly mockSkills: Record<string, Record<string, string>>) {}
-
-  async fetchPackage(source: string, targetDir: string): Promise<void> {
-    const files = this.mockSkills[source];
-    if (!files) {
-      throw new Error(`Mock repository source not found: ${source}`);
-    }
-    for (const [relPath, content] of Object.entries(files)) {
-      const fullPath = path.join(targetDir, relPath);
-      await fs.mkdir(path.dirname(fullPath), { recursive: true });
-      await fs.writeFile(fullPath, content, "utf8");
-    }
-  }
-}
+import { SkillRegistryEngine } from "../lib/skill-registry-engine.js";
 
 describe("SkillRegistryEngine Seam & Lifecycle", () => {
   it("initializes and lists skills from a valid project root", async () => {
@@ -38,49 +19,43 @@ describe("SkillRegistryEngine Seam & Lifecycle", () => {
     assert.ok(list.coreSkills.some((s) => s.name === "feature"));
   });
 
-  it("installs a skill via in-memory repository adapter without git process", async () => {
+  it("installs and removes bundled browseros-neo and rejects git URLs", async () => {
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "devflow-engine-test-"));
+    const repoExtrasRoot = path.resolve(import.meta.dirname, "..", "..", "..", "extras");
     try {
       await fs.mkdir(path.join(tempDir, ".agents", "skills"), { recursive: true });
       await fs.mkdir(path.join(tempDir, ".claude", "skills"), { recursive: true });
 
-      const mockAdapter = new InMemorySkillRepositoryAdapter({
-        "https://github.com/example/fake-skill": {
-          "SKILL.md": "---\nname: fake-skill\ndescription: Fake skill for testing\n---\n# Fake Skill\n",
-          "scripts/helper.js": "console.log('hello');"
-        }
-      });
+      const engine = new SkillRegistryEngine(tempDir);
+      await assert.rejects(
+        () => engine.install("https://github.com/example/fake-skill", { extrasRoot: repoExtrasRoot }),
+        /External Git URL skill installation has been removed/
+      );
 
-      const engine = new SkillRegistryEngine(tempDir, mockAdapter);
-      const res = await engine.install({
-        overrideSource: "https://github.com/example/fake-skill",
-        name: "fake-skill"
-      });
-
-      assert.deepEqual(res.installedSkills, ["fake-skill"]);
+      const res = await engine.install("browseros-neo", { extrasRoot: repoExtrasRoot });
+      assert.deepEqual(res.installedSkills, ["browseros-neo"]);
       assert.equal(res.failedSkills.length, 0);
 
       const installedList = await engine.list();
-      assert.ok(installedList.thirdPartySkills.some((s) => s.name === "fake-skill"));
+      assert.ok(installedList.extraSkills.some((s) => s.name === "browseros-neo"));
 
       const agentSkillMd = await fs.readFile(
-        path.join(tempDir, ".agents", "skills", "fake-skill", "SKILL.md"),
+        path.join(tempDir, ".agents", "skills", "browseros-neo", "SKILL.md"),
         "utf8"
       );
-      assert.ok(agentSkillMd.includes("Fake skill for testing"));
+      assert.ok(agentSkillMd.includes("browseros-neo"));
 
-      // Test remove
-      const removeRes = await engine.remove("fake-skill");
+      const removeRes = await engine.remove("browseros-neo");
       assert.equal(removeRes.removed, true);
 
       const afterRemove = await engine.list();
-      assert.ok(!afterRemove.thirdPartySkills.some((s) => s.name === "fake-skill"));
+      assert.ok(!afterRemove.extraSkills.some((s) => s.name === "browseros-neo"));
     } finally {
       await fs.rm(tempDir, { recursive: true, force: true });
     }
   });
 
-  it("syncs skills across adapters bidirectionally", async () => {
+  it("syncs skills across adapters", async () => {
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "devflow-sync-test-"));
     try {
       const agentsSkillDir = path.join(tempDir, ".agents", "skills", "my-custom-skill");
@@ -106,46 +81,9 @@ describe("SkillRegistryEngine Seam & Lifecycle", () => {
     }
   });
 
-  it("resolves KNOWN_SKILL_ALIASES['browser-tests'] subpath via InMemorySkillRepositoryAdapter", async () => {
-    const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "devflow-extras-alias-"));
-    try {
-      await fs.mkdir(path.join(tempDir, ".agents", "skills"), { recursive: true });
-      await fs.mkdir(path.join(tempDir, ".claude", "skills"), { recursive: true });
-
-      const mockAdapter = new InMemorySkillRepositoryAdapter({
-        "https://github.com/Jakkrich/nexus-devflow": {
-          "extras/skills/setup-tests/SKILL.md": "---\nname: setup-tests\ndescription: Setup tests\n---\n# Setup Tests\n",
-          "extras/skills/setup-tests/reference/browser.md": "# Browser Reference\n",
-          ".agents/skills/unrelated/SKILL.md": "---\nname: unrelated\ndescription: Unrelated\n---\n# Unrelated\n"
-        }
-      });
-
-      const engine = new SkillRegistryEngine(tempDir, mockAdapter);
-      const res = await engine.install("browser-tests");
-
-      assert.deepEqual(res.installedSkills, ["setup-tests"]);
-      assert.equal(res.failedSkills.length, 0);
-
-      for (const adapter of [".agents", ".claude"]) {
-        assert.ok(fsSync.existsSync(path.join(tempDir, adapter, "skills", "setup-tests", "SKILL.md")));
-        assert.ok(fsSync.existsSync(path.join(tempDir, adapter, "skills", "setup-tests", "reference", "browser.md")));
-        assert.equal(fsSync.existsSync(path.join(tempDir, adapter, "skills", "unrelated")), false);
-      }
-
-      const manifest = JSON.parse(await fs.readFile(path.join(tempDir, ".nexus", "nexus-devflow.json"), "utf8"));
-      const entry = manifest.thirdPartySkills.find((s: { name: string }) => s.name === "setup-tests");
-      assert.ok(entry);
-      assert.equal(entry.source, "https://github.com/Jakkrich/nexus-devflow");
-      assert.equal(entry.type, "git");
-    } finally {
-      await fs.rm(tempDir, { recursive: true, force: true });
-    }
-  });
-
   it("AC-1: classifies Core Skills and single-adapter sync accurately without agent-bundle.manifest.json", async () => {
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "devflow-single-adapter-core-"));
     try {
-      // Single-adapter .agents project (e.g. --codex / --antigravity / --copilot / --opencode) without agent-bundle.manifest.json
       await fs.mkdir(path.join(tempDir, "devflow", "context"), { recursive: true });
       await fs.mkdir(path.join(tempDir, "devflow", "history", "features"), { recursive: true });
       await fs.mkdir(path.join(tempDir, "devflow", "history", "fixes"), { recursive: true });
@@ -173,7 +111,7 @@ describe("SkillRegistryEngine Seam & Lifecycle", () => {
       await fs.mkdir(path.join(tempDir, ".nexus"), { recursive: true });
       await fs.writeFile(
         path.join(tempDir, ".nexus", "nexus-devflow.json"),
-        JSON.stringify({ schemaVersion: 1, version: "2.21.0", adapters: ["codex"] }, null, 2),
+        JSON.stringify({ schemaVersion: 1, version: "3.1.0", adapters: ["codex"] }, null, 2),
         "utf8"
       );
 
@@ -190,7 +128,7 @@ describe("SkillRegistryEngine Seam & Lifecycle", () => {
       const engine = new SkillRegistryEngine(tempDir);
       const listing = await engine.list();
       assert.equal(listing.coreSkills.length, 3);
-      assert.equal(listing.thirdPartySkills.length, 0);
+      assert.equal(listing.extraSkills.length, 0);
       assert.ok(listing.coreSkills.every((s) => s.synced === true));
 
       await assert.rejects(() => engine.remove("feature"), /Cannot remove Core Skill/);
@@ -204,7 +142,7 @@ describe("SkillRegistryEngine Seam & Lifecycle", () => {
     }
   });
 
-  it("AC-1: treats third-party skills as synced on single-.claude install and flags desync only when both roots exist", async () => {
+  it("AC-1: treats extra/local-extension skills as synced on single-.claude install and flags desync only when both roots exist", async () => {
     const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "devflow-claude-only-sync-"));
     try {
       await fs.mkdir(path.join(tempDir, "devflow"), { recursive: true });
@@ -214,43 +152,40 @@ describe("SkillRegistryEngine Seam & Lifecycle", () => {
         path.join(tempDir, ".nexus", "nexus-devflow.json"),
         JSON.stringify({
           schemaVersion: 1,
-          version: "2.21.0",
-          adapters: ["claude"],
-          thirdPartySkills: [
-            { name: "sample-ext", source: "local", installedAt: new Date().toISOString() }
-          ]
+          version: "3.1.0",
+          adapters: ["claude"]
         }, null, 2),
         "utf8"
       );
-      const claudeSkillDir = path.join(tempDir, ".claude", "skills", "sample-ext");
+      const claudeSkillDir = path.join(tempDir, ".claude", "skills", "browseros-neo");
       await fs.mkdir(claudeSkillDir, { recursive: true });
       await fs.writeFile(
         path.join(claudeSkillDir, "SKILL.md"),
-        "---\nname: sample-ext\ndescription: sample\n---\n# sample\n",
+        "---\nname: browseros-neo\ndescription: sample\n---\n# sample\n",
         "utf8"
       );
 
       const engine = new SkillRegistryEngine(tempDir);
       const singleListing = await engine.list();
-      const singleExt = singleListing.thirdPartySkills.find((s) => s.name === "sample-ext");
+      const singleExt = singleListing.extraSkills.find((s) => s.name === "browseros-neo");
       assert.ok(singleExt);
       assert.equal(singleExt.synced, true);
 
       const { runDoctor } = await import("../lib/doctor.js");
       const cleanDoc = await runDoctor(tempDir);
-      const cleanCheck = cleanDoc.checks.find((c) => c.id === "third_party_skills");
+      const cleanCheck = cleanDoc.checks.find((c) => c.id === "extra_skills");
       assert.ok(cleanCheck);
       assert.equal(cleanCheck.status, "pass");
 
       // Now add empty .agents/skills root so both adapters exist -> desync must trigger warn
       await fs.mkdir(path.join(tempDir, ".agents", "skills"), { recursive: true });
       const dualListing = await engine.list();
-      const dualExt = dualListing.thirdPartySkills.find((s) => s.name === "sample-ext");
+      const dualExt = dualListing.extraSkills.find((s) => s.name === "browseros-neo");
       assert.ok(dualExt);
       assert.equal(dualExt.synced, false);
 
       const desyncDoc = await runDoctor(tempDir);
-      const desyncCheck = desyncDoc.checks.find((c) => c.id === "third_party_skills");
+      const desyncCheck = desyncDoc.checks.find((c) => c.id === "extra_skills");
       assert.ok(desyncCheck);
       assert.equal(desyncCheck.status, "warn");
     } finally {

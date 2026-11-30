@@ -95,19 +95,8 @@ npx @jakkrichm/create-nexus-devflow verify-layers [--json]
 # Framework Update & Safety Rollback (v2 -> v3 auto-prunes retired autopilot/devflow)
 npx @jakkrichm/create-nexus-devflow update [--dry-run]
 
-# Opt-in Team & Ops Extensions
-npx nexus-devflow skill add verify-harness    # Generate project-local .agents/skills/verify-<app>/ driver
+# Opt-in Extension
 npx nexus-devflow skill add browseros-neo     # E2E testing, debugging & ID-traceable evidence via BrowserOS neo MCP
-npx nexus-devflow skill add setup-tests       # Unit & Playwright browser test harness
-npx nexus-devflow skill add ci                # Verify command & GitHub Actions CI
-npx nexus-devflow skill add release           # Production release readiness checks
-npx nexus-devflow skill add rollback          # History-preserving feature reversal
-npx nexus-devflow skill add convert-any-to-md # Bulk Office/PDF to Markdown converter
-npx nexus-devflow skill add vendor            # Local git repo ingestion & wrapper synthesis
-
-# Optional Community Visual Skills
-npx nexus-devflow skill add archify        # Architecture & trace diagrams
-npx nexus-devflow skill add diagram-design # 39 visual charts & presentation templates
 ```
 
 ---

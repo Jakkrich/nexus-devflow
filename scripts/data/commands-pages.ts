@@ -49,7 +49,8 @@ $onboard</code></pre>
             <li><strong><code>devflow/context/coding-standards.md</code></strong>: รวบรวมมาตรฐานการเขียนโค้ดที่ตรวจจับได้จากโปรเจกต์จริง</li>
             <li><strong><code>devflow/context/ai-interaction.md</code></strong>: กฎการสื่อสารและการขออนุมัติระหว่างนักพัฒนากับ AI</li>
             <li><strong><code>devflow/project-plan.md</code> & <code>devflow/build-plan.md</code></strong>: เทมเพลตแผนงานเริ่มต้นสำหรับให้คุณกรอกเป้าหมายและรายการฟีเจอร์</li>
-            <li><strong><code>AGENTS.md</code> & <code>CLAUDE.md</code></strong>: อัปเดตคำสั่งและข้อกำหนดของ Adapter ให้ตรงกับเครื่องมือที่ใช้งาน</li>
+            <li><strong><code>AI_HANDOFF.md</code></strong>: ศูนย์กลางส่งต่องานข้าม AI Provider (§0–§6) สำหรับ Active Lock และบันทึกประวัติล่าสุด</li>
+            <li><strong><code>AGENTS.md</code> & <code>CLAUDE.md</code></strong>: อัปเดตคำสั่งและข้อกำหนดของ Adapter ให้ตรงกับเครื่องมือที่ใช้งาน รวมถึงช่วยวางโครง <code>/verify</code> driver skill</li>
           </ul>
         `
       },
@@ -118,7 +119,52 @@ $onboard</code></pre>
     ]
   },
 
-  // 2. Discovery (incl. SA Intake & Socratic Grill)
+  // 2. Idea (Quick Idea Capture & AI Enrichment)
+  {
+    slug: 'commands/idea',
+    category: 'COMMANDS',
+    title: 'Idea (/idea)',
+    lead: 'บันทึกไอเดียอย่างรวดเร็วพร้อมวิเคราะห์ความเป็นไปได้ (AI Feasibility), คุณค่า และ Quick Seed Key Points ลงใน devflow/ideas.md',
+    pills: ['Command', 'Idea', 'Backlog', 'Inbox', 'Feasibility', 'IDEA-ID'],
+    sections: [
+      {
+        id: 'when-to-use-it',
+        title: 'เมื่อไหร่ที่ควรใช้ (When to use it)',
+        contentHtml: `
+          <p>ใช้คำสั่ง <code>/idea</code> (หรือ <code>$idea</code> หรือผ่าน CLI <code>npx nexus-devflow idea add</code>) เมื่อมีไอเดียฟีเจอร์หรือแนวคิดปรับปรุงสถาปัตยกรรมที่ต้องการจดบันทึกไว้ก่อนลืม โดยยังไม่เปิด Living Spec ทันที:</p>
+          <pre><code># ผ่าน AI Assistant
+/idea "เพิ่มระบบ export รายงานสรุปเป็น PDF และ CSV"
+$idea "รองรับ webhook retry พร้อม exponential backoff"
+
+# ผ่าน Terminal CLI (0ms ไม่ใช้ Token)
+npx nexus-devflow idea add "เพิ่มระบบ export รายงาน" --title "Export Report"
+npx nexus-devflow ideas --json</code></pre>
+        `
+      },
+      {
+        id: 'what-it-writes',
+        title: 'สิ่งที่ระบบวิเคราะห์และบันทึก (What it writes)',
+        contentHtml: `
+          <p>ระบบจะออกรหัสลำดับ <code>IDEA-xxx</code> ให้อัตโนมัติและบันทึกลงในหัวข้อ <code>## Pending Ideas</code> ของไฟล์ <code>devflow/ideas.md</code> พร้อมข้อมูลครบ 4 ด้าน:</p>
+          <ul>
+            <li><strong>Original Idea</strong>: ข้อความไอเดียต้นฉบับของผู้ใช้</li>
+            <li><strong>AI Feasibility &amp; Tech</strong>: ระดับความยากง่าย (Easy / Medium / Complex) พร้อมแนวทางและไลบรารีที่แนะนำ</li>
+            <li><strong>Value &amp; Potential</strong>: คุณค่าทางธุรกิจและผลกระทบต่อผู้ใช้</li>
+            <li><strong>Quick Seed</strong>: ประเด็นเทคนิคสำคัญ 2–3 ข้อเพื่อไม่ให้บริบทตกหล่นเมื่อนำกลับมาทำภายหลัง</li>
+          </ul>
+        `
+      },
+      {
+        id: 'next-steps',
+        title: 'ขั้นตอนถัดไป (Next steps)',
+        contentHtml: `
+          <p>เมื่อพร้อมนำไอเดียไปสำรวจหรือพัฒนาต่อ สามารถต่อยอดได้ทันทีด้วย <code>/discovery IDEA-001</code> หรือ <code>/feature IDEA-001</code></p>
+        `
+      }
+    ]
+  },
+
+  // 3. Discovery (incl. SA Intake & Socratic Grill)
   {
     slug: 'commands/discovery',
     category: 'COMMANDS',
@@ -188,14 +234,13 @@ $onboard</code></pre>
                      ┌─────────────────────────────────────────┐
                      │  Decision Gate: [Proceed | Defer | Drop]│
                      └─────────────────────────────────────────┘</code></pre>
-          <p>เมื่อเข้าสู่กระบวนการสำรวจฟีเจอร์ AI จะนำปัญหามาวิเคราะห์ผ่าน 6 เลนส์มาตรฐานอย่างเป็นระบบ:</p>
+          <p>เมื่อเข้าสู่กระบวนการสำรวจฟีเจอร์ AI จะนำปัญหามาวิเคราะห์ผ่าน 5 เลนส์มาตรฐานอย่างเป็นระบบ:</p>
           <ol>
             <li><strong>Brainstorming Lens</strong>: แตกไอเดียและสร้างทางเลือกสถาปัตยกรรม 2-3 รูปแบบ พร้อมตาราง Trade-off Comparison (ข้อดี, ข้อเสีย, ความคุ้มค่า)</li>
             <li><strong>Research & Empirical Proof Lens</strong>: ค้นคว้าแนวทางปฏิบัติระดับสากล (Best Practices), ตรวจสอบความเสถียรของไลบรารีโอเพนซอร์ส และทดสอบความเป็นไปได้ทางเทคนิค</li>
             <li><strong>PRD & Scoping Lens</strong>: กำหนด User Stories, ขอบเขตความรับผิดชอบ (Scope Boundaries), ปัญหาที่ต้องแก้ และ Acceptance Criteria</li>
             <li><strong>Issue & Bug Triage Lens</strong>: จัดระดับความรุนแรง (Critical, Major, Minor) และประเมินว่าต้องใช้ Root-Cause Diagnosis (<code>/debug</code>) หรือไม่</li>
             <li><strong>SA Intake &amp; Socratic Grilling Lens (<code>/discovery --grill</code> / <code>REQ-ID</code>)</strong>: นำเข้าเอกสารความต้องการหลายฟอร์แมต, สแกน Codebase Impact, สัมภาษณ์ 1–2 คำถามต่อรอบ, สกัดศัพท์ลง <code>glossary.md</code> และบันทึก <code>devflow/decisions/ADR-xxx.md</code></li>
-            <li><strong>Visual Architecture Lens (<code>/archify</code>)</strong>: สร้างแผนภาพสถาปัตยกรรมแบบ Interactive HTML Diagrams เพื่อแสดง Data Flow และ State Transitions</li>
           </ol>
         `
       },
@@ -300,13 +345,20 @@ $onboard</code></pre>
       },
       {
         id: 'deterministic-compiler',
-        title: 'หลักการทำงานแบบ Deterministic Markdown Compiler',
+        title: 'หลักการทำงานแบบ Deterministic Markdown Compiler &amp; CLI Guard',
         contentHtml: `
-          <p>คำสั่ง Overview ไม่ใช่การสรุปความแบบสุ่ม แต่ใช้กฎ Deterministic Translation ในการกลั่นกรองข้อมูล:</p>
+          <p>คำสั่ง Overview ไม่ใช่การสรุปความแบบสุ่ม แต่ใช้กฎ Deterministic Translation และ CLI Enforcement ในการกลั่นกรองข้อมูล:</p>
           <ul>
-            <li><strong>รวมข้อมูลแผนงานทั้งหมด</strong>: สกัดข้อมูลจาก <code>project-plan.md</code>, <code>build-plan.md</code>, <code>coding-standards.md</code> และ <code>decisions/*.md</code></li>
-            <li><strong>จำกัดขนาดไม่เกิน 20,000 Bytes</strong>: รักษาขนาดเอกสารให้อยู่ในเกณฑ์ประหยัด Token สูงสุด เพื่อให้ AI ทุก Session โหลดบริบทได้เร็วและแม่นยำ</li>
-            <li><strong>ตรวจจับข้อขัดแย้ง (Contradiction Detection)</strong>: หากพบเป้าหมายในแผนงานขัดแย้งกัน ระบบจะหยุดและแจ้งเตือนให้คุณแก้ไขก่อน</li>
+            <li><strong>รวมข้อมูลแผนงานทั้งหมด</strong>: สกัดข้อมูลจาก <code>project-plan.md</code>, <code>build-plan.md</code>, <code>coding-standards.md</code>, <code>ideas.md</code>, <code>HISTORY.md</code> และ <code>decisions/*.md</code></li>
+            <li><strong>Deterministic Hash &amp; Size Guard (v3.1.0)</strong>: ประทับลายนิ้วมือ <code>&lt;!-- devflow:source-hash &lt;sha256&gt; --&gt;</code> (normalize checkbox ของ <code>build-plan.md</code> เพื่อไม่ให้การติ๊ก <code>[x]</code> ทำให้เกิด drift) และตรวจสอบเพดานขนาด <code>&lt; 20,000 Bytes</code> ผ่าน CLI:</li>
+          </ul>
+          <pre><code># ประทับ source-hash และตรวจขนาด &lt; 20,000 bytes
+npx nexus-devflow overview stamp
+
+# ตรวจความสดใหม่และขนาดของ project-overview.md
+npx nexus-devflow overview check --json</code></pre>
+          <ul>
+            <li><strong>ตรวจจับข้อขัดแย้ง (Contradiction Detection)</strong>: หากพบเป้าหมายในแผนงานขัดแย้งกัน หรือแผนงานยังเป็น Placeholder ระบบจะหยุดและแจ้งเตือนให้คุณแก้ไขก่อน</li>
           </ul>
         `
       },
@@ -439,7 +491,8 @@ $onboard</code></pre>
         title: 'สิ่งที่ระบบสร้างและบันทึก (What it writes)',
         contentHtml: `
           <ul>
-            <li>สลับไปยัง Git Branch <code>feature/{xxx-slug}</code> หรือ <code>fix/{xxx-slug}</code></li>
+            <li>สลับไปยัง Git Branch <code>feature/{xxx-slug}</code> หรือ <code>fix/{xxx-slug}</code> (รองรับการทำงานใน Linked Worktree)</li>
+            <li>อัปเดตตาราง <code>§2 Active Lock</code> ใน <code>AI_HANDOFF.md</code> (ถ้ามี) เพื่อป้องกันการแก้ไขไฟล์ชนกันข้าม AI Provider</li>
             <li>สร้างซอร์สโค้ดและชุดการทดสอบจริง</li>
             <li>อัปเดตสถานะ Checklist ใน <code>devflow/context/{xxx-slug}/spec.md</code></li>
             <li>บันทึก <strong>Diff Evidence</strong> สรุปการเปลี่ยนแปลงของแต่ละขั้นตอน</li>
@@ -487,6 +540,7 @@ $onboard</code></pre>
         contentHtml: `
           <p>คำสั่ง Check จะทำการรันและเก็บหลักฐานเชิงประจักษ์ (Observable Proof) ใน 5 มิติ:</p>
           <ul>
+            <li><strong>3-Layer Deterministic Gate (<code>verify-layers</code>)</strong>: รันคำสั่ง <code>npx nexus-devflow verify-layers --json</code> เพื่อตรวจทีละชั้นแบบ fail-fast (Layer 1 Lint/Typecheck ➔ Layer 2 Tests ➔ Layer 3 TLA+/Lean Formal Verification)</li>
             <li><strong>Typecheck & Lint</strong>: ตรวจสอบความถูกต้องของ Type System และ Code Standards</li>
             <li><strong>Automated Test Suites</strong>: รัน Unit Tests, Integration Tests และ E2E Regression Tests</li>
             <li><strong>Runtime & CLI Behavior</strong>: ทดสอบรันแอปพลิเคชันหรือคำสั่ง CLI จริงเพื่อดู Output</li>
@@ -546,9 +600,8 @@ $onboard</code></pre>
           <p>เมื่อรัน Complete ระบบจะดำเนินการตามลำดับอย่างปลอดภัย:</p>
           <ol>
             <li><strong>Release Digest Synthesis</strong>: สรุปสิ่งที่ส่งมอบ การเปลี่ยนแปลงสำคัญ และผลการทดสอบทั้งหมด</li>
-            <li><strong>Archive to History</strong>: คัดกรองสถานะและบันทึกสเปกที่ผ่านการรับรอง (พร้อม <code>## Try it now</code> proof เมื่อ <code>tryGuide</code> ทำงาน) เข้าคลังถาวร <code>devflow/history/features/{xxx-slug}.md</code> ตามมาตรฐาน On-Demand <code>completion-screen.md</code> และ <code>completion-archive.md</code></li>
-            <li><strong>Clean Workspace</strong>: ลบโฟลเดอร์ <code>devflow/context/{xxx-slug}/</code> ออกอย่างหมดจด</li>
-            <li><strong>Update Build Plan & History</strong>: ติ๊กถูก <code>- [x]</code> ใน <code>devflow/build-plan.md</code> และเพิ่มรายการใน <code>devflow/history/HISTORY.md</code></li>
+            <li><strong>Deterministic Archive Helper (v3.1.0)</strong>: รัน <code>npx nexus-devflow complete prepare &lt;xxx-slug&gt; --json</code> และ <code>npx nexus-devflow complete archive &lt;xxx-slug&gt; --json</code> เพื่อเก็บ <code>sourceTree</code>, <code>absentOptional</code>, raw <code>specBytes</code>/<code>specSha256</code>, ตรวจ findings/review gates, และเขียนไฟล์คลังถาวร <code>devflow/history/features/{xxx-slug}.md</code> แบบ exclusive (<code>wx</code>)</li>
+            <li><strong>Clean Workspace &amp; Handoff Sync</strong>: ลบโฟลเดอร์ <code>devflow/context/{xxx-slug}/</code>, อัปเดต <code>build-plan.md</code> + <code>HISTORY.md</code>, และอัปเดต <code>AI_HANDOFF.md</code> (§1, เคลียร์ §2 Lock, เพิ่มสรุปบนสุดของ §6)</li>
             <li><strong>Mandatory User Gate (Git Merge)</strong>: ถามความประสงค์ของผู้ใช้ว่าจะทำ <strong>Git Squash-Merge เข้าสู่ branch main</strong> หรือต้องการเปิด Pull Request / Merge Request</li>
           </ol>
         `
@@ -637,14 +690,13 @@ $onboard</code></pre>
       },
       {
         id: 'scientific-pipeline',
-        title: 'กระบวนการวินิจฉัย 4 ขั้นตอน (Scientific Diagnosis Pipeline)',
+        title: 'กระบวนการวินิจฉัยแบบ 2-Track Protocol',
         contentHtml: `
-          <ol>
-            <li><strong>Symptom Reproduction</strong>: สร้าง Reproduction Script หรือ Test Case ขั้นต่ำที่จำลองอาการบั๊กได้ 100%</li>
-            <li><strong>Hypothesis Generation</strong>: ตั้งสมมติฐานทางเทคนิค 2-3 ข้อที่เป็นไปได้จาก Codebase Analysis</li>
-            <li><strong>Empirical Testing</strong>: พิสูจน์และตัดสมมติฐานที่ไม่ถูกต้องออกด้วยหลักฐานเชิงประจักษ์</li>
-            <li><strong>Root Cause Isolation & Repair Handoff</strong>: ระบุสาเหตุที่แท้จริง (Root Cause) พร้อมเสนอทางแก้ที่รัดกุม</li>
-          </ol>
+          <p><code>/debug</code> เลือกเส้นทางการสืบค้นตามหลักฐานที่มีเพื่อประหยัดเวลาและไม่เดาสุ่ม:</p>
+          <ul>
+            <li><strong>Track A (Fast Deterministic Path)</strong>: ใช้เมื่อมี Stacktrace หรือ Error log ชัดเจน ไล่ Root-Cause Trace ย้อนจากจุดเกิดเหตุถึงจุดที่ State ผิดพลาดครั้งแรกแล้วทดสอบยืนยัน</li>
+            <li><strong>Track B (6-Phase Scientific Isolation)</strong>: ใช้เมื่ออาการซับซ้อนหรือเกิดแบบไม่สม่ำเสมอ ตั้งแต่ Symptom Reproduction ➔ Boundary Instrumentation ➔ Hypothesis Generation ➔ Empirical Elimination ➔ Root-Cause Proof ➔ Repair Handoff</li>
+          </ul>
         `
       },
       {
@@ -755,82 +807,6 @@ $onboard</code></pre>
     ]
   },
 
-  // 16. Setup Tests (Opt-in Extension)
-  {
-    slug: 'commands/tests',
-    category: 'COMMANDS',
-    title: 'Setup Tests (/setup-tests - Opt-in Extension)',
-    lead: 'ส่วนเสริม Opt-in สำหรับติดตั้งและกำหนดค่า Test Runner (Unit/Integration และ Playwright Browser Testing) เข้าสู่โปรเจกต์',
-    pills: ['Command', 'SetupTests', 'OptIn', 'Playwright', 'Testing'],
-    sections: [
-      {
-        id: 'when-to-use-it',
-        title: 'เมื่อไหร่ที่ควรใช้ (When to use it)',
-        contentHtml: `
-          <p>ติดตั้งส่วนเสริม <code>setup-tests</code> ด้วย CLI จากนั้นเรียกใช้งานเมื่อต้องการวางโครงสร้าง Test Harness หรือ Playwright Browser Tests:</p>
-          <pre><code># 1. ติดตั้งส่วนเสริมเข้าโปรเจกต์
-npx nexus-devflow skill add setup-tests
-
-# 2. ตั้งค่า Unit/Integration Test Runner หรือ Browser Testing
-/setup-tests
-/setup-tests browser</code></pre>
-        `
-      },
-      {
-        id: 'browser-tests-integration',
-        title: 'การตั้งค่า Playwright &amp; Browser Verification',
-        contentHtml: `
-          <p>โหมด <code>/setup-tests browser</code> จะช่วยติดตั้ง Playwright Test Harness และสคริปต์ <code>npm run test:browser</code> เพื่อให้ <code>/check</code> สามารถตรวจรับ UI ผ่านเบราว์เซอร์จริงและ Active Browser MCP ได้</p>
-        `
-      },
-      {
-        id: 'next-steps',
-        title: 'ขั้นตอนถัดไป (Next steps)',
-        contentHtml: `
-          <p>รวมชุดคำสั่ง Verify เข้าสู่ CI ด้วยส่วนเสริม <code>npx nexus-devflow skill add ci</code></p>
-        `
-      }
-    ]
-  },
-
-  // 17. CI
-  {
-    slug: 'commands/ci',
-    category: 'COMMANDS',
-    title: 'CI (/ci - Opt-in Extension)',
-    lead: 'ส่วนเสริม Opt-in สำหรับรวมศูนย์คำสั่ง Verify กลางของโปรเจกต์ ตั้งค่า GitHub Actions Workflows และติดตั้ง Local Pre-push Hook',
-    pills: ['Command', 'CI', 'GitHubActions', 'VerifyCommand', 'PrePushHook', 'Automation'],
-    sections: [
-      {
-        id: 'when-to-use-it',
-        title: 'เมื่อไหร่ที่ควรใช้ (When to use it)',
-        contentHtml: `
-          <p>ติดตั้งส่วนเสริม Opt-in แล้วใช้คำสั่ง <code>/ci</code> เพื่อตั้งค่าระบบ Continuous Integration ที่ตรงตามมาตรฐานของโปรเจกต์:</p>
-          <pre><code>npx nexus-devflow skill add ci
-/ci</code></pre>
-        `
-      },
-      {
-        id: 'what-it-writes',
-        title: 'สิ่งที่ระบบสร้างและบันทึก (What it writes)',
-        contentHtml: `
-          <ul>
-            <li><strong>Single Verify Command</strong>: กำหนดคำสั่ง <code>npm run check</code> หรือ <code>make verify</code> ที่รัน Typecheck, Lint และ Tests รวดเดียวจบ</li>
-            <li><strong><code>.github/workflows/ci.yml</code></strong>: ไฟล์ GitHub Actions Workflow ที่รันคำสั่ง Verify บนทุก Pull Request และ Push</li>
-            <li><strong>Local Pre-push Hook</strong>: ติดตั้ง Git Hook ช่วยตรวจสอบโค้ดในเครื่องก่อนรัน push (เปิด/ปิดได้ตามต้องการ)</li>
-          </ul>
-        `
-      },
-      {
-        id: 'next-steps',
-        title: 'ขั้นตอนถัดไป (Next steps)',
-        contentHtml: `
-          <p>ทดสอบรันคำสั่ง Verify ในเครื่องด้วยตนเองก่อน Push งาน</p>
-        `
-      }
-    ]
-  },
-
   // 18. Prototype
   {
     slug: 'commands/prototype',
@@ -903,200 +879,6 @@ npx nexus-devflow skill add setup-tests
         title: 'ขั้นตอนถัดไป (Next steps)',
         contentHtml: `
           <p>ตรวจเช็กสถานะด้วย <code>/devflow-help</code> หรือดูประวัติการส่งมอบใน <code>devflow/history/HISTORY.md</code></p>
-        `
-      }
-    ]
-  },
-
-  // 21. Release (Opt-in Extension)
-  {
-    slug: 'commands/release',
-    category: 'COMMANDS',
-    title: 'Release (/release - Opt-in Extension)',
-    lead: 'ส่วนเสริม Opt-in สำหรับตรวจสอบความพร้อมก่อนส่งมอบสู่ Production (Render, Vercel, Docker) ตรวจสอบ Secrets, Health Check Probes และ Database Migrations',
-    pills: ['Command', 'Release', 'ProductionReadiness', 'Vercel', 'Render', 'Docker', 'SecretAudit'],
-    sections: [
-      {
-        id: 'when-to-use-it',
-        title: 'เมื่อไหร่ที่ควรใช้ (When to use it)',
-        contentHtml: `
-          <p>ติดตั้งส่วนเสริม Opt-in แล้วใช้คำสั่ง <code>/release</code> ก่อนนำแอปพลิเคชันขึ้นเซิร์ฟเวอร์ Production จริง:</p>
-          <pre><code>npx nexus-devflow skill add release
-/release</code></pre>
-        `
-      },
-      {
-        id: 'release-checklist',
-        title: 'จุดตรวจความพร้อม 5 ด้าน (Production Readiness Checklist)',
-        contentHtml: `
-          <ul>
-            <li><strong>Build Artifact</strong>: คอมไพล์ Production Build ในเครื่องว่าผ่าน 100% ปราศจาก Error หรือ Warning ร้ายแรง</li>
-            <li><strong>Platform Configs</strong>: ตรวจสอบความถูกต้องของ Configuration Files (<code>vercel.json</code>, <code>render.yaml</code>, <code>Dockerfile</code>)</li>
-            <li><strong>Environment Variables & Secrets</strong>: ตรวจสอบความครบถ้วนของ <code>.env.example</code> และไม่มี Secret หรือ API Key รั่วไหลในโค้ด</li>
-            <li><strong>Health Check Probes</strong>: ยืนยันการมีอยู่ของ Health Check Endpoint (เช่น <code>/healthz</code>)</li>
-            <li><strong>Database Migrations</strong>: ตรวจสอบว่า Migration Scripts พร้อมรันและมี Rollback Plan</li>
-          </ul>
-        `
-      },
-      {
-        id: 'next-steps',
-        title: 'ขั้นตอนถัดไป (Next steps)',
-        contentHtml: `
-          <p>เมื่อผลการตรวจสอบผ่านครบถ้วน คุณสามารถดำเนินการ Deploy สู่ Production ตามขั้นตอนของแพลตฟอร์มได้ทันที</p>
-        `
-      }
-    ]
-  },
-
-  // 22. Rollback
-  {
-    slug: 'commands/rollback',
-    category: 'COMMANDS',
-    title: 'Rollback (/rollback - Opt-in Extension)',
-    lead: 'ส่วนเสริม Opt-in สำหรับวางแผนย้อนกลับฟีเจอร์ที่ส่งมอบไปแล้วอย่างปลอดภัยโดยยังคงรักษาประวัติ Git และประเมินความเสี่ยงต่อฟีเจอร์อื่น (Forward Dependency Risk)',
-    pills: ['Command', 'Rollback', 'ReversalSpec', 'SafeUndo', 'ForwardDependency', 'HistoryPreserving'],
-    sections: [
-      {
-        id: 'when-to-use-it',
-        title: 'เมื่อไหร่ที่ควรใช้ (When to use it)',
-        contentHtml: `
-          <p>ติดตั้งส่วนเสริม Opt-in แล้วใช้คำสั่ง <code>/rollback</code> เมื่อต้องการยกเลิกฟีเจอร์ที่เคยส่งมอบและรวมเข้า main ไปแล้วอย่างปลอดภัย:</p>
-          <pre><code>npx nexus-devflow skill add rollback
-/rollback 3
-/rollback "003-stripe-payment"</code></pre>
-        `
-      },
-      {
-        id: 'forward-dependency-scan',
-        title: 'การวิเคราะห์ผลกระทบต่อฟีเจอร์ที่ทำตามหลัง (Forward Dependency Scan)',
-        contentHtml: `
-          <p>AI จะทำการสแกนประวัติว่ามีฟีเจอร์ใดที่สร้างขึ้นหลังจากนั้นและพึ่งพาโค้ดของฟีเจอร์ที่จะยกเลิกหรือไม่ พร้อมร่าง <strong>Rollback Living Spec</strong> เพื่อให้การย้อนกลับไม่ทำให้ระบบส่วนอื่นพัง</p>
-        `
-      },
-      {
-        id: 'next-steps',
-        title: 'ขั้นตอนถัดไป (Next steps)',
-        contentHtml: `
-          <p>ตรวจรับ Rollback Spec แล้วสั่ง <code>/implement</code> เพื่อดำเนินการถอนโค้ดอย่างปลอดภัย</p>
-        `
-      }
-    ]
-  },
-
-  // 26. Archify
-  {
-    slug: 'commands/archify',
-    category: 'COMMANDS',
-    title: 'Archify (/archify)',
-    lead: 'สร้างแผนภาพสถาปัตยกรรมระบบ Flow การทำงาน และ Data Pipeline แบบ Interactive Standalone HTML สวยงามระดับพรีเมียม',
-    pills: ['Command', 'Archify', 'Architecture', 'InteractiveHTML', 'DataFlow', 'SequenceDiagram'],
-    sections: [
-      {
-        id: 'when-to-use-it',
-        title: 'เมื่อไหร่ที่ควรใช้ (When to use it)',
-        contentHtml: `
-          <p>ใช้คำสั่ง <code>/archify</code> เมื่อคุณต้องการแผนภาพสถาปัตยกรรมที่สามารถคลิกสำรวจได้ (Explorable Architecture Map), Sequence Diagrams, State Machines หรือแปลง Mermaid ให้กลายเป็นหน้าเว็บ Interactive Standalone HTML:</p>
-          <pre><code>/archify "สร้างแผนภาพแสดง Flow การชำระเงินตั้งแต่ Client -> Payment Gateway -> Webhook -> DB"
-/archify --source ./devflow/context/001-auth/spec.md</code></pre>
-        `
-      },
-      {
-        id: 'core-capabilities',
-        title: 'ความสามารถหลักของ Archify',
-        contentHtml: `
-          <ul>
-            <li><strong>Interactive HTML Output</strong>: แผนภาพที่สร้างเป็น Standalone HTML ไฟล์เดียวจบ สามารถเปิดดูบนเบราว์เซอร์ได้ทันทีโดยไม่ต้องต่ออินเทอร์เน็ต</li>
-            <li><strong>Theme & Motion Support</strong>: สลับ Dark/Light Theme ได้ในตัว พร้อม Animation เส้นทาง Data Flow</li>
-            <li><strong>Route Probes & Inspection</strong>: คลิกที่แต่ละ Node หรือ Layer เพื่อดูรายละเอียด API Spec, Data Model หรือโค้ดที่เกี่ยวข้อง</li>
-          </ul>
-        `
-      },
-      {
-        id: 'next-steps',
-        title: 'ขั้นตอนถัดไป (Next steps)',
-        contentHtml: `
-          <p>นำแผนภาพที่ได้ไปแนบใน <code>devflow/discoveries/</code> หรือ <code>spec.md</code> เพื่อใช้เป็นภาพอ้างอิงในการพัฒนา</p>
-        `
-      }
-    ]
-  },
-
-  // 27. Diagram Design
-  {
-    slug: 'commands/diagram-design',
-    category: 'COMMANDS',
-    title: 'Diagram Design (/diagram-design)',
-    lead: 'ชุดเครื่องมือสร้างแผนภาพเชิงบรรณาธิการและแผนภาพธุรกิจกว่า 39 รูปแบบ ทั้ง HTML, SVG และ PNG พร้อมรองรับ draw.io และ Mermaid',
-    pills: ['Command', 'DiagramDesign', 'Editorial', '39-Templates', 'SVG', 'Mermaid', 'DrawIO'],
-    sections: [
-      {
-        id: 'when-to-use-it',
-        title: 'เมื่อไหร่ที่ควรใช้ (When to use it)',
-        contentHtml: `
-          <p>ใช้คำสั่ง <code>/diagram-design</code> เมื่อต้องการสร้างแผนภาพนำเสนอระดับมืออาชีพ เช่น Business Process, Mindmap, Cloud Topology, Comparison Matrix หรือ Quadrant Analysis:</p>
-          <pre><code>/diagram-design "สร้างแผนภาพ 2x2 Matrix เปรียบเทียบความคุ้มค่าและความเสี่ยงของสถาปัตยกรรม Microservices"</code></pre>
-        `
-      },
-      {
-        id: 'supported-templates',
-        title: 'เทมเพลตและรูปแบบที่รองรับ',
-        contentHtml: `
-          <p>รองรับกว่า 39 เทมเพลตมาตรฐานสากล ทั้ง Flowchart, C4 Model, Mindmap, Value Stream Map, และ Architecture Topology รองรับการ Export เป็น SVG และ Standalone HTML</p>
-        `
-      }
-    ]
-  },
-
-  // 28. Convert Any to MD
-  {
-    slug: 'commands/convert-any-to-md',
-    category: 'COMMANDS',
-    title: 'Convert Any to MD (/convert-any-to-md - Opt-in Extension)',
-    lead: 'ส่วนเสริม Opt-in สำหรับแปลงเอกสารทุกรูปแบบ (.pdf, .docx, .xlsx, .csv, .json, .yaml, รูปภาพ) ให้กลายเป็น Clean Markdown ภายใต้ devflow/reference/',
-    pills: ['Command', 'Converter', 'Markdown', 'PDF', 'Word', 'Excel', 'DataExtraction'],
-    sections: [
-      {
-        id: 'when-to-use-it',
-        title: 'เมื่อไหร่ที่ควรใช้ (When to use it)',
-        contentHtml: `
-          <p>ติดตั้งส่วนเสริม Opt-in แล้วใช้คำสั่ง <code>/convert-any-to-md</code> เมื่อคุณมีเอกสารความต้องการจากลูกค้าหรือสเปกจากฝ่ายธุรกิจที่ต้องการแปลงเป็น Markdown เพื่อให้ AI อ่านเข้าใจง่ายและนำไปใช้วิเคราะห์:</p>
-          <pre><code>npx nexus-devflow skill add convert-any-to-md
-/convert-any-to-md C:\\Users\\...\\Downloads\\requirements.pdf
-/convert-any-to-md ./specs-folder/</code></pre>
-        `
-      },
-      {
-        id: 'what-it-writes',
-        title: 'สิ่งที่ระบบสร้างและบันทึก',
-        contentHtml: `
-          <p>ระบบจะสกัดข้อความ หัวข้อ และตาราง แล้วบันทึกเป็น Clean Markdown ใน <code>devflow/reference/{filename}.md</code></p>
-        `
-      }
-    ]
-  },
-
-  // 29. Vendor
-  {
-    slug: 'commands/vendor',
-    category: 'COMMANDS',
-    title: 'Vendor (/vendor - Opt-in Extension)',
-    lead: 'ส่วนเสริม Opt-in สำหรับดึง External Git Repositories เข้าสู่ devflow/.vendor/ และสร้าง Custom Wrapper Skill อัตโนมัติพร้อมการป้องกัน Update Immunity',
-    pills: ['Command', 'Vendor', 'Equip', 'GitSubtree', 'CustomSkill', 'UpdateImmunity'],
-    sections: [
-      {
-        id: 'when-to-use-it',
-        title: 'เมื่อไหร่ที่ควรใช้ (When to use it)',
-        contentHtml: `
-          <p>ติดตั้งส่วนเสริม Opt-in แล้วใช้คำสั่ง <code>/vendor</code> (หรือ <code>/equip</code>, <code>/skill-add</code>) เมื่อต้องการนำไลบรารีหรือ Repositories ภายนอกมาเป็นทักษะเสริมในโปรเจกต์:</p>
-          <pre><code>npx nexus-devflow skill add vendor
-/vendor https://github.com/example/special-toolkit.git</code></pre>
-        `
-      },
-      {
-        id: 'update-immunity',
-        title: 'การป้องกัน Update Immunity',
-        contentHtml: `
-          <p>โฟลเดอร์ใน <code>devflow/.vendor/</code> จะได้รับการคุ้มครองด้วย Update Immunity ซึ่งหมายความว่าเมื่อมีการอัปเกรด DevFlow ไฟล์ที่ Vendor เข้ามาจะไม่ถูกเขียนทับหรือลบหายไป</p>
         `
       }
     ]

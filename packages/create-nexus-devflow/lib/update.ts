@@ -16,11 +16,6 @@ export const VALID_ADAPTERS = [
 ] as const;
 export type ValidAdapter = typeof VALID_ADAPTERS[number];
 
-export const DEVFLOW_PROTECTED_SKILLS = new Set([
-  "archify",
-  "diagram-design"
-]);
-
 export const MANAGED_ROOTS: Record<string, string[]> = {
   common: ["AGENTS.md", "CLAUDE.md", "AI_HANDOFF.md", "devflow", "LICENSE"],
   codex: [".agents/skills"],
@@ -55,25 +50,6 @@ export interface Manifest {
     companionCommands: string[];
   };
   managedFiles: Record<string, string>;
-  thirdPartySkills?: Array<{
-    name: string;
-    source: string;
-    version?: string;
-    description?: string;
-    installedAt?: string;
-    type?: string;
-    referencePath?: string;
-  }>;
-  customVendorSkills?: Array<{
-    name: string;
-    source: string;
-    vendorPath: string;
-    skillPath?: string;
-    version?: string;
-    description?: string;
-    installedAt?: string;
-    protected?: boolean;
-  }>;
 }
 
 export interface TemplateFile {
@@ -329,12 +305,6 @@ export async function prepareUpdate({
     role
   );
   const nextManifest = createManifest(version, activeAdapters, templateFiles);
-  if (previousManifest?.thirdPartySkills) {
-    nextManifest.thirdPartySkills = previousManifest.thirdPartySkills;
-  }
-  if (previousManifest?.customVendorSkills) {
-    nextManifest.customVendorSkills = previousManifest.customVendorSkills;
-  }
 
   const createList: string[] = [];
   const updateList: string[] = [];
@@ -410,26 +380,8 @@ export async function prepareUpdate({
         continue;
       }
 
-      if (
-        USER_PRESERVED_SEED_FILES.has(relativePath) ||
-        relativePath.startsWith("devflow/.vendor/") ||
-        relativePath.includes("/.vendor/") ||
-        previousManifest.thirdPartySkills?.some((s) => s.name && relativePath.includes(s.name)) ||
-        previousManifest.customVendorSkills?.some((s) => s.name && relativePath.includes(s.name))
-      ) {
+      if (USER_PRESERVED_SEED_FILES.has(relativePath)) {
         continue;
-      }
-
-      // Safeguard: DevFlow unique skills and vendor skills are protected from accidental pruning
-      const skillMatch = relativePath.match(/^\.(?:agents|claude)\/skills\/([^/]+)/);
-      if (skillMatch && DEVFLOW_PROTECTED_SKILLS.has(skillMatch[1])) {
-        const isClaude = relativePath.startsWith(".claude");
-        const hasRootActive = isClaude
-          ? activeAdapters.has("claude")
-          : (activeAdapters.has("antigravity") || activeAdapters.has("codex") || activeAdapters.has("copilot") || activeAdapters.has("opencode"));
-        if (hasRootActive) {
-          continue;
-        }
       }
 
       await assertNoSymlinkParents(targetDir, relativePath);

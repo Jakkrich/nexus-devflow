@@ -38,6 +38,7 @@ const SIDEBAR_ITEMS = [
     category: 'COMMANDS',
     items: [
       { slug: 'commands/onboard', title: 'Onboard & Adopt' },
+      { slug: 'commands/idea', title: 'Idea (/idea)' },
       { slug: 'commands/discovery', title: 'Discovery (SA & ADR)' },
       { slug: 'commands/explore', title: 'Explore & Brainstorm' },
       { slug: 'commands/overview', title: 'Overview' },
@@ -51,22 +52,16 @@ const SIDEBAR_ITEMS = [
       { slug: 'commands/audit', title: 'Audit & YAGNI' },
       { slug: 'commands/prototype', title: 'Prototype' },
       { slug: 'commands/devflow-mode', title: 'DevFlow Mode (Coordinator)' },
-      { slug: 'commands/tests', title: 'Setup Tests (Opt-in)' },
-      { slug: 'commands/ci', title: 'CI (Opt-in)' },
-      { slug: 'commands/release', title: 'Release (Opt-in)' },
-      { slug: 'commands/rollback', title: 'Rollback (Opt-in)' },
-      { slug: 'commands/convert-any-to-md', title: 'Convert Any to MD (Opt-in)' },
-      { slug: 'commands/vendor', title: 'Vendor (Opt-in)' },
-      { slug: 'commands/browseros-neo', title: 'BrowserOS neo (Opt-in)' },
-      { slug: 'commands/archify', title: 'Archify (Diagrams)' },
-      { slug: 'commands/diagram-design', title: 'Diagram Design' }
+      { slug: 'commands/browseros-neo', title: 'BrowserOS neo (Opt-in)' }
     ]
   },
   {
     category: 'CLI',
     items: [
       { slug: 'cli', title: 'CLI Overview' },
-      { slug: 'cli/status', title: 'Status' }
+      { slug: 'cli/commands', title: 'CLI Commands Reference' },
+      { slug: 'cli/status', title: 'Status' },
+      { slug: 'cli/mcp', title: 'MCP Server & Tools' }
     ]
   },
   {
@@ -79,8 +74,7 @@ const SIDEBAR_ITEMS = [
       { slug: 'tool-adapters', title: 'Tool Adapters' },
       { slug: 'local-only-mode', title: 'Local-Only Mode' },
       { slug: 'project-configuration', title: 'Project Configuration' },
-      { slug: 'commands/try', title: 'Try Guide Reference' },
-      { slug: 'commands/browser-tests', title: 'Browser Tests Reference' }
+      { slug: 'commands/try', title: 'Try Guide Reference' }
     ]
   },
   {
@@ -207,6 +201,7 @@ function renderPage(page: DocPage): string {
   <link rel="stylesheet" href="${relPrefix}css/style.css">
 </head>
 <body class="docs-body">
+  <div class="docs-progress" aria-hidden="true"><div class="docs-progress-bar" data-reading-progress></div></div>
   <a class="skip-link" href="#docs-content">ข้ามไปยังเนื้อหาหลัก</a>
 
   <!-- Docs Header -->
@@ -247,6 +242,9 @@ function renderPage(page: DocPage): string {
   <div class="docs-shell">
     <!-- Left Sidebar -->
     <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation sidebar" data-docs-sidebar>
+      <div class="docs-sidebar-filter-wrap">
+        <input type="search" class="docs-sidebar-filter" placeholder="กรองหัวข้อในเมนู..." aria-label="กรองหัวข้อในเมนู" autocomplete="off" data-sidebar-filter>
+      </div>
       <nav>
 ${renderSidebar(page.slug)}
       </nav>
@@ -320,7 +318,10 @@ ${tocItems.join('\n')}
     </div>
   </footer>
 
+  <button class="docs-back-to-top" type="button" data-back-to-top aria-label="กลับขึ้นด้านบน" hidden>↑ ขึ้นบนสุด</button>
+
   <!-- Scripts -->
+  <script src="${relPrefix}js/search-index.js"></script>
   <script src="${relPrefix}js/main.js"></script>
 </body>
 </html>`;

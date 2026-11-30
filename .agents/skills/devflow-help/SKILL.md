@@ -82,4 +82,4 @@ Print concise labels (`Status`, `Plans`, `Current work`, `Findings`, `Git`, opti
 | `/analyze`, `/grill` | `/discovery` or `/feature` | Multi-format intake & Socratic alignment |
 | `/brainstorm` | `/explore` | Read-only option comparison & trade-off matrix |
 | `/brief` | `/feature --preview` | Read-only scope/dependency preview before writing `spec.md` |
-| `/setup-tests`, `/browser-tests`, `/ci`, `/release`, `/rollback`, `/vendor`, `/convert-any-to-md`, `/browseros-neo`, `/verify-harness` | `npx nexus-devflow skill add <name>` *(or `@jakkrichm/create-nexus-devflow`)* | Opt-in extensions outside Core |
+| `/browseros-neo` | `npx nexus-devflow skill add browseros-neo` *(or `@jakkrichm/create-nexus-devflow`)* | Opt-in E2E testing & live debug extension outside Core |

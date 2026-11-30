@@ -9,6 +9,7 @@
     "check:release": "tsx scripts/check-release-readiness.ts",
     "check:static": "tsx scripts/validate-framework.ts",
     "check:budgets": "node scripts/check-skill-budgets.mjs",
+    "check:docs": "tsx scripts/check-docs-completeness.ts",
     "overview": "tsx ./scripts/overview.ts --write",
     "typecheck": "tsc --noEmit",
     "build:docs": "tsx scripts/generate-all-docs.ts",
@@ -37,7 +38,7 @@
     "security:scan": "tsx scripts/tooling.ts scan-security-hygiene",
     "sync:check": "node ./scripts/sync-agent-bundle.mjs",
     "validate": "tsx ./scripts/validate-framework.ts",
-    "validate:docs": "tsx scripts/tooling.ts scan-doc-contract"
+    "validate:docs": "tsx scripts/tooling.ts scan-doc-contract && tsx scripts/check-docs-completeness.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

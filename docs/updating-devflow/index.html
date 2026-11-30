@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="../css/style.css">
 </head>
 <body class="docs-body">
+  <div class="docs-progress" aria-hidden="true"><div class="docs-progress-bar" data-reading-progress></div></div>
   <a class="skip-link" href="#docs-content">ข้ามไปยังเนื้อหาหลัก</a>
 
   <!-- Docs Header -->
@@ -54,6 +55,9 @@
   <div class="docs-shell">
     <!-- Left Sidebar -->
     <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation sidebar" data-docs-sidebar>
+      <div class="docs-sidebar-filter-wrap">
+        <input type="search" class="docs-sidebar-filter" placeholder="กรองหัวข้อในเมนู..." aria-label="กรองหัวข้อในเมนู" autocomplete="off" data-sidebar-filter>
+      </div>
       <nav>
         <!-- START -->
         <div class="docs-nav-group">
@@ -77,6 +81,7 @@
         <div class="docs-nav-group">
           <div class="docs-nav-title">COMMANDS</div>
           <a class="docs-nav-link" href="../commands/onboard/">Onboard & Adopt</a>
+          <a class="docs-nav-link" href="../commands/idea/">Idea (/idea)</a>
           <a class="docs-nav-link" href="../commands/discovery/">Discovery (SA & ADR)</a>
           <a class="docs-nav-link" href="../commands/explore/">Explore & Brainstorm</a>
           <a class="docs-nav-link" href="../commands/overview/">Overview</a>
@@ -90,22 +95,16 @@
           <a class="docs-nav-link" href="../commands/audit/">Audit & YAGNI</a>
           <a class="docs-nav-link" href="../commands/prototype/">Prototype</a>
           <a class="docs-nav-link" href="../commands/devflow-mode/">DevFlow Mode (Coordinator)</a>
-          <a class="docs-nav-link" href="../commands/tests/">Setup Tests (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/ci/">CI (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/release/">Release (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/rollback/">Rollback (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/convert-any-to-md/">Convert Any to MD (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/vendor/">Vendor (Opt-in)</a>
           <a class="docs-nav-link" href="../commands/browseros-neo/">BrowserOS neo (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/archify/">Archify (Diagrams)</a>
-          <a class="docs-nav-link" href="../commands/diagram-design/">Diagram Design</a>
         </div>
 
         <!-- CLI -->
         <div class="docs-nav-group">
           <div class="docs-nav-title">CLI</div>
           <a class="docs-nav-link" href="../cli/">CLI Overview</a>
+          <a class="docs-nav-link" href="../cli/commands/">CLI Commands Reference</a>
           <a class="docs-nav-link" href="../cli/status/">Status</a>
+          <a class="docs-nav-link" href="../cli/mcp/">MCP Server & Tools</a>
         </div>
 
         <!-- REFERENCE -->
@@ -119,7 +118,6 @@
           <a class="docs-nav-link" href="../local-only-mode/">Local-Only Mode</a>
           <a class="docs-nav-link" href="../project-configuration/">Project Configuration</a>
           <a class="docs-nav-link" href="../commands/try/">Try Guide Reference</a>
-          <a class="docs-nav-link" href="../commands/browser-tests/">Browser Tests Reference</a>
         </div>
 
         <!-- QUALITY -->
@@ -197,7 +195,7 @@ pnpm dlx nexus-devflow@latest update</code></pre>
           <div class="note-box">
             <strong>เส้นทางไฟล์ที่เป็นของโปรเจกต์และปลอดภัย 100% (Preserved Paths):</strong>
             <ul>
-              <li><code>AGENTS.md</code> และ <code>CLAUDE.md</code> (คำสั่งและกฎเฉพาะโปรเจกต์ของคุณ)</li>
+              <li><code>AGENTS.md</code>, <code>CLAUDE.md</code> และ <code>AI_HANDOFF.md</code> (คำสั่ง กฎเฉพาะโปรเจกต์ และบันทึกส่งต่องานข้าม AI Provider)</li>
               <li><code>devflow/config.json</code> (นโยบาย Quality Gates และการตั้งค่าเวิร์กโฟลว์)</li>
               <li><code>devflow/project-plan.md</code> และ <code>devflow/build-plan.md</code> (แผนงานหลัก)</li>
               <li><code>devflow/context/</code> (บริบทโปรเจกต์และ Task-Isolated Living Specs ที่กำลังทำงาน)</li>
@@ -206,7 +204,7 @@ pnpm dlx nexus-devflow@latest update</code></pre>
             </ul>
           </div>
           <p>เมื่อรันใน Interactive Terminal หลังอัปเดตไฟล์หลักเสร็จแล้ว ขั้นตอนที่ 3 (<code>[3/3] 🧩 Configuring Extras Skills...</code>) จะแสดง <strong>Extras Skills Checkbox</strong> โดยติ๊กเลือก (<code>[x]</code>) ให้ล่วงหน้าพร้อมป้าย <code>[installed]</code> สำหรับสกิลเสริมที่โปรเจกต์เคยติดตั้งไว้แล้วเพื่ออัปเดตแบบ offline-safe จากแพ็กเกจ (การเอาติ๊กออกในขั้นตอนนี้จะข้ามไม่อัปเดต โดยไม่ลบสกิลเดิมออก และเมื่อรันด้วย <code>--yes</code> หรือโหมด non-interactive จะข้ามขั้นตอนนี้โดยอัตโนมัติ)</p>
-          <p>การอัปเดตเวอร์ชันล่าสุดได้เพิ่มหลักการ <strong>Proportional Engineering</strong> ลงใน Managed Skills, เพิ่มข้อเสนอติดตั้ง Git pre-push hook ในคำสั่ง <code>/ci</code>, ปรับปรุงระบบกู้คืนการทำงาน (Completion recovery), รองรับ Local-only review snapshots และการจัดรูปแบบ Feature List ใน Overview ให้กระชับอัตโนมัติ</p>
+          <p>การอัปเดตเวอร์ชัน v3.1.0 ล่าสุดเพิ่มคำสั่ง CLI แบบ Deterministic (<code>overview stamp</code> / <code>overview check</code>, <code>complete prepare</code> / <code>complete archive</code>), คง <code>AI_HANDOFF.md</code> อัตโนมัติระหว่างอัปเดต/ถอดถอน (<code>v3.0.1</code>) และปรับชุดสกิลแบบ Ultra-Clean ให้เหลือ 15 Core Skills + <code>browseros-neo</code></p>
         
           
         </section>
@@ -215,7 +213,7 @@ pnpm dlx nexus-devflow@latest update</code></pre>
         <section id="command-migration">
           <h2>การโยกย้ายและเปลี่ยนผ่านคำสั่ง (Command migration)</h2>
           
-          <p>ในเวอร์ชันล่าสุด คำสั่งเดี่ยว 2 ตัวได้รับการปรับโครงสร้างให้เป็นโหมดการทำงานย่อย (Sub-modes) ของคำสั่งหลัก เพื่อความกระชับและเป็นระเบียบ:</p>
+          <p>ในเวอร์ชันล่าสุด คำสั่งเดิมหลายตัวได้รับการยุบรวมเข้ากับคำสั่งหลัก เพื่อความกระชับและเป็นระเบียบ:</p>
           <table>
             <thead>
               <tr>
@@ -225,11 +223,6 @@ pnpm dlx nexus-devflow@latest update</code></pre>
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td><code>/browser-tests</code>, <code>/setup-tests</code></td>
-                <td><code>npx nexus-devflow skill add setup-tests</code></td>
-                <td>ติดตั้งส่วนเสริม Opt-in สำหรับตั้งค่า Test Harness &amp; Browser E2E</td>
-              </tr>
               <tr>
                 <td><code>/try</code></td>
                 <td><code>/check guide</code></td>
@@ -271,12 +264,12 @@ pnpm dlx nexus-devflow@latest update</code></pre>
               <h3>หาก @latest ยังคงรันเวอร์ชันเก่า (If latest runs an older version)</h3>
               
               <p>โปรดตรวจสอบเลขเวอร์ชันที่แสดงในแผนการอัปเดตก่อนดำเนินการเสมอ บางครั้งแคชของเครื่องมือติดตั้ง (Package Resolution Cache) อาจรันเวอร์ชันเก่าที่ถูกแคชไว้ แม้ว่าคำสั่งจะระบุ <code>@latest</code> ก็ตาม</p>
-              <p>วิธีแก้ปัญหาคือการระบุเลขเวอร์ชันที่ต้องการอย่างชัดเจน (Pinned Version) เช่น สำหรับเวอร์ชัน 1.9.0:</p>
+              <p>วิธีแก้ปัญหาคือการระบุเลขเวอร์ชันที่ต้องการอย่างชัดเจน (Pinned Version) เช่น สำหรับเวอร์ชัน 3.1.0:</p>
               <pre><code># npm
-npx nexus-devflow@1.9.0 update
+npx nexus-devflow@3.1.0 update
 
 # pnpm
-pnpm dlx nexus-devflow@1.9.0 update</code></pre>
+pnpm dlx nexus-devflow@3.1.0 update</code></pre>
               <p>คุณสามารถตรวจสอบเลขเวอร์ชันล่าสุดได้จาก <a href="https://github.com/jakkrichm/nexus-devflow/releases" target="_blank" rel="noopener">GitHub Releases</a> ทั้งนี้หากรันในโหมด Interactive โดยไม่ระบุแฟล็ก ระบบจะแสดง Adapter Picker ให้เลือก และหากตัวอัปเดตรุ่นเก่าเสนอให้แทนที่ Global CLI ด้วยเวอร์ชันที่เก่ากว่า ให้ตอบ <strong>No</strong> แล้วรันใหม่ด้วยเลขเวอร์ชันที่ถูกต้อง</p>
             
             </div>
@@ -325,7 +318,7 @@ pnpm dlx nexus-devflow@1.9.0 update</code></pre>
           <h2>ย้อนกลับสู่เวอร์ชันก่อนหน้า (Return to an earlier workflow version)</h2>
           
           <p>คุณสามารถย้อนกลับไปยังเวิร์กโฟลว์เวอร์ชันก่อนหน้าได้อย่างง่ายดาย โดยระบุเลขเวอร์ชันที่ต้องการร่วมกับแฟล็ก <code>--force</code>:</p>
-          <pre><code>npx nexus-devflow@1.4.1 update --target . --yes --force</code></pre>
+          <pre><code>npx nexus-devflow@3.0.1 update --target . --yes --force</code></pre>
           <p>ตัวอัปเดตจะแทนที่เฉพาะไฟล์ Managed Skills ของเวอร์ชันนั้น ลบไฟล์ทักษะที่ไม่มีอยู่ในเวอร์ชันดังกล่าว รักษาไฟล์แผนงานและบริบททั้งหมดไว้ 100% พร้อมบันทึกสำเนาไฟล์เดิมไว้ใน <code>devflow/.state/backups/</code> โดยอัตโนมัติ</p>
           <p>การย้อนกลับเวอร์ชันจะไม่แก้ไขไฟล์ <code>CLAUDE.md</code> หากต้องการให้ Claude โหลดบริบทแบบเวอร์ชันดั้งเดิม สามารถเพิ่มบรรทัด Import เหล่านี้กลับเข้าไปและ Restart Claude Code:</p>
           <pre><code>@devflow/context/project-overview.md
@@ -458,7 +451,10 @@ pnpm dlx nexus-devflow@1.9.0 update</code></pre>
     </div>
   </footer>
 
+  <button class="docs-back-to-top" type="button" data-back-to-top aria-label="กลับขึ้นด้านบน" hidden>↑ ขึ้นบนสุด</button>
+
   <!-- Scripts -->
+  <script src="../js/search-index.js"></script>
   <script src="../js/main.js"></script>
 </body>
 </html>

@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="../css/style.css">
 </head>
 <body class="docs-body">
+  <div class="docs-progress" aria-hidden="true"><div class="docs-progress-bar" data-reading-progress></div></div>
   <a class="skip-link" href="#docs-content">ข้ามไปยังเนื้อหาหลัก</a>
 
   <!-- Docs Header -->
@@ -54,6 +55,9 @@
   <div class="docs-shell">
     <!-- Left Sidebar -->
     <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation sidebar" data-docs-sidebar>
+      <div class="docs-sidebar-filter-wrap">
+        <input type="search" class="docs-sidebar-filter" placeholder="กรองหัวข้อในเมนู..." aria-label="กรองหัวข้อในเมนู" autocomplete="off" data-sidebar-filter>
+      </div>
       <nav>
         <!-- START -->
         <div class="docs-nav-group">
@@ -77,6 +81,7 @@
         <div class="docs-nav-group">
           <div class="docs-nav-title">COMMANDS</div>
           <a class="docs-nav-link" href="../commands/onboard/">Onboard & Adopt</a>
+          <a class="docs-nav-link" href="../commands/idea/">Idea (/idea)</a>
           <a class="docs-nav-link" href="../commands/discovery/">Discovery (SA & ADR)</a>
           <a class="docs-nav-link" href="../commands/explore/">Explore & Brainstorm</a>
           <a class="docs-nav-link" href="../commands/overview/">Overview</a>
@@ -90,22 +95,16 @@
           <a class="docs-nav-link" href="../commands/audit/">Audit & YAGNI</a>
           <a class="docs-nav-link" href="../commands/prototype/">Prototype</a>
           <a class="docs-nav-link" href="../commands/devflow-mode/">DevFlow Mode (Coordinator)</a>
-          <a class="docs-nav-link" href="../commands/tests/">Setup Tests (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/ci/">CI (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/release/">Release (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/rollback/">Rollback (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/convert-any-to-md/">Convert Any to MD (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/vendor/">Vendor (Opt-in)</a>
           <a class="docs-nav-link" href="../commands/browseros-neo/">BrowserOS neo (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/archify/">Archify (Diagrams)</a>
-          <a class="docs-nav-link" href="../commands/diagram-design/">Diagram Design</a>
         </div>
 
         <!-- CLI -->
         <div class="docs-nav-group">
           <div class="docs-nav-title">CLI</div>
           <a class="docs-nav-link" href="../cli/">CLI Overview</a>
+          <a class="docs-nav-link" href="../cli/commands/">CLI Commands Reference</a>
           <a class="docs-nav-link" href="../cli/status/">Status</a>
+          <a class="docs-nav-link" href="../cli/mcp/">MCP Server & Tools</a>
         </div>
 
         <!-- REFERENCE -->
@@ -119,7 +118,6 @@
           <a class="docs-nav-link" href="../local-only-mode/">Local-Only Mode</a>
           <a class="docs-nav-link" href="../project-configuration/">Project Configuration</a>
           <a class="docs-nav-link" href="../commands/try/">Try Guide Reference</a>
-          <a class="docs-nav-link" href="../commands/browser-tests/">Browser Tests Reference</a>
         </div>
 
         <!-- QUALITY -->
@@ -176,6 +174,11 @@
             </thead>
             <tbody>
               <tr>
+                <td>มีไอเดียใหม่และอยากเก็บไว้ก่อนลืม</td>
+                <td><code>/idea</code></td>
+                <td>บันทึกไอเดียพร้อม AI Feasibility, Value และ Quick Seed ลง <code>devflow/ideas.md</code></td>
+              </tr>
+              <tr>
                 <td>มีไอเดียใหม่และอยากเทียบ 2–3 ทางเลือก</td>
                 <td><code>/explore</code></td>
                 <td>สำรวจโค้ดเบสจริงและเทียบ Option Trade-offs แบบ Read-only โดยไม่แก้ไขไฟล์</td>
@@ -214,11 +217,6 @@
                 <td>ต้องการตรวจสอบคุณภาพโค้ด + YAGNI</td>
                 <td><code>/audit current</code></td>
                 <td>สแกนคุณภาพ, YAGNI, ความปลอดภัย, ประสิทธิภาพ, Test และบันทึกลง <code>findings.md</code></td>
-              </tr>
-              <tr>
-                <td>ต้องการตั้งค่า Unit Test / Playwright (Opt-in)</td>
-                <td><code>npx nexus-devflow skill add setup-tests</code></td>
-                <td>ติดตั้งส่วนเสริม <code>/setup-tests</code> สำหรับ Unit &amp; Browser test harness</td>
               </tr>
               <tr>
                 <td>ต้องการทดสอบหรือแก้ปัญหา E2E ผ่าน BrowserOS neo (Opt-in)</td>
@@ -327,6 +325,10 @@
               รองรับทั้งโปรเจกต์ใหม่และโค้ดเบสเดิม (<code>--adopt</code>) ตรวจจับ Stack, คำสั่ง Test, Conventions และ Review Cadence โดยไม่กระทบ Git History เดิม
             </li>
             <li>
+              <strong><a href="../commands/idea/">/idea</a></strong>: 
+              บันทึกไอเดียลง <code>devflow/ideas.md</code> พร้อมรหัส <code>IDEA-xxx</code>, AI Feasibility, Value และ Quick Seed Key Points
+            </li>
+            <li>
               <strong><a href="../commands/discovery/">/discovery</a></strong>: 
               สัมภาษณ์เชิงลึกและสำรวจ Roadmap ของผลิตภัณฑ์ เพื่อช่วยจัดทำและปรับปรุง <code>project-plan.md</code> และ <code>build-plan.md</code>
             </li>
@@ -339,39 +341,24 @@
               สร้าง UI Mockup (HTML/CSS Standalone) และ Design Tokens อย่างรวดเร็วก่อนลงมือพัฒนาจริง
             </li>
             <li>
-              <strong><a href="../commands/tests/">setup-tests</a> (Opt-in Extension)</strong>: 
-              ติดตั้งผ่าน <code>npx nexus-devflow skill add setup-tests</code> เพื่อจัดการและตั้งค่า Unit/Integration Tests รวมถึง Browser Testing (<code>/setup-tests browser</code>) ผ่าน Playwright และ Active Browser MCP
-            </li>
-            <li>
               <strong><a href="../commands/browseros-neo/">browseros-neo</a> (Opt-in Extension)</strong>: 
               ติดตั้งผ่าน <code>npx nexus-devflow skill add browseros-neo</code> เพื่อวางแผนทดสอบ E2E (<code>--verify</code>) หรือดีบักปัญหา E2E (<code>--debug</code>) ผ่าน BrowserOS neo MCP พร้อมบันทึก <code>browser-test-plan.md</code> และ <code>evidence.md</code> ใน <code>devflow/reports/{run-id}/</code> และผูก <code>name_session</code> ย้อนดูวิดีโอใน BrowserOS neo
             </li>
-            <li>
-              <strong><a href="../commands/ci/">ci</a> (Opt-in Extension)</strong>: 
-              ติดตั้งผ่าน <code>npx nexus-devflow skill add ci</code> เพื่อสร้างคำสั่ง Verify และไฟล์ GitHub Actions Workflow (<code>devflow-verify.yml</code>)
-            </li>
           </ul>
+          <p>สำหรับคำสั่ง Terminal CLI ทั้งหมด (<code>status</code>, <code>doctor</code>, <code>idea</code>, <code>findings</code>, <code>check-gate</code>, <code>verify-layers</code>, <code>overview</code>, <code>complete</code>, <code>hook</code>, <code>skill</code>, <code>archive</code>, <code>mcp</code>) ดูได้ที่ <a href="../cli/commands/">CLI Commands Reference</a></p>
         
           
         </section>
 
-        <!-- Section: กู้คืนระบบและเตรียมปล่อยงาน (Recover and release) -->
+        <!-- Section: กู้คืนระบบและงานด่วน (Recover and hotfix) -->
         <section id="recover-and-release">
-          <h2>กู้คืนระบบและเตรียมปล่อยงาน (Recover and release)</h2>
+          <h2>กู้คืนระบบและงานด่วน (Recover and hotfix)</h2>
           
-          <p>กลุ่มคำสั่งสำหรับการแก้ไขงานด่วน กู้คืนประวัติ และเตรียมความพร้อมสำหรับ Production:</p>
+          <p>กลุ่มคำสั่งสำหรับการแก้ไขงานด่วนนอกแผนและตรวจสอบคุณภาพก่อนปล่อยงาน:</p>
           <ul>
             <li>
               <strong><a href="../commands/fix/">/fix</a></strong>: 
               สร้าง Task-Isolated Spec สำหรับแก้ไขบั๊กเร่งด่วนหรืองานเล็กนอกแผน พร้อมวงจร TDD และบันทึกเข้าสู่ History Archive
-            </li>
-            <li>
-              <strong><a href="../commands/rollback/">rollback</a> (Opt-in Extension)</strong>: 
-              ติดตั้งผ่าน <code>npx nexus-devflow skill add rollback</code> แล้วรัน <code>/rollback</code> เพื่อวางแผนถอนฟีเจอร์ที่เสร็จสมบูรณ์แล้วอย่างปลอดภัย โดยอ้างอิงจาก History Archive และ Git Commit โดยรักษาประวัติ Git ไว้อย่างถูกต้อง
-            </li>
-            <li>
-              <strong><a href="../commands/release/">release</a> (Opt-in Extension)</strong>: 
-              ติดตั้งผ่าน <code>npx nexus-devflow skill add release</code> แล้วรัน <code>/release</code> เพื่อตรวจสอบความพร้อมสำหรับการ Deploy ขึ้น Production (Render / Vercel), เช็ค Build, Environment Variables, และ Health-Check Endpoint
             </li>
           </ul>
         
@@ -405,7 +392,7 @@
           </ul>
           
           <h4>การย้ายและเปลี่ยนผ่านคำสั่ง (Command Migration)</h4>
-          <p>ใน Nexus-DevFlow เวอร์ชันปัจจุบัน มีการยุบรวมคำสั่งให้เหลือ 15 Core Skills และย้ายส่วนเสริม Setup/Ops เป็น Opt-in Extensions:</p>
+          <p>ใน Nexus-DevFlow เวอร์ชันปัจจุบัน มีการยุบรวมคำสั่งให้เหลือ 15 Core Skills และคงส่วนเสริม Opt-in ไว้เฉพาะ <code>browseros-neo</code>:</p>
           <table>
             <thead>
               <tr>
@@ -415,11 +402,6 @@
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td><code>/browser-tests</code>, <code>/setup-tests</code></td>
-                <td><code>/setup-tests browser</code> (Opt-in)</td>
-                <td>รวมการทดสอบ Browser เข้าในส่วนเสริม <code>setup-tests</code> (ติดตั้งด้วย <code>npx nexus-devflow skill add setup-tests</code>)</td>
-              </tr>
               <tr>
                 <td><code>/try</code></td>
                 <td><code>/check guide</code></td>
@@ -453,7 +435,7 @@
       <a href="#build">สร้างและส่งมอบ (Build)</a>
       <a href="#understand-and-review">ทำความเข้าใจและตรวจสอบ (Understand and review)</a>
       <a href="#plan-and-setup">วางแผนและติดตั้งระบบ (Plan and setup)</a>
-      <a href="#recover-and-release">กู้คืนระบบและเตรียมปล่อยงาน (Recover and release)</a>
+      <a href="#recover-and-release">กู้คืนระบบและงานด่วน (Recover and hotfix)</a>
       <a href="#automation">ระบบอัตโนมัติ (Automation)</a>
       <a href="#invocation-and-migration">รูปแบบการเรียกใช้และการย้ายคำสั่ง (Invocation and migration)</a>
     </aside>
@@ -495,7 +477,10 @@
     </div>
   </footer>
 
+  <button class="docs-back-to-top" type="button" data-back-to-top aria-label="กลับขึ้นด้านบน" hidden>↑ ขึ้นบนสุด</button>
+
   <!-- Scripts -->
+  <script src="../js/search-index.js"></script>
   <script src="../js/main.js"></script>
 </body>
 </html>

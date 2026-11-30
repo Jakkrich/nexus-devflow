@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="../css/style.css">
 </head>
 <body class="docs-body">
+  <div class="docs-progress" aria-hidden="true"><div class="docs-progress-bar" data-reading-progress></div></div>
   <a class="skip-link" href="#docs-content">ข้ามไปยังเนื้อหาหลัก</a>
 
   <!-- Docs Header -->
@@ -54,6 +55,9 @@
   <div class="docs-shell">
     <!-- Left Sidebar -->
     <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation sidebar" data-docs-sidebar>
+      <div class="docs-sidebar-filter-wrap">
+        <input type="search" class="docs-sidebar-filter" placeholder="กรองหัวข้อในเมนู..." aria-label="กรองหัวข้อในเมนู" autocomplete="off" data-sidebar-filter>
+      </div>
       <nav>
         <!-- START -->
         <div class="docs-nav-group">
@@ -77,6 +81,7 @@
         <div class="docs-nav-group">
           <div class="docs-nav-title">COMMANDS</div>
           <a class="docs-nav-link" href="../commands/onboard/">Onboard & Adopt</a>
+          <a class="docs-nav-link" href="../commands/idea/">Idea (/idea)</a>
           <a class="docs-nav-link" href="../commands/discovery/">Discovery (SA & ADR)</a>
           <a class="docs-nav-link" href="../commands/explore/">Explore & Brainstorm</a>
           <a class="docs-nav-link" href="../commands/overview/">Overview</a>
@@ -90,22 +95,16 @@
           <a class="docs-nav-link" href="../commands/audit/">Audit & YAGNI</a>
           <a class="docs-nav-link" href="../commands/prototype/">Prototype</a>
           <a class="docs-nav-link" href="../commands/devflow-mode/">DevFlow Mode (Coordinator)</a>
-          <a class="docs-nav-link" href="../commands/tests/">Setup Tests (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/ci/">CI (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/release/">Release (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/rollback/">Rollback (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/convert-any-to-md/">Convert Any to MD (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/vendor/">Vendor (Opt-in)</a>
           <a class="docs-nav-link" href="../commands/browseros-neo/">BrowserOS neo (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/archify/">Archify (Diagrams)</a>
-          <a class="docs-nav-link" href="../commands/diagram-design/">Diagram Design</a>
         </div>
 
         <!-- CLI -->
         <div class="docs-nav-group">
           <div class="docs-nav-title">CLI</div>
           <a class="docs-nav-link" href="../cli/">CLI Overview</a>
+          <a class="docs-nav-link" href="../cli/commands/">CLI Commands Reference</a>
           <a class="docs-nav-link" href="../cli/status/">Status</a>
+          <a class="docs-nav-link" href="../cli/mcp/">MCP Server & Tools</a>
         </div>
 
         <!-- REFERENCE -->
@@ -119,7 +118,6 @@
           <a class="docs-nav-link" href="../local-only-mode/">Local-Only Mode</a>
           <a class="docs-nav-link" href="../project-configuration/">Project Configuration</a>
           <a class="docs-nav-link" href="../commands/try/">Try Guide Reference</a>
-          <a class="docs-nav-link" href="../commands/browser-tests/">Browser Tests Reference</a>
         </div>
 
         <!-- QUALITY -->
@@ -268,20 +266,15 @@
           
         </section>
 
-        <!-- Section: ปรับปรุงระบบตรวจสอบอัตโนมัติเมื่อจำเป็น (Align automatic checks when needed) -->
+        <!-- Section: เชื่อมโยงคำสั่งตรวจสอบที่มีอยู่เข้ากับ AGENTS.md (Align checks) -->
         <section id="align-automatic-checks-when-needed">
-          <h2>ปรับปรุงระบบตรวจสอบอัตโนมัติเมื่อจำเป็น (Align automatic checks when needed)</h2>
+          <h2>เชื่อมโยงคำสั่งตรวจสอบที่มีอยู่เข้ากับ AGENTS.md (Align checks)</h2>
           
-          <p>หากโปรเจกต์เดิมมีชุดทดสอบหรือระบบ Lint อยู่แล้ว คุณสามารถติดตั้งส่วนเสริม Opt-in <code>ci</code> (<code>npx nexus-devflow skill add ci</code>) แล้วรัน <code>/ci</code> เพื่อเชื่อมโยงการตรวจสอบเข้ากับเวิร์กโฟลว์อัตโนมัติ:</p>
-          <pre><code>/ci</code></pre>
-          
-          <h4>กลไกการทำงานเชิงลึกของ Skill /ci</h4>
+          <p>หากโปรเจกต์เดิมมีชุดทดสอบ, Typecheck หรือระบบ Lint อยู่แล้ว <code>/onboard</code> จะช่วยสแกนและบันทึกคำสั่ง Verify กลางลงใน <code>AGENTS.md</code> (ส่วน <code>## Verification &amp; Commands</code>) เพื่อให้ทั้งทีมและ CI ใช้สูตรเดียวกัน:</p>
           <ul>
-            <li><strong>ตรวจจับคำสั่งทดสอบจริง</strong>: สแกนหาคำสั่ง Typecheck, Linter, Unit Test และ Build Script ที่ใช้งานได้จริงในโปรเจกต์</li>
-            <li><strong>สร้างคำสั่ง Verify มาตรฐาน 1 คำสั่ง</strong>: กำหนดคำสั่งเดียวที่รันการตรวจสอบสำคัญทั้งหมด เช่น <code>npm run verify</code> หรือ <code>npm test</code></li>
-            <li><strong>สร้าง GitHub Actions Workflow</strong>: สร้างไฟล์ <code>.github/workflows/devflow-verify.yml</code> ที่ใช้สูตรการรันเดียวกันกับการตรวจสอบในเครื่อง</li>
-            <li><strong>ทดสอบรันจริงในเครื่อง (Empirical Execution)</strong>: รันคำสั่ง Verify ในเครื่องให้ผ่านจริงก่อนบันทึกการตั้งค่า</li>
-            <li><strong>หยุดที่ขอบเขตปลอดภัย (Safe Boundary)</strong>: Skill จะหยุดก่อนทำการ <code>git push</code> หรือแก้ไขกฎ Branch Protection บน GitHub เสมอ</li>
+            <li><strong>ตรวจจับคำสั่งทดสอบจริง</strong>: ใช้คำสั่ง Typecheck, Linter, Unit Test และ Build Script ที่มีอยู่จริงในโปรเจกต์</li>
+            <li><strong>สร้างคำสั่ง Verify มาตรฐาน</strong>: กำหนดคำสั่งตรวจสอบที่ใช้ร่วมกันทั้งใน <code>/check</code>, <code>/devflow-mode</code> และ GitHub Actions</li>
+            <li><strong>หยุดที่ขอบเขตปลอดภัย (Safe Boundary)</strong>: DevFlow จะไม่แก้ไขกฎ Branch Protection หรือ <code>git push</code> อัตโนมัติโดยพลการ</li>
           </ul>
         
           
@@ -368,7 +361,7 @@
       <a href="#install-the-overlay">ติดตั้ง Overlay เข้าสู่โปรเจกต์เดิม (Install the overlay)</a>
       <a href="#run-the-adoption-survey">รันการสำรวจโค้ดเบสด้วย /onboard --adopt (Run the adoption survey)</a>
       <a href="#choose-workflow-visibility">เลือกรูปแบบการจัดเก็บเวิร์กโฟลว์ (Choose workflow visibility)</a>
-      <a href="#align-automatic-checks-when-needed">ปรับปรุงระบบตรวจสอบอัตโนมัติเมื่อจำเป็น (Align automatic checks when needed)</a>
+      <a href="#align-automatic-checks-when-needed">เชื่อมโยงคำสั่งตรวจสอบที่มีอยู่เข้ากับ AGENTS.md (Align checks)</a>
       <a href="#generate-the-overview">สร้างบริบทโปรเจกต์ด้วย /overview (Generate the overview)</a>
       <a href="#audit-before-extending-when-needed">ตรวจสอบคุณภาพโค้ดก่อนเริ่มขยายฟีเจอร์ (Audit before extending when needed)</a>
       <a href="#continue-normally">ดำเนินวงจรการพัฒนาตามปกติ (Continue normally)</a>
@@ -411,7 +404,10 @@
     </div>
   </footer>
 
+  <button class="docs-back-to-top" type="button" data-back-to-top aria-label="กลับขึ้นด้านบน" hidden>↑ ขึ้นบนสุด</button>
+
   <!-- Scripts -->
+  <script src="../js/search-index.js"></script>
   <script src="../js/main.js"></script>
 </body>
 </html>

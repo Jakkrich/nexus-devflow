@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="../../css/style.css">
 </head>
 <body class="docs-body">
+  <div class="docs-progress" aria-hidden="true"><div class="docs-progress-bar" data-reading-progress></div></div>
   <a class="skip-link" href="#docs-content">ข้ามไปยังเนื้อหาหลัก</a>
 
   <!-- Docs Header -->
@@ -54,6 +55,9 @@
   <div class="docs-shell">
     <!-- Left Sidebar -->
     <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation sidebar" data-docs-sidebar>
+      <div class="docs-sidebar-filter-wrap">
+        <input type="search" class="docs-sidebar-filter" placeholder="กรองหัวข้อในเมนู..." aria-label="กรองหัวข้อในเมนู" autocomplete="off" data-sidebar-filter>
+      </div>
       <nav>
         <!-- START -->
         <div class="docs-nav-group">
@@ -77,6 +81,7 @@
         <div class="docs-nav-group">
           <div class="docs-nav-title">COMMANDS</div>
           <a class="docs-nav-link" href="../../commands/onboard/">Onboard & Adopt</a>
+          <a class="docs-nav-link" href="../../commands/idea/">Idea (/idea)</a>
           <a class="docs-nav-link active" href="../../commands/discovery/">Discovery (SA & ADR)</a>
           <a class="docs-nav-link" href="../../commands/explore/">Explore & Brainstorm</a>
           <a class="docs-nav-link" href="../../commands/overview/">Overview</a>
@@ -90,22 +95,16 @@
           <a class="docs-nav-link" href="../../commands/audit/">Audit & YAGNI</a>
           <a class="docs-nav-link" href="../../commands/prototype/">Prototype</a>
           <a class="docs-nav-link" href="../../commands/devflow-mode/">DevFlow Mode (Coordinator)</a>
-          <a class="docs-nav-link" href="../../commands/tests/">Setup Tests (Opt-in)</a>
-          <a class="docs-nav-link" href="../../commands/ci/">CI (Opt-in)</a>
-          <a class="docs-nav-link" href="../../commands/release/">Release (Opt-in)</a>
-          <a class="docs-nav-link" href="../../commands/rollback/">Rollback (Opt-in)</a>
-          <a class="docs-nav-link" href="../../commands/convert-any-to-md/">Convert Any to MD (Opt-in)</a>
-          <a class="docs-nav-link" href="../../commands/vendor/">Vendor (Opt-in)</a>
           <a class="docs-nav-link" href="../../commands/browseros-neo/">BrowserOS neo (Opt-in)</a>
-          <a class="docs-nav-link" href="../../commands/archify/">Archify (Diagrams)</a>
-          <a class="docs-nav-link" href="../../commands/diagram-design/">Diagram Design</a>
         </div>
 
         <!-- CLI -->
         <div class="docs-nav-group">
           <div class="docs-nav-title">CLI</div>
           <a class="docs-nav-link" href="../../cli/">CLI Overview</a>
+          <a class="docs-nav-link" href="../../cli/commands/">CLI Commands Reference</a>
           <a class="docs-nav-link" href="../../cli/status/">Status</a>
+          <a class="docs-nav-link" href="../../cli/mcp/">MCP Server & Tools</a>
         </div>
 
         <!-- REFERENCE -->
@@ -119,7 +118,6 @@
           <a class="docs-nav-link" href="../../local-only-mode/">Local-Only Mode</a>
           <a class="docs-nav-link" href="../../project-configuration/">Project Configuration</a>
           <a class="docs-nav-link" href="../../commands/try/">Try Guide Reference</a>
-          <a class="docs-nav-link" href="../../commands/browser-tests/">Browser Tests Reference</a>
         </div>
 
         <!-- QUALITY -->
@@ -228,14 +226,13 @@
                      ┌─────────────────────────────────────────┐
                      │  Decision Gate: [Proceed | Defer | Drop]│
                      └─────────────────────────────────────────┘</code></pre>
-          <p>เมื่อเข้าสู่กระบวนการสำรวจฟีเจอร์ AI จะนำปัญหามาวิเคราะห์ผ่าน 6 เลนส์มาตรฐานอย่างเป็นระบบ:</p>
+          <p>เมื่อเข้าสู่กระบวนการสำรวจฟีเจอร์ AI จะนำปัญหามาวิเคราะห์ผ่าน 5 เลนส์มาตรฐานอย่างเป็นระบบ:</p>
           <ol>
             <li><strong>Brainstorming Lens</strong>: แตกไอเดียและสร้างทางเลือกสถาปัตยกรรม 2-3 รูปแบบ พร้อมตาราง Trade-off Comparison (ข้อดี, ข้อเสีย, ความคุ้มค่า)</li>
             <li><strong>Research & Empirical Proof Lens</strong>: ค้นคว้าแนวทางปฏิบัติระดับสากล (Best Practices), ตรวจสอบความเสถียรของไลบรารีโอเพนซอร์ส และทดสอบความเป็นไปได้ทางเทคนิค</li>
             <li><strong>PRD & Scoping Lens</strong>: กำหนด User Stories, ขอบเขตความรับผิดชอบ (Scope Boundaries), ปัญหาที่ต้องแก้ และ Acceptance Criteria</li>
             <li><strong>Issue & Bug Triage Lens</strong>: จัดระดับความรุนแรง (Critical, Major, Minor) และประเมินว่าต้องใช้ Root-Cause Diagnosis (<code>/debug</code>) หรือไม่</li>
             <li><strong>SA Intake &amp; Socratic Grilling Lens (<code>/discovery --grill</code> / <code>REQ-ID</code>)</strong>: นำเข้าเอกสารความต้องการหลายฟอร์แมต, สแกน Codebase Impact, สัมภาษณ์ 1–2 คำถามต่อรอบ, สกัดศัพท์ลง <code>glossary.md</code> และบันทึก <code>devflow/decisions/ADR-xxx.md</code></li>
-            <li><strong>Visual Architecture Lens (<code>/archify</code>)</strong>: สร้างแผนภาพสถาปัตยกรรมแบบ Interactive HTML Diagrams เพื่อแสดง Data Flow และ State Transitions</li>
           </ol>
         
           
@@ -281,9 +278,9 @@
 
       <!-- Bottom Page Navigation -->
       <nav class="docs-page-nav" aria-label="Documentation page navigation">
-        <a class="prev" href="../../commands/onboard/">
+        <a class="prev" href="../../commands/idea/">
           <span>ก่อนหน้า (Previous)</span>
-          <strong>Onboard & Adopt</strong>
+          <strong>Idea (/idea)</strong>
         </a>
         <a class="next" href="../../commands/explore/">
           <span>ถัดไป (Next)</span>
@@ -340,7 +337,10 @@
     </div>
   </footer>
 
+  <button class="docs-back-to-top" type="button" data-back-to-top aria-label="กลับขึ้นด้านบน" hidden>↑ ขึ้นบนสุด</button>
+
   <!-- Scripts -->
+  <script src="../../js/search-index.js"></script>
   <script src="../../js/main.js"></script>
 </body>
 </html>

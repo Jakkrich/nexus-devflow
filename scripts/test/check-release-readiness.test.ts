@@ -100,14 +100,7 @@ function buildValidTarballFiles(): { createFiles: string[]; wrapperFiles: string
     "prototype"
   ];
   const extras = [
-    "browseros-neo",
-    "ci",
-    "convert-any-to-md",
-    "release",
-    "rollback",
-    "setup-tests",
-    "vendor",
-    "verify-harness"
+    "browseros-neo"
   ];
   const createFiles = [
     "package.json",

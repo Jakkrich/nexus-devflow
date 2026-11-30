@@ -6,33 +6,43 @@ export const REFERENCE_PAGES: DocPage[] = [
     slug: 'file-reference',
     category: 'REFERENCE',
     title: 'File Reference (โครงสร้างไฟล์และหน้าที่)',
-    lead: 'เอกสารอธิบายโครงสร้างไฟล์และโฟลเดอร์ทั้งหมดภายใต้ devflow/ และหน้าที่ของแต่ละไฟล์ในระบบอย่างละเอียดตามหลัก The 3-Pillars Model',
-    pills: ['Reference', 'Files', 'Structure', 'Pillars', 'Architecture', 'Schema'],
+    lead: 'เอกสารอธิบายโครงสร้างไฟล์และโฟลเดอร์ทั้งหมดหลังติดตั้ง Nexus-DevFlow (root adapters, .nexus/ และ devflow/) ตามหลัก The 3-Pillars Model',
+    pills: ['Reference', 'Files', 'Structure', 'Pillars', 'Architecture', 'Schema', 'AI_HANDOFF'],
     sections: [
       {
         id: 'directory-tree',
-        title: 'โครงสร้างไดเรกทอรี devflow/ ทั้งหมด (The 3-Pillars Workspace)',
+        title: 'โครงสร้างไดเรกทอรีทั้งหมดหลังติดตั้ง (Workspace & devflow/ Tree)',
         contentHtml: `
-          <p>Nexus-DevFlow จัดเก็บไฟล์การวางแผน บริบท และประวัติทั้งหมดไว้ในโฟลเดอร์ <code>devflow/</code> ที่ Root ของโปรเจกต์อย่างเป็นระเบียบ:</p>
-          <pre><code>devflow/
-├── config.json              # นโยบายเวิร์กโฟลว์, Review Cadence และ Quality Gates
+          <p>หลังติดตั้ง <code>npx nexus-devflow</code> ระบบจะวางไฟล์หลักที่ Root ของโปรเจกต์ พร้อม Adapters และโครงสร้าง <code>devflow/</code> อย่างเป็นระเบียบ:</p>
+          <pre><code>AGENTS.md                    # คู่มือกลางข้าม AI Provider (Antigravity, Codex, Cursor, Copilot, OpenCode)
+CLAUDE.md                    # จุดเริ่มต้นสำหรับ Claude Code (อ้างอิง @AGENTS.md)
+AI_HANDOFF.md                # ศูนย์กลาง §0–§6 ส่งต่องาน, Active Lock และ Change Log ข้าม AI Provider
+.agents/skills/              # 15 Core Skills (+ browseros-neo หากเลือกติดตั้ง Opt-in)
+.claude/skills/              # สำเนา Skills คู่ขนานสำหรับ Claude Code
+.nexus/nexus-devflow.json    # Install manifest ติดตามเวอร์ชัน, adapters และ hash ไฟล์ที่ระบบจัดการ
+devflow/
+├── workflow.md              # กฎเวิร์กโฟลว์กลาง, activity schema และ config details (โหลดเมื่อใช้)
+├── config.json              # นโยบายเวิร์กโฟลว์, execution, delivery และ Quality Gates
 ├── project-plan.md          # 🔮 Future (Backlog): เป้าหมายผลิตภัณฑ์, สถาปัตยกรรม
 ├── build-plan.md            # 🔮 Future (Backlog): รายการฟีเจอร์ตามลำดับการสร้างจริง (Checklist)
 ├── ideas.md                 # 🔮 Future (Backlog): กล่องรับไอเดียและการประเมินคะแนนความเป็นไปได้
 ├── context/                 # ⚡ Present (Active Context): Global Truth และ Task Workspaces
-│   ├── project-overview.md  # สรุปบริบทโปรเจกต์ที่คอมไพล์แล้ว (<20KB)
-│   ├── coding-standards.md  # มาตรฐานและข้อตกลงในการเขียนโค้ด (รวม Section 15 & 16)
+│   ├── project-overview.md  # สรุปบริบทโปรเจกต์ที่คอมไพล์แล้ว (<20KB + devflow:source-hash)
+│   ├── coding-standards.md  # มาตรฐานและข้อตกลงในการเขียนโค้ด (รวม Light Theme & Hygiene)
 │   ├── ai-interaction.md    # กฎการสื่อสารและการรีวิวของ AI
 │   ├── glossary.md          # พจนานุกรมศัพท์เฉพาะทางและโมเดลข้อมูล
 │   └── {xxx-slug}/          # Task-Isolated Workspace ปัจจุบัน (ถูกลบเมื่อปิดงาน)
 │       ├── spec.md          # Living Spec ประจำฟีเจอร์
 │       ├── stage.md         # ตัวชี้ขั้นตอนการทำงาน (feature, implement, check, complete)
-│       └── findings.md      # Findings Ledger สำหรับบันทึกข้อค้นพบ
+│       ├── findings.md      # Findings Ledger สำหรับบันทึกข้อค้นพบ
+│       └── review.md        # Independent Review Receipt (เมื่อ gate ถูกเปิดใช้)
 ├── discoveries/             # 🔍 Discoveries: รายงานการสำรวจระดับ Pre-Flight (DISC-ID)
 ├── decisions/               # 🏛️ Decisions: Architecture Decision Records (ADR-NNN)
+├── reports/                 # 🧪 Reports: หลักฐาน E2E/BrowserOS neo ต่อ run (gitignored)
 ├── inbox/                   # เอกสารความต้องการและสเปกดิบ (PDF, Word, Excel, Images)
-├── analysis/                # ผลการแปลงเอกสารและการสแกนผลกระทบต่อโค้ดเบส
+├── analysis/                # ผลการวิเคราะห์และสแกนผลกระทบต่อโค้ดเบส
 ├── reference/               # 📑 Templates และ System Protocols ภายในสำหรับ AI Runtime
+│   ├── ai-handoff-template.md # แม่แบบสำหรับ AI_HANDOFF.md
 │   ├── slicing-archetypes.md # คู่มือ 4 Slicing Archetypes Framework
 │   ├── feature-spec-template.md # แม่แบบ Living Spec พร้อม Input Coverage & AC Matrix
 │   └── help-playbook-protocol.md # กฎการสร้าง Contextual Help Playbooks
@@ -42,8 +52,8 @@ export const REFERENCE_PAGES: DocPage[] = [
 │   ├── rollbacks/           # เอกสารการย้อนคืนฟีเจอร์
 │   └── HISTORY.md           # Master Release History Ledger
 └── .state/                  # Generated Local State (ไม่ commit ขึ้น Git)
-    ├── run.json             # แดชบอร์ด Activity State
-    └── manifest.json        # ตัวติดตามเวอร์ชันของ DevFlow</code></pre>
+    ├── runs/{run-id}.json   # สถานะการทำงานแยกตาม Run / Worktree
+    └── run.json             # Fallback Activity State (Single-run legacy)</code></pre>
         `
       },
       {
@@ -51,8 +61,12 @@ export const REFERENCE_PAGES: DocPage[] = [
         title: 'รายละเอียดและหน้าที่ของไฟล์หลัก',
         contentHtml: `
           <table>
-            <thead><tr><th>ไฟล์</th><th>บทบาทหน้าที่</th><th>ใครเป็นผู้แก้ไขหลัก</th></tr></thead>
+            <thead><tr><th>ไฟล์ / โฟลเดอร์</th><th>บทบาทหน้าที่</th><th>ใครเป็นผู้แก้ไขหลัก</th></tr></thead>
             <tbody>
+              <tr><td><code>AI_HANDOFF.md</code></td><td>ศูนย์กลาง §0–§6 เก็บ Current State, Active Lock (§2) และประวัติ Change Log (§6) ข้าม AI Provider (ไม่ถูกเขียนทับระหว่าง update/uninstall)</td><td>AI Agent ก่อน/หลังทำงาน และ <code>/onboard</code>, <code>/complete</code></td></tr>
+              <tr><td><code>AGENTS.md</code> / <code>CLAUDE.md</code></td><td>จุดเริ่มต้นกฎเกณฑ์และคำสั่ง Verification ของโปรเจกต์ที่ AI ทุกตัวโหลดอัตโนมัติ</td><td>ผู้ใช้และ <code>/onboard</code></td></tr>
+              <tr><td><code>.agents/skills/</code> &amp; <code>.claude/skills/</code></td><td>ที่เก็บ 15 Core Skills (+ opt-in <code>browseros-neo</code>) สำหรับรันคำสั่ง DevFlow</td><td>ตัวติดตั้ง CLI (<code>update</code>, <code>skill sync</code>)</td></tr>
+              <tr><td><code>.nexus/nexus-devflow.json</code></td><td>Install manifest เก็บเวอร์ชัน, adapters ที่เลือก และ hash ไฟล์ของเฟรมเวิร์ก</td><td>ตัวติดตั้ง CLI (จัดการอัตโนมัติ)</td></tr>
               <tr><td><code>devflow/project-plan.md</code></td><td>กำหนดขอบเขต วิสัยทัศน์ และ Tech Stack</td><td>ผู้ใช้ (Developer / PO)</td></tr>
               <tr><td><code>devflow/build-plan.md</code></td><td>Checklist ฟีเจอร์ที่ต้องพัฒนาตามลำดับ</td><td>ผู้ใช้และ AI ร่วมกัน</td></tr>
               <tr><td><code>devflow/config.json</code></td><td>นโยบายเวิร์กโฟลว์และประตูด่านตรวจคุณภาพ (Quality Gates)</td><td>ผู้ใช้และคำสั่ง <code>/onboard</code></td></tr>
@@ -80,6 +94,7 @@ export const REFERENCE_PAGES: DocPage[] = [
         contentHtml: `
           <ul>
             <li><strong>ขอบเขตของ Public Surface</strong>: ประกอบด้วยวงจรชีวิตหลัก 4 ขั้นตอน (<code>/feature</code>, <code>/implement</code>, <code>/check</code>, <code>/complete</code>) บวกกับ Core Companion Skills (<code>/idea</code>, <code>/explore</code>, <code>/discovery</code>, <code>/devflow-help</code>, <code>/debug</code>, <code>/audit</code>, <code>/devflow-mode</code>, <code>/onboard</code>, <code>/overview</code>, <code>/prototype</code>, <code>/fix</code>) รวม <strong>15 Core Skills</strong></li>
+            <li><strong>Repo-local Maintainer &amp; Proof Skills</strong>: สกิลเฉพาะภายใน repo ของเฟรมเวิร์กเอง (ไม่รวมใน npm <code>template/</code> ของผู้ใช้) ได้แก่ <code>/publish-devflow</code>, <code>/verify</code>, <code>/verify-completion-gate</code>, <code>/run-isolation-formal</code> และ <code>/update-resilience-proof</code></li>
             <li><strong>ห้ามเพิ่มคำสั่งสาธารณะโดยไม่จำเป็น</strong>: หากฟังก์ชันใหม่สามารถทำเป็น Internal Helper หรือต่อยอดจากคำสั่งเดิมได้ ให้เลือกทำภายในก่อน จนกว่าจะมีการอนุมัติและเลื่อนขั้น (Promotion) เข้าสู่ <code>agent-bundle.manifest.json#core_skills</code> อย่างเป็นทางการ</li>
           </ul>
         `
@@ -267,7 +282,7 @@ metadata_version: 1
             <tbody>
               <tr><td><strong>Google Antigravity IDE</strong></td><td><code>.agents/skills/</code></td><td>Slash Command เช่น <code>/feature</code>, <code>/implement</code>, <code>/check</code></td></tr>
               <tr><td><strong>Claude Code</strong></td><td><code>.claude/skills/</code></td><td>Slash Command เช่น <code>/feature</code>, <code>/implement</code>, <code>/complete</code></td></tr>
-              <tr><td><strong>OpenAI Codex CLI</strong></td><td><code>.agents/skills/</code></td><td>Dollar Prefix เช่น <code>$feature</code>, <code>$continuous</code></td></tr>
+              <tr><td><strong>OpenAI Codex CLI</strong></td><td><code>.agents/skills/</code></td><td>Dollar Prefix เช่น <code>$feature</code>, <code>$devflow-mode --all</code></td></tr>
               <tr><td><strong>GitHub Copilot</strong></td><td><code>.agents/skills/</code></td><td>Plain Command เช่น <code>feature 1</code>, <code>implement 1</code></td></tr>
               <tr><td><strong>OpenCode / Aider</strong></td><td><code>.agents/skills/</code> / <code>AGENTS.md</code></td><td>Slash หรือ Plain Command</td></tr>
             </tbody>
@@ -325,12 +340,25 @@ metadata_version: 1
   "schemaVersion": 1,
   "workflow": {
     "stepReview": "feature",          // "feature" (Efficient) หรือ "every" (Guided)
-    "checkpointCommits": "disabled"   // "disabled" หรือ "enabled"
+    "checkpointCommits": "disabled",  // "disabled" หรือ "enabled"
+    "role": "full"                    // "full", "dev", "sa"
   },
   "git": {
     "featureBranchPrefix": "feature/",
     "fixBranchPrefix": "fix/",
     "rollbackBranchPrefix": "rollback/"
+  },
+  "verification": {
+    "logicTests": "when-configured",
+    "uiEvidence": "when-available"
+  },
+  "execution": {
+    "tier": "auto",                   // "auto" หรือ "manual"
+    "autoApproveSpec": true,
+    "autoCommitFeatureBranch": true
+  },
+  "delivery": {
+    "gate": "option-a-evidence-packet"
   },
   "qualityGates": {
     "regular": {
@@ -400,27 +428,6 @@ metadata_version: 1
             <li><strong>Expected Observable Proof</strong>: ภาพหรือข้อความที่ควรปรากฏบนหน้าจอ</li>
             <li><strong>Failure Signs</strong>: อาการผิดปกติที่บ่งชี้ว่าระบบมีบั๊ก</li>
           </ul>
-        `
-      }
-    ]
-  },
-
-  // 9. Browser Tests Extension (merged into setup-tests)
-  {
-    slug: 'commands/browser-tests',
-    category: 'REFERENCE',
-    title: 'Browser Testing with setup-tests Extension',
-    lead: 'การติดตั้ง Playwright Test Harness และเชื่อมต่อ Browser Verification (รวมอยู่ในส่วนเสริม opt-in setup-tests)',
-    pills: ['Reference', 'SetupTests', 'Playwright', 'E2E', 'VisualQA'],
-    sections: [
-      {
-        id: 'browser-tests-usage',
-        title: 'การติดตั้งและใช้งาน Browser Tests Extension',
-        contentHtml: `
-          <p>ติดตั้งส่วนเสริม <code>setup-tests</code> (ซึ่งรวมการตั้งค่า Playwright แล้ว) จากนั้นสั่งใช้งาน:</p>
-          <pre><code>npx nexus-devflow skill add setup-tests
-/setup-tests browser</code></pre>
-          <p>ระบบจะทำการติดตั้ง Playwright, สร้างไฟล์ Config และเพิ่มคำสั่ง <code>npm run test:browser</code> เพื่อให้ AI สามารถเปิดตรวจสอบ UI จริงผ่าน Active Browser MCP หรือ Playwright ได้</p>
         `
       }
     ]

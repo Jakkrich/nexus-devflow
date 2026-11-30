@@ -204,7 +204,7 @@ DevFlow updates only managed workflow skills under `.agents/skills/` and `.claud
 > [!NOTE]
 > **Migrating from v2 to v3**: Running `npx nexus-devflow update` automatically prunes retired v2 skill folders (`autopilot`, `devflow`), installs `devflow-mode` (with 5 bundled playbooks) and `devflow-help`, and preserves existing `devflow/config.json`, `devflow/build-plan.md`, and `devflow/history/` while merging v3 defaults (`execution.engine: "auto"`, `delivery.gate: "option-a-evidence-packet"`). Use `--dry-run` first to preview changes.
 
-In interactive terminals, Step `[3/3]` (`Configuring Extras Skills...`) displays a multi-select checkbox (`↑`/`↓`, `Space`, `a`, `Enter`, `Esc`) for the bundled opt-in extras skills (`setup-tests`, `ci`, `release`, `rollback`, `vendor`, `convert-any-to-md`, `browseros-neo`, `verify-harness`), pre-checking already-installed skills on `update` without removing unticked ones (skipped automatically under `--yes`, `--dry-run`, or non-interactive runs).
+In interactive terminals, Step `[3/3]` (`Configuring Extras Skills...`) displays a multi-select checkbox (`↑`/`↓`, `Space`, `a`, `Enter`, `Esc`) for the bundled opt-in extras skill (`browseros-neo`), pre-checking already-installed skills on `update` without removing unticked ones (skipped automatically under `--yes`, `--dry-run`, or non-interactive runs).
 
 ---
 
@@ -489,18 +489,6 @@ The AI drafts a focused fix spec with reproduction steps, executes under TDD, ve
 
 ---
 
-### Rollbacks
-
-To safely revert a completed feature:
-
-```text
-/rollback 054 because of unexpected latency spike in snapshot calculation
-```
-
-Inspects the archived feature spec, identifies the exact commit, reviews later commits for dependency risk, creates a rollback spec, and reverses product diffs safely.
-
----
-
 ## Command reference
 
 Nexus-DevFlow ships **15 bundled Core Skills**, defined by the canonical
@@ -526,7 +514,7 @@ count and are excluded from the published package unless explicitly promoted.
 | **overview** | `/overview` / `$overview` | Setup | Generate compact `project-overview.md` (<= 20KB) and offer planning baseline commit. |
 | **prototype** | `/prototype` / `$prototype` | UI/UX | Generate throwaway static HTML/CSS mockups in `prototypes/`. |
 
-> **Opt-in Tier-2 Ops & Utility Extensions** (`setup-tests`, `ci`, `release`, `rollback`, `vendor`, `convert-any-to-md`, `browseros-neo`, `verify-harness`): Install on demand with `npx nexus-devflow skill add <name>`. Legacy aliases (such as `/autopilot`, `/devflow`, `/adopt`, `/analyze`, `/grill`, `/brainstorm`, `/brief`, `/try`, `/devflow-status`, `/devflow-doctor`, `/continuous`) are mapped inside `/devflow-help`.
+> **Opt-in Extension** (`browseros-neo`): Install on demand with `npx nexus-devflow skill add browseros-neo`. Legacy aliases (such as `/autopilot`, `/devflow`, `/adopt`, `/analyze`, `/grill`, `/brainstorm`, `/brief`, `/try`, `/devflow-status`, `/devflow-doctor`, `/continuous`) are mapped inside `/devflow-help`.
 
 ---
 
@@ -539,20 +527,6 @@ count and are excluded from the published package unless explicitly promoted.
 
 ---
 
-## Automatic GitHub checks
-
-Automatic CI verification gives your team and AI agents a shared standard of truth (install the optional extension first with `npx nexus-devflow skill add ci`):
-
-```text
-/ci
-```
-
-1. **Verify Recipe**: Detects stack-native checks (typecheck -> test -> build) and defines a unified command in `AGENTS.md` (e.g. `npm run verify`).
-2. **GitHub Actions Worker**: Creates `.github/workflows/verify.yml` running on pull requests and default branch pushes.
-3. **Zero Magic**: Does not inject heavy external dependencies or require secret management.
-
----
-
 ## Testing & Strict TDD Discipline
 
 Testing in DevFlow is built on **Strict TDD Discipline**:
@@ -560,14 +534,6 @@ Testing in DevFlow is built on **Strict TDD Discipline**:
 ```text
 [TDD-Red] Write failing test ──▶ [TDD-Green] Implement minimal code ──▶ [TDD-Refactor] Clean up & optimize
 ```
-
-To configure or normalize unit and browser testing in your repository, install the optional `setup-tests` extension (`npx nexus-devflow skill add setup-tests`):
-
-```text
-/setup-tests
-```
-
-Configures the stack-native runner (Vitest, Jest, pytest, go test), adds an initial example test, and updates `AGENTS.md` commands.
 
 For teams using **BrowserOS neo MCP** with real signed-in sessions, install the opt-in `browseros-neo` extension (`npx nexus-devflow skill add browseros-neo`):
 
@@ -669,32 +635,18 @@ npx nexus-devflow update [--dry-run]
 
 ---
 
-## Optional Third-Party Skills & Extensions
+## Optional Extensions
 
 Nexus-DevFlow ships with **15 Core Skills** out-of-the-box, packing high-leverage engineering capabilities (such as Scrutiny & Prove-by-Run review in `/audit`, 4 Debug Mantras & 8-block post-mortem in `/debug`, and executive summaries in `/devflow-help --exec` / `/complete`).
 
-For specialized visual architecture or diagrams, you can install individual bundled Extras interactively during `npx nexus-devflow` or add community skills by Git URL using `nexus-devflow skill add <name-or-git-url>`:
+For teams using **BrowserOS neo MCP**, you can install the bundled opt-in `browseros-neo` extension interactively during `npx nexus-devflow` or on demand:
 
 | Skill | Category | Description | Installation Command |
 | :--- | :--- | :--- | :--- |
-| **archify** | Visual Architecture | Interactive, verifiable technical diagrams (Architecture, Dataflow, Sequence, Lifecycle HTML/SVG with motion & dark theme) | `npx nexus-devflow skill add https://github.com/tt-a1i/archify` |
-| **diagram-design** | Editorial Diagram | 39 editorial visual diagram templates (Business, Quadrants, Timelines, Mindmaps, Radar) | `npx nexus-devflow skill add https://github.com/cathrynlavery/diagram-design` |
+| **browseros-neo** | E2E Browser Automation | Plan E2E tests (`--verify`), live debug (`--debug`), and record ID-traceable evidence via BrowserOS neo MCP | `npx nexus-devflow skill add browseros-neo` |
 
 > [!NOTE]
 > **Consolidated Built-in Capabilities**: Skills from 9arm-skills (`debug-mantra`, `scrutinize`, `post-mortem`, `management-talk`) are now directly integrated into Core Skills (`/debug`, `/audit`, `/devflow-help --exec`, `/complete`) in Nexus-DevFlow, available immediately without separate installation.
-
----
-
-## Deployment readiness
-
-Run `/release` to prepare your project for production deployment to Render or Vercel:
-
-```text
-/release render
-/release vercel
-```
-
-Validates environment variables, inspects `render.yaml` or `vercel.json`, verifies production builds locally, and provides a smoke-test checklist. Stops before any remote deployment or external modification.
 
 ---
 

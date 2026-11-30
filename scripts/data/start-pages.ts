@@ -6,7 +6,7 @@ export const START_PAGES: DocPage[] = [
     slug: 'getting-started',
     category: 'START',
     title: 'เริ่มต้นใช้งาน (Getting Started)',
-    lead: 'ติดตั้งเลเยอร์เวิร์กโฟลว์ Nexus-DevFlow ลงในโปรเจกต์ที่สร้างโครงร่างไว้แล้ว และเตรียมพร้อมสำหรับการพัฒนาฟีเจอร์แรกผ่านวงจร Task-Isolated Living Spec',
+    lead: 'ติดตั้งเลเยอร์เวิร์กโฟลว์ Nexus-DevFlow ลงในไดเรกทอรีโปรเจกต์ของคุณ พร้อมทำความรู้จักโครงสร้างโฟลเดอร์และศูนย์กลาง AI_HANDOFF.md เพื่อเริ่มพัฒนาฟีเจอร์แรกผ่านวงจร Task-Isolated Living Spec',
     pills: ['เริ่มต้น', 'คู่มือ', 'ติดตั้ง', 'Onboard'],
     sections: [
       {
@@ -42,6 +42,10 @@ export const START_PAGES: DocPage[] = [
                 <td><strong>History (ประวัติการพัฒนา)</strong></td>
                 <td>บันทึกการตัดสินใจและผลลัพธ์ของฟีเจอร์ที่ส่งมอบแล้วอย่างถาวร (<code>devflow/history/</code>)</td>
               </tr>
+              <tr>
+                <td><strong>Cross-Provider Handoff</strong></td>
+                <td>ซิงก์สถานะ, Active Lock (§2) และประวัติล่าสุด (§6) ข้าม Antigravity, Claude Code, Codex, Copilot, OpenCode (<code>AI_HANDOFF.md</code>)</td>
+              </tr>
             </tbody>
           </table>
           <blockquote>
@@ -51,24 +55,14 @@ export const START_PAGES: DocPage[] = [
       },
       {
         id: 'fresh-project-setup',
-        title: 'ขั้นตอนการติดตั้งโปรเจกต์ใหม่ (Fresh project setup)',
-        contentHtml: `<p>ปฏิบัติตามขั้นตอนมาตรฐานเพื่อติดตั้งและเริ่มใช้งานเวิร์กโฟลว์เข้าสู่โปรเจกต์ของคุณ:</p>`,
+        title: 'ขั้นตอนการติดตั้งและเริ่มต้นใช้งาน (Installation & Setup)',
+        contentHtml: `<p>รันตัวติดตั้งในไดเรกทอรีของโปรเจกต์และเตรียมบริบทเริ่มต้นตามลำดับต่อไปนี้:</p>`,
         subsections: [
           {
-            id: '1-scaffold-the-application',
-            title: '1. สร้างโครงร่างแอปพลิเคชัน (Scaffold the application)',
+            id: '1-install-blueprint',
+            title: '1. ติดตั้ง Nexus-DevFlow (Install Nexus-DevFlow)',
             contentHtml: `
-              <p>ใช้ Stack ที่เหมาะสมกับโปรเจกต์ของคุณ (Astro/Vite เป็นเพียงตัวอย่าง):</p>
-              <pre><code><span style="color:#FFA657">npm</span><span style="color:#A5D6FF"> create</span><span style="color:#A5D6FF"> astro@latest</span><span style="color:#A5D6FF"> my-app</span>
-<span style="color:#79C0FF">cd</span><span style="color:#A5D6FF"> my-app</span>
-<span style="color:#FFA657">git</span><span style="color:#A5D6FF"> init</span><span style="color:#8B949E"> # if the scaffolder did not create a repository</span></code></pre>
-            `
-          },
-          {
-            id: '2-install-blueprint',
-            title: '2. ติดตั้ง Nexus-DevFlow (Install Blueprint)',
-            contentHtml: `
-              <p>รันตัวติดตั้งในไดเรกทอรีของแอปพลิเคชัน โดยเลือกคำสั่งตาม Package Manager ของโปรเจกต์คุณ:</p>
+              <p>รันตัวติดตั้งในไดเรกทอรีราก (Root Directory) ของโปรเจกต์ โดยเลือกคำสั่งตาม Package Manager ของโปรเจกต์คุณ:</p>
               <pre><code><span style="color:#8B949E"># npm</span>
 <span style="color:#FFA657">npx</span><span style="color:#A5D6FF"> nexus-devflow</span>
 
@@ -77,15 +71,15 @@ export const START_PAGES: DocPage[] = [
               <p>โปรเจกต์ที่บังคับใช้ pnpm ผ่าน <code>devEngines.packageManager</code> สามารถปฏิเสธ <code>npx</code> ด้วย <code>EBADDEVENGINES</code> ก่อนที่ DevFlow จะเริ่ม ให้ใช้ <code>pnpm dlx</code> ในโปรเจกต์ดังกล่าว โดยไม่ต้องลบข้อกำหนด package-manager ออก</p>
               <p>ตัวอย่างคำสั่ง <code>npx nexus-devflow</code> ทั้งหมดยังใช้งานได้กับ <code>pnpm dlx nexus-devflow</code> เช่นกัน</p>
               <p>ตัวติดตั้งแบบโต้ตอบ (Interactive Installer) จะแสดง OpenAI Codex, Claude Code, Google Antigravity, GitHub Copilot และ OpenCode เป็นรายการ Checkbox โดยเลือก Codex และ Claude Code/Antigravity เป็นค่าเริ่มต้น ตัวติดตั้งจะเพิ่มเฉพาะ Adapter Files ที่เข้ากันได้กับเครื่องมือที่คุณเลือก</p>
-              <p>ในขั้นตอนที่ 3 (<code>[3/3] 🧩 Configuring Extras Skills...</code>) เมื่อรันใน Interactive Terminal ตัวติดตั้งจะแสดง <strong>Extras Skills Checkbox</strong> (<code>↑</code>/<code>↓</code> เลื่อน, <code>Space</code> เลือก, <code>a</code> เลือกทั้งหมด, <code>Enter</code> ยืนยัน, <code>Esc</code> ข้าม) ให้เลือกติดตั้ง Opt-in Extensions จากแพ็กเกจแบบ offline-safe ได้ทันที ได้แก่ <code>setup-tests</code>, <code>ci</code>, <code>release</code>, <code>rollback</code>, <code>vendor</code>, <code>convert-any-to-md</code> และ <code>browseros-neo</code></p>
-              <p>ตัวติดตั้งจะสร้าง <code>devflow/.state/manifest.json</code> เพื่อให้การอัปเดตเวอร์ชันในภายหลังสามารถแยกแยะไฟล์ของ DevFlow ออกจากการปรับแต่งของโปรเจกต์ได้</p>
+              <p>ในขั้นตอนที่ 3 (<code>[3/3] 🧩 Configuring Extras Skills...</code>) เมื่อรันใน Interactive Terminal ตัวติดตั้งจะแสดง <strong>Extras Skills Checkbox</strong> (<code>↑</code>/<code>↓</code> เลื่อน, <code>Space</code> เลือก, <code>a</code> เลือกทั้งหมด, <code>Enter</code> ยืนยัน, <code>Esc</code> ข้าม) ให้เลือกติดตั้ง Opt-in Extension จากแพ็กเกจแบบ offline-safe ได้ทันที (<code>browseros-neo</code>)</p>
+              <p>ตัวติดตั้งจะสร้าง <code>.nexus/nexus-devflow.json</code> เพื่อบันทึก manifest เวอร์ชันและแฮชของไฟล์ที่ DevFlow จัดการ ทำให้การอัปเดตในอนาคตแยกแยะไฟล์ของระบบออกจากการปรับแต่งของคุณได้อย่างปลอดภัย</p>
               <p>ก่อนคัดลอกไฟล์ ตัวติดตั้งจะตรวจสอบโฟลเดอร์ปลายทางและหยุดทำงานหากพบ Symbolic Links, ประเภทไฟล์ที่ไม่เข้ากัน หรือเป้าหมายที่อยู่ใต้ไฟล์ปกติ เพื่อความปลอดภัยสูงสุด</p>
               <p>การติดตั้งยังมีตัวเลือกติดตั้ง DevFlow CLI ซึ่งมีคำสั่ง <code>nexus-devflow</code> สำหรับตรวจสอบสถานะโปรเจกต์และจัดการเวิร์กโฟลว์</p>
             `
           },
           {
-            id: '3-onboard-the-project',
-            title: '3. ปรับแต่งโปรเจกต์ด้วย Onboard (Onboard the project)',
+            id: '2-onboard-the-project',
+            title: '2. ปรับแต่งโปรเจกต์ด้วย Onboard (Onboard the project)',
             contentHtml: `
               <p>รัน <code>$onboard</code> ใน Codex, <code>/onboard</code> ใน Claude Code / Antigravity หรือสั่งให้ Copilot / OpenCode รัน Onboard Skill</p>
               <p>คำสั่งจะตรวจสอบ Stack จริง, คำสั่ง Build/Test, Coding Conventions, Adapters, Ignore rules, Project Configuration และระบบ CI ที่มีอยู่เดิม โดยจะรายงานการตรวจสอบปัจจุบันโดยไม่สร้าง CI ใหม่หรือเปิดใช้ Quality Gates อัตโนมัติโดยพลการ</p>
@@ -95,30 +89,97 @@ export const START_PAGES: DocPage[] = [
           },
           {
             id: 'optional-add-automatic-github-checks',
-            title: 'ทางเลือกเสริม: เพิ่มการตรวจสอบอัตโนมัติบน GitHub (Optional: add automatic GitHub checks)',
+            title: 'ทางเลือกเสริม: กำหนดสูตร Verify กลางของโปรเจกต์',
             contentHtml: `
-              <p>ติดตั้งส่วนเสริม Opt-in <code>ci</code> ด้วย <code>npx nexus-devflow skill add ci</code> แล้วรัน <code>$ci</code> ใน Codex หรือ <code>/ci</code> ใน Claude Code / Antigravity เมื่อคุณต้องการคำสั่ง Verify หนึ่งคำสั่งเฉพาะสำหรับโปรเจกต์และ GitHub Actions Workflow ที่ตรงกัน</p>
-              <p>Skill นี้จะใช้เฉพาะการตรวจสอบที่มีอยู่จริงในโปรเจกต์ พิสูจน์สูตรการรันในเครื่องให้ผ่านก่อน และหยุดก่อนที่จะ push หรือแก้ไขกฎบน Remote Repository</p>
-              <p>คุณสามารถข้ามขั้นตอนนี้และดำเนินการวางแผนต่อได้ทันที ดูรายละเอียดระบบตรวจสอบทั้งหมดได้ที่ <a href="../testing/">Testing and CI</a></p>
+              <p>ระหว่างขั้นตอน <code>/onboard</code> หรือใน <code>AGENTS.md</code> คุณสามารถกำหนดคำสั่ง Verify หนึ่งเดียวของโปรเจกต์เพื่อใช้ร่วมกันทั้งในเครื่องและบน CI ดูรายละเอียดระบบตรวจสอบทั้งหมดได้ที่ <a href="../testing/">Testing and CI</a></p>
             `
           },
           {
-            id: '4-write-the-two-plans-you-own',
-            title: '4. เขียนแผนงานที่คุณเป็นเจ้าของ (Write the two plans you own)',
+            id: '3-write-the-two-plans-you-own',
+            title: '3. เขียนแผนงานที่คุณเป็นเจ้าของ (Write the two plans you own)',
             contentHtml: `
               <p>กรอกข้อมูลใน <code>devflow/project-plan.md</code> ตามรายละเอียดผลิตภัณฑ์ที่โปรเจกต์ต้องการ จากนั้นเขียน <code>devflow/build-plan.md</code> เป็นรายการฟีเจอร์สั้นๆ ตามลำดับความสำคัญ (สามารถใช้ Plain Bullets หรือ Numbered Lines ได้ โดย Overview จะเพิ่ม Checkbox ให้อัตโนมัติ) ดูตัวอย่างได้ที่ <a href="../writing-your-plans/">Writing Your Plans</a></p>
               <p>คุณสามารถเขียนแผนได้โดยตรงหรือพูดคุยผ่านการสนทนากับ AI หากต้องการความช่วยเหลือแบบมีคำแนะนำ ให้รัน <code>$discovery</code> ใน Codex หรือ <code>/discovery</code> ใน Claude Code / Antigravity ซึ่ง Discovery เป็นตัวเลือกเสริมและจะบันทึกไฟล์หลังจากคุณตรวจสอบและอนุมัติอย่างชัดเจนเท่านั้น</p>
             `
           },
           {
-            id: '5-generate-project-context',
-            title: '5. สร้างบริบทโปรเจกต์ด้วย Overview (Generate project context)',
+            id: '4-generate-project-context',
+            title: '4. สร้างบริบทโปรเจกต์ด้วย Overview (Generate project context)',
             contentHtml: `
               <p>รัน <code>$overview</code> ใน Codex หรือ <code>/overview</code> ใน Claude Code / Antigravity โดยคำสั่งจะจัดรูปแบบรายการฟีเจอร์ให้ชัดเจน รักษารายการและสถานะ และขออนุมัติก่อนแก้ไขแผน</p>
               <p>ตรวจสอบ <code>devflow/context/project-overview.md</code> ที่ถูกสร้างขึ้นก่อนเริ่มสร้าง Overview จะรักษาขนาดบริบทให้ต่ำกว่า 20,000 ไบต์ เพื่อให้ AI โหลดได้รวดเร็วโดยไม่ต้องพกสำเนาแผนงานทั้งฉบับ ในการรันครั้งแรก Overview จะเสนอทำ Reviewed Local Commit สำหรับ DevFlow setup และแผนงานก่อนเริ่ม Feature 1</p>
             `
           }
         ]
+      },
+      {
+        id: 'post-install-structure',
+        title: 'โครงสร้างโฟลเดอร์หลังติดตั้ง DevFlow (Post-install folder structure)',
+        contentHtml: `
+          <p>หลังรัน <code>npx nexus-devflow</code> เสร็จ ตัวติดตั้งจะวางไฟล์เวิร์กโฟลว์และ Adapters ลงใน Root ของโปรเจกต์โดยไม่แตะต้องซอร์สโค้ดแอปพลิเคชันของคุณ:</p>
+          <pre><code>my-project/
+├── AGENTS.md                   # กฎกลางสำหรับ Codex, Antigravity, Cursor, Copilot, OpenCode
+├── CLAUDE.md                   # จุดเริ่มต้นสำหรับ Claude Code (อ้างอิง AGENTS.md)
+├── AI_HANDOFF.md               # ศูนย์กลางส่งต่องาน &amp; Active Lock (§0–§6) ข้าม AI Provider
+├── .agents/
+│   └── skills/                 # 15 Core Skills (+ browseros-neo หากเลือกติดตั้ง Opt-in)
+├── .claude/
+│   └── skills/                 # สำเนา Skills สำหรับ Claude Code (ซิงก์ตรงกับ .agents/skills/)
+├── .nexus/
+│   └── nexus-devflow.json      # Install manifest ติดตามเวอร์ชันและไฟล์ที่ระบบจัดการ
+└── devflow/
+    ├── workflow.md             # สัญญาเวิร์กโฟลว์, lifecycle และ schema (โหลดเมื่อจำเป็น)
+    ├── config.json             # นโยบาย Quality Gates, execution และ delivery
+    ├── project-plan.md         # แผนภาพรวมผลิตภัณฑ์และสถาปัตยกรรม (คุณเป็นเจ้าของ)
+    ├── build-plan.md           # คิวฟีเจอร์เรียงตามลำดับส่งมอบ (Checklist)
+    ├── ideas.md                # กล่องบันทึกไอเดียและการประเมินความคุ้มค่า
+    ├── context/                # บริบทปัจจุบัน (project-overview.md, coding-standards.md, ai-interaction.md, glossary.md)
+    ├── discoveries/            # รายงานสำรวจเชิงลึก pre-flight (DISC-xxx)
+    ├── decisions/              # Architecture Decision Records (ADR-xxx)
+    ├── reference/              # แม่แบบเอกสารภายใน (เช่น ai-handoff-template.md, feature-spec-template.md)
+    └── history/                # คลังประวัติถาวร (features/, fixes/, rollbacks/, HISTORY.md)</code></pre>
+          <p>เมื่อเปิดใช้งานคำสั่งงานจริง (เช่น <code>/feature</code>, <code>/check</code>) ระบบจะสร้าง <code>devflow/context/{xxx-slug}/</code>, <code>devflow/reports/</code> และ <code>devflow/.state/</code> (สถานะ runtime ชั่วคราว) เพิ่มให้อัตโนมัติ ดูคำอธิบายรายไฟล์ฉบับเต็มได้ที่ <a href="../file-reference/">File Reference</a></p>
+        `
+      },
+      {
+        id: 'ai-handoff-explained',
+        title: 'ทำความเข้าใจ AI_HANDOFF.md หลังติดตั้ง (Cross-Provider Handoff Hub)',
+        contentHtml: `
+          <p><code>AI_HANDOFF.md</code> คือ <strong>คู่มือหน้าด่านและสมุดส่งต่องานข้ามเครื่องมือ AI</strong> (Antigravity, Claude Code, OpenAI Codex, GitHub Copilot, OpenCode) ที่ติดตั้งไว้ให้ที่ Root ของโปรเจกต์ตั้งแต่วันแรก เพื่อให้คุณสลับค่าย AI หรือเปิดเซสชันใหม่ได้โดยไม่สูญเสียบริบทล่าสุดหรือแก้ไขไฟล์ชนกัน</p>
+          <table>
+            <thead>
+              <tr>
+                <th>หมวดใน <code>AI_HANDOFF.md</code></th>
+                <th>หน้าที่และการอัปเดต</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>§0. Start here</code> &amp; <code>§1. Current State</code></td>
+                <td>สรุปสถานะล่าสุดของ repo, branch, commit ล่าสุด และคำสั่ง Build / Verify กลาง (คำสั่ง <code>/onboard</code> ช่วยเติมข้อมูลเริ่มต้นให้)</td>
+              </tr>
+              <tr>
+                <td><code>§2. Active Lock</code></td>
+                <td>ตารางลงชื่อล็อกงานชั่วคราว (ระบุ AI Provider, Branch/Worktree, Task และไฟล์ที่กำลังแก้) เพื่อป้องกัน AI หลายตัวหรือหลาย Worktree แก้ไฟล์ทับกัน แล้วเคลียร์แถวเมื่อจบงาน</td>
+              </tr>
+              <tr>
+                <td><code>§3. Architecture &amp; Entry Points</code></td>
+                <td>แผนที่จุดเริ่มต้นของโค้ด, ระบบ state/persistence และขอบเขตโมดูลสำคัญของโปรเจกต์</td>
+              </tr>
+              <tr>
+                <td><code>§4. Known Pitfalls</code> &amp; <code>§5. Tech Debt</code></td>
+                <td>รวมกับดักทางเทคนิค ข้อควรระวังเฉพาะโปรเจกต์ และงานค้างระยะถัดไป</td>
+              </tr>
+              <tr>
+                <td><code>§6. Recent Handoffs / Change Log</code></td>
+                <td>บันทึกสรุปงานล่าสุดไว้บนสุดเสมอ (<code>What</code>, <code>Why</code>, <code>Verification</code>, <code>Pending</code>) โดย <code>/complete</code> จะช่วยอัปเดต §1, เคลียร์ §2 และเติมสรุปใน §6 ให้โดยอัตโนมัติ</td>
+              </tr>
+            </tbody>
+          </table>
+          <blockquote>
+            <p><strong>การปกป้องไฟล์อัตโนมัติ (Update &amp; Uninstall Immunity)</strong>: เมื่อคุณรัน <code>npx nexus-devflow update</code> หรือ <code>npx nexus-devflow uninstall</code> ระบบจะสงวนไฟล์ <code>AI_HANDOFF.md</code> ของโปรเจกต์คุณไว้เสมอ ไม่เขียนทับข้อมูลเดิมและไม่ลบทิ้ง (หากถูกลบไปโดยบังเอิญ สามารถซ่อมกลับมาได้ด้วย <code>npx nexus-devflow doctor --fix</code>)</p>
+          </blockquote>
+        `
       },
       {
         id: 'the-shortest-successful-loop',
@@ -129,7 +190,6 @@ export const START_PAGES: DocPage[] = [
           <p>Agent Skills จะหยุดที่ขอบเขตสำคัญเสมอ จะไม่มีการ merge, push, deploy หรือส่งข้อมูลใดๆ โดยไม่ได้รับการอนุมัติตามข้อกำหนดของเวิร์กโฟลว์</p>
           <p>เมื่อคุณต้องการให้ DevFlow ดำเนินการต่อจนจบ Build Plan ที่เหลือโดยอัตโนมัติ ให้รัน <code>$devflow-mode --all</code> หรือ <code>/devflow-mode --all</code> (รองรับคำสั่งเดิม <code>/autopilot --all</code>) ซึ่งจะรันตามวงจรฟีเจอร์ผ่าน Isolated Subagents และหยุดที่ Option A Evidence Packet โดยไม่มีการ merge หรือ push อัตโนมัติ ดูรายละเอียดได้ที่ <a href="../commands/devflow-mode/">DevFlow Mode</a> และ <a href="../project-configuration/">Project Configuration</a></p>
           <p>เมื่อมีการตั้งค่าคำสั่ง Verify ไว้ ขั้นตอน implementation และ completion จะใช้สูตรเดียวกัน และ GitHub Actions จะรันโดยอัตโนมัติเมื่อเวิร์กโฟลว์ถูกเผยแพร่</p>
-          <p>หากต้องการนำฟีเจอร์ที่เสร็จสมบูรณ์แล้วออกในภายหลัง ให้ทำตามคำแนะนำของคำสั่ง <a href="../commands/rollback/">Rollback</a> แทนการเขียน Git History ใหม่หรือลบฟีเจอร์ด้วยตนเอง</p>
         `
       },
       {
@@ -267,18 +327,13 @@ export const START_PAGES: DocPage[] = [
       },
       {
         id: 'align-automatic-checks-when-needed',
-        title: 'ปรับปรุงระบบตรวจสอบอัตโนมัติเมื่อจำเป็น (Align automatic checks when needed)',
+        title: 'เชื่อมโยงคำสั่งตรวจสอบที่มีอยู่เข้ากับ AGENTS.md (Align checks)',
         contentHtml: `
-          <p>หากโปรเจกต์เดิมมีชุดทดสอบหรือระบบ Lint อยู่แล้ว คุณสามารถติดตั้งส่วนเสริม Opt-in <code>ci</code> (<code>npx nexus-devflow skill add ci</code>) แล้วรัน <code>/ci</code> เพื่อเชื่อมโยงการตรวจสอบเข้ากับเวิร์กโฟลว์อัตโนมัติ:</p>
-          <pre><code>/ci</code></pre>
-          
-          <h4>กลไกการทำงานเชิงลึกของ Skill /ci</h4>
+          <p>หากโปรเจกต์เดิมมีชุดทดสอบ, Typecheck หรือระบบ Lint อยู่แล้ว <code>/onboard</code> จะช่วยสแกนและบันทึกคำสั่ง Verify กลางลงใน <code>AGENTS.md</code> (ส่วน <code>## Verification &amp; Commands</code>) เพื่อให้ทั้งทีมและ CI ใช้สูตรเดียวกัน:</p>
           <ul>
-            <li><strong>ตรวจจับคำสั่งทดสอบจริง</strong>: สแกนหาคำสั่ง Typecheck, Linter, Unit Test และ Build Script ที่ใช้งานได้จริงในโปรเจกต์</li>
-            <li><strong>สร้างคำสั่ง Verify มาตรฐาน 1 คำสั่ง</strong>: กำหนดคำสั่งเดียวที่รันการตรวจสอบสำคัญทั้งหมด เช่น <code>npm run verify</code> หรือ <code>npm test</code></li>
-            <li><strong>สร้าง GitHub Actions Workflow</strong>: สร้างไฟล์ <code>.github/workflows/devflow-verify.yml</code> ที่ใช้สูตรการรันเดียวกันกับการตรวจสอบในเครื่อง</li>
-            <li><strong>ทดสอบรันจริงในเครื่อง (Empirical Execution)</strong>: รันคำสั่ง Verify ในเครื่องให้ผ่านจริงก่อนบันทึกการตั้งค่า</li>
-            <li><strong>หยุดที่ขอบเขตปลอดภัย (Safe Boundary)</strong>: Skill จะหยุดก่อนทำการ <code>git push</code> หรือแก้ไขกฎ Branch Protection บน GitHub เสมอ</li>
+            <li><strong>ตรวจจับคำสั่งทดสอบจริง</strong>: ใช้คำสั่ง Typecheck, Linter, Unit Test และ Build Script ที่มีอยู่จริงในโปรเจกต์</li>
+            <li><strong>สร้างคำสั่ง Verify มาตรฐาน</strong>: กำหนดคำสั่งตรวจสอบที่ใช้ร่วมกันทั้งใน <code>/check</code>, <code>/devflow-mode</code> และ GitHub Actions</li>
+            <li><strong>หยุดที่ขอบเขตปลอดภัย (Safe Boundary)</strong>: DevFlow จะไม่แก้ไขกฎ Branch Protection หรือ <code>git push</code> อัตโนมัติโดยพลการ</li>
           </ul>
         `
       },
@@ -362,6 +417,11 @@ export const START_PAGES: DocPage[] = [
             </thead>
             <tbody>
               <tr>
+                <td>มีไอเดียใหม่และอยากเก็บไว้ก่อนลืม</td>
+                <td><code>/idea</code></td>
+                <td>บันทึกไอเดียพร้อม AI Feasibility, Value และ Quick Seed ลง <code>devflow/ideas.md</code></td>
+              </tr>
+              <tr>
                 <td>มีไอเดียใหม่และอยากเทียบ 2–3 ทางเลือก</td>
                 <td><code>/explore</code></td>
                 <td>สำรวจโค้ดเบสจริงและเทียบ Option Trade-offs แบบ Read-only โดยไม่แก้ไขไฟล์</td>
@@ -400,11 +460,6 @@ export const START_PAGES: DocPage[] = [
                 <td>ต้องการตรวจสอบคุณภาพโค้ด + YAGNI</td>
                 <td><code>/audit current</code></td>
                 <td>สแกนคุณภาพ, YAGNI, ความปลอดภัย, ประสิทธิภาพ, Test และบันทึกลง <code>findings.md</code></td>
-              </tr>
-              <tr>
-                <td>ต้องการตั้งค่า Unit Test / Playwright (Opt-in)</td>
-                <td><code>npx nexus-devflow skill add setup-tests</code></td>
-                <td>ติดตั้งส่วนเสริม <code>/setup-tests</code> สำหรับ Unit &amp; Browser test harness</td>
               </tr>
               <tr>
                 <td>ต้องการทดสอบหรือแก้ปัญหา E2E ผ่าน BrowserOS neo (Opt-in)</td>
@@ -505,6 +560,10 @@ export const START_PAGES: DocPage[] = [
               รองรับทั้งโปรเจกต์ใหม่และโค้ดเบสเดิม (<code>--adopt</code>) ตรวจจับ Stack, คำสั่ง Test, Conventions และ Review Cadence โดยไม่กระทบ Git History เดิม
             </li>
             <li>
+              <strong><a href="../commands/idea/">/idea</a></strong>: 
+              บันทึกไอเดียลง <code>devflow/ideas.md</code> พร้อมรหัส <code>IDEA-xxx</code>, AI Feasibility, Value และ Quick Seed Key Points
+            </li>
+            <li>
               <strong><a href="../commands/discovery/">/discovery</a></strong>: 
               สัมภาษณ์เชิงลึกและสำรวจ Roadmap ของผลิตภัณฑ์ เพื่อช่วยจัดทำและปรับปรุง <code>project-plan.md</code> และ <code>build-plan.md</code>
             </li>
@@ -517,37 +576,22 @@ export const START_PAGES: DocPage[] = [
               สร้าง UI Mockup (HTML/CSS Standalone) และ Design Tokens อย่างรวดเร็วก่อนลงมือพัฒนาจริง
             </li>
             <li>
-              <strong><a href="../commands/tests/">setup-tests</a> (Opt-in Extension)</strong>: 
-              ติดตั้งผ่าน <code>npx nexus-devflow skill add setup-tests</code> เพื่อจัดการและตั้งค่า Unit/Integration Tests รวมถึง Browser Testing (<code>/setup-tests browser</code>) ผ่าน Playwright และ Active Browser MCP
-            </li>
-            <li>
               <strong><a href="../commands/browseros-neo/">browseros-neo</a> (Opt-in Extension)</strong>: 
               ติดตั้งผ่าน <code>npx nexus-devflow skill add browseros-neo</code> เพื่อวางแผนทดสอบ E2E (<code>--verify</code>) หรือดีบักปัญหา E2E (<code>--debug</code>) ผ่าน BrowserOS neo MCP พร้อมบันทึก <code>browser-test-plan.md</code> และ <code>evidence.md</code> ใน <code>devflow/reports/{run-id}/</code> และผูก <code>name_session</code> ย้อนดูวิดีโอใน BrowserOS neo
             </li>
-            <li>
-              <strong><a href="../commands/ci/">ci</a> (Opt-in Extension)</strong>: 
-              ติดตั้งผ่าน <code>npx nexus-devflow skill add ci</code> เพื่อสร้างคำสั่ง Verify และไฟล์ GitHub Actions Workflow (<code>devflow-verify.yml</code>)
-            </li>
           </ul>
+          <p>สำหรับคำสั่ง Terminal CLI ทั้งหมด (<code>status</code>, <code>doctor</code>, <code>idea</code>, <code>findings</code>, <code>check-gate</code>, <code>verify-layers</code>, <code>overview</code>, <code>complete</code>, <code>hook</code>, <code>skill</code>, <code>archive</code>, <code>mcp</code>) ดูได้ที่ <a href="../cli/commands/">CLI Commands Reference</a></p>
         `
       },
       {
         id: 'recover-and-release',
-        title: 'กู้คืนระบบและเตรียมปล่อยงาน (Recover and release)',
+        title: 'กู้คืนระบบและงานด่วน (Recover and hotfix)',
         contentHtml: `
-          <p>กลุ่มคำสั่งสำหรับการแก้ไขงานด่วน กู้คืนประวัติ และเตรียมความพร้อมสำหรับ Production:</p>
+          <p>กลุ่มคำสั่งสำหรับการแก้ไขงานด่วนนอกแผนและตรวจสอบคุณภาพก่อนปล่อยงาน:</p>
           <ul>
             <li>
               <strong><a href="../commands/fix/">/fix</a></strong>: 
               สร้าง Task-Isolated Spec สำหรับแก้ไขบั๊กเร่งด่วนหรืองานเล็กนอกแผน พร้อมวงจร TDD และบันทึกเข้าสู่ History Archive
-            </li>
-            <li>
-              <strong><a href="../commands/rollback/">rollback</a> (Opt-in Extension)</strong>: 
-              ติดตั้งผ่าน <code>npx nexus-devflow skill add rollback</code> แล้วรัน <code>/rollback</code> เพื่อวางแผนถอนฟีเจอร์ที่เสร็จสมบูรณ์แล้วอย่างปลอดภัย โดยอ้างอิงจาก History Archive และ Git Commit โดยรักษาประวัติ Git ไว้อย่างถูกต้อง
-            </li>
-            <li>
-              <strong><a href="../commands/release/">release</a> (Opt-in Extension)</strong>: 
-              ติดตั้งผ่าน <code>npx nexus-devflow skill add release</code> แล้วรัน <code>/release</code> เพื่อตรวจสอบความพร้อมสำหรับการ Deploy ขึ้น Production (Render / Vercel), เช็ค Build, Environment Variables, และ Health-Check Endpoint
             </li>
           </ul>
         `
@@ -577,7 +621,7 @@ export const START_PAGES: DocPage[] = [
           </ul>
           
           <h4>การย้ายและเปลี่ยนผ่านคำสั่ง (Command Migration)</h4>
-          <p>ใน Nexus-DevFlow เวอร์ชันปัจจุบัน มีการยุบรวมคำสั่งให้เหลือ 15 Core Skills และย้ายส่วนเสริม Setup/Ops เป็น Opt-in Extensions:</p>
+          <p>ใน Nexus-DevFlow เวอร์ชันปัจจุบัน มีการยุบรวมคำสั่งให้เหลือ 15 Core Skills และคงส่วนเสริม Opt-in ไว้เฉพาะ <code>browseros-neo</code>:</p>
           <table>
             <thead>
               <tr>
@@ -587,11 +631,6 @@ export const START_PAGES: DocPage[] = [
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td><code>/browser-tests</code>, <code>/setup-tests</code></td>
-                <td><code>/setup-tests browser</code> (Opt-in)</td>
-                <td>รวมการทดสอบ Browser เข้าในส่วนเสริม <code>setup-tests</code> (ติดตั้งด้วย <code>npx nexus-devflow skill add setup-tests</code>)</td>
-              </tr>
               <tr>
                 <td><code>/try</code></td>
                 <td><code>/check guide</code></td>
@@ -819,7 +858,7 @@ pnpm dlx nexus-devflow@latest update</code></pre>
           <div class="note-box">
             <strong>เส้นทางไฟล์ที่เป็นของโปรเจกต์และปลอดภัย 100% (Preserved Paths):</strong>
             <ul>
-              <li><code>AGENTS.md</code> และ <code>CLAUDE.md</code> (คำสั่งและกฎเฉพาะโปรเจกต์ของคุณ)</li>
+              <li><code>AGENTS.md</code>, <code>CLAUDE.md</code> และ <code>AI_HANDOFF.md</code> (คำสั่ง กฎเฉพาะโปรเจกต์ และบันทึกส่งต่องานข้าม AI Provider)</li>
               <li><code>devflow/config.json</code> (นโยบาย Quality Gates และการตั้งค่าเวิร์กโฟลว์)</li>
               <li><code>devflow/project-plan.md</code> และ <code>devflow/build-plan.md</code> (แผนงานหลัก)</li>
               <li><code>devflow/context/</code> (บริบทโปรเจกต์และ Task-Isolated Living Specs ที่กำลังทำงาน)</li>
@@ -828,14 +867,14 @@ pnpm dlx nexus-devflow@latest update</code></pre>
             </ul>
           </div>
           <p>เมื่อรันใน Interactive Terminal หลังอัปเดตไฟล์หลักเสร็จแล้ว ขั้นตอนที่ 3 (<code>[3/3] 🧩 Configuring Extras Skills...</code>) จะแสดง <strong>Extras Skills Checkbox</strong> โดยติ๊กเลือก (<code>[x]</code>) ให้ล่วงหน้าพร้อมป้าย <code>[installed]</code> สำหรับสกิลเสริมที่โปรเจกต์เคยติดตั้งไว้แล้วเพื่ออัปเดตแบบ offline-safe จากแพ็กเกจ (การเอาติ๊กออกในขั้นตอนนี้จะข้ามไม่อัปเดต โดยไม่ลบสกิลเดิมออก และเมื่อรันด้วย <code>--yes</code> หรือโหมด non-interactive จะข้ามขั้นตอนนี้โดยอัตโนมัติ)</p>
-          <p>การอัปเดตเวอร์ชันล่าสุดได้เพิ่มหลักการ <strong>Proportional Engineering</strong> ลงใน Managed Skills, เพิ่มข้อเสนอติดตั้ง Git pre-push hook ในคำสั่ง <code>/ci</code>, ปรับปรุงระบบกู้คืนการทำงาน (Completion recovery), รองรับ Local-only review snapshots และการจัดรูปแบบ Feature List ใน Overview ให้กระชับอัตโนมัติ</p>
+          <p>การอัปเดตเวอร์ชัน v3.1.0 ล่าสุดเพิ่มคำสั่ง CLI แบบ Deterministic (<code>overview stamp</code> / <code>overview check</code>, <code>complete prepare</code> / <code>complete archive</code>), คง <code>AI_HANDOFF.md</code> อัตโนมัติระหว่างอัปเดต/ถอดถอน (<code>v3.0.1</code>) และปรับชุดสกิลแบบ Ultra-Clean ให้เหลือ 15 Core Skills + <code>browseros-neo</code></p>
         `
       },
       {
         id: 'command-migration',
         title: 'การโยกย้ายและเปลี่ยนผ่านคำสั่ง (Command migration)',
         contentHtml: `
-          <p>ในเวอร์ชันล่าสุด คำสั่งเดี่ยว 2 ตัวได้รับการปรับโครงสร้างให้เป็นโหมดการทำงานย่อย (Sub-modes) ของคำสั่งหลัก เพื่อความกระชับและเป็นระเบียบ:</p>
+          <p>ในเวอร์ชันล่าสุด คำสั่งเดิมหลายตัวได้รับการยุบรวมเข้ากับคำสั่งหลัก เพื่อความกระชับและเป็นระเบียบ:</p>
           <table>
             <thead>
               <tr>
@@ -845,11 +884,6 @@ pnpm dlx nexus-devflow@latest update</code></pre>
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td><code>/browser-tests</code>, <code>/setup-tests</code></td>
-                <td><code>npx nexus-devflow skill add setup-tests</code></td>
-                <td>ติดตั้งส่วนเสริม Opt-in สำหรับตั้งค่า Test Harness &amp; Browser E2E</td>
-              </tr>
               <tr>
                 <td><code>/try</code></td>
                 <td><code>/check guide</code></td>
@@ -890,12 +924,12 @@ pnpm dlx nexus-devflow@latest update</code></pre>
             title: 'หาก @latest ยังคงรันเวอร์ชันเก่า (If latest runs an older version)',
             contentHtml: `
               <p>โปรดตรวจสอบเลขเวอร์ชันที่แสดงในแผนการอัปเดตก่อนดำเนินการเสมอ บางครั้งแคชของเครื่องมือติดตั้ง (Package Resolution Cache) อาจรันเวอร์ชันเก่าที่ถูกแคชไว้ แม้ว่าคำสั่งจะระบุ <code>@latest</code> ก็ตาม</p>
-              <p>วิธีแก้ปัญหาคือการระบุเลขเวอร์ชันที่ต้องการอย่างชัดเจน (Pinned Version) เช่น สำหรับเวอร์ชัน 1.9.0:</p>
+              <p>วิธีแก้ปัญหาคือการระบุเลขเวอร์ชันที่ต้องการอย่างชัดเจน (Pinned Version) เช่น สำหรับเวอร์ชัน 3.1.0:</p>
               <pre><code># npm
-npx nexus-devflow@1.9.0 update
+npx nexus-devflow@3.1.0 update
 
 # pnpm
-pnpm dlx nexus-devflow@1.9.0 update</code></pre>
+pnpm dlx nexus-devflow@3.1.0 update</code></pre>
               <p>คุณสามารถตรวจสอบเลขเวอร์ชันล่าสุดได้จาก <a href="https://github.com/jakkrichm/nexus-devflow/releases" target="_blank" rel="noopener">GitHub Releases</a> ทั้งนี้หากรันในโหมด Interactive โดยไม่ระบุแฟล็ก ระบบจะแสดง Adapter Picker ให้เลือก และหากตัวอัปเดตรุ่นเก่าเสนอให้แทนที่ Global CLI ด้วยเวอร์ชันที่เก่ากว่า ให้ตอบ <strong>No</strong> แล้วรันใหม่ด้วยเลขเวอร์ชันที่ถูกต้อง</p>
             `
           }
@@ -938,7 +972,7 @@ pnpm dlx nexus-devflow@1.9.0 update</code></pre>
         title: 'ย้อนกลับสู่เวอร์ชันก่อนหน้า (Return to an earlier workflow version)',
         contentHtml: `
           <p>คุณสามารถย้อนกลับไปยังเวิร์กโฟลว์เวอร์ชันก่อนหน้าได้อย่างง่ายดาย โดยระบุเลขเวอร์ชันที่ต้องการร่วมกับแฟล็ก <code>--force</code>:</p>
-          <pre><code>npx nexus-devflow@1.4.1 update --target . --yes --force</code></pre>
+          <pre><code>npx nexus-devflow@3.0.1 update --target . --yes --force</code></pre>
           <p>ตัวอัปเดตจะแทนที่เฉพาะไฟล์ Managed Skills ของเวอร์ชันนั้น ลบไฟล์ทักษะที่ไม่มีอยู่ในเวอร์ชันดังกล่าว รักษาไฟล์แผนงานและบริบททั้งหมดไว้ 100% พร้อมบันทึกสำเนาไฟล์เดิมไว้ใน <code>devflow/.state/backups/</code> โดยอัตโนมัติ</p>
           <p>การย้อนกลับเวอร์ชันจะไม่แก้ไขไฟล์ <code>CLAUDE.md</code> หากต้องการให้ Claude โหลดบริบทแบบเวอร์ชันดั้งเดิม สามารถเพิ่มบรรทัด Import เหล่านี้กลับเข้าไปและ Restart Claude Code:</p>
           <pre><code>@devflow/context/project-overview.md

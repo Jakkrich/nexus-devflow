@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CLI Status (การตรวจเช็กสถานะผ่าน Terminal) - คู่มือ Nexus-DevFlow</title>
-  <meta name="description" content="เรียกดูสรุปความคืบหน้าของ Build Plan, งานที่กำลังดำเนินการใน Task Context, และสถานะ Git ผ่าน Terminal โดยใช้เวลา 0ms">
+  <meta name="description" content="เรียกดูสรุปความคืบหน้าของ Build Plan, งานที่กำลังดำเนินการใน Task Context, Multi-Run Worktrees และสถานะ Git ผ่าน Terminal โดยใช้เวลา 0ms">
   <link rel="canonical" href="https://jakkrich.github.io/nexus-devflow/cli/status/">
   <link rel="icon" href="../../brand/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="../../css/style.css">
 </head>
 <body class="docs-body">
+  <div class="docs-progress" aria-hidden="true"><div class="docs-progress-bar" data-reading-progress></div></div>
   <a class="skip-link" href="#docs-content">ข้ามไปยังเนื้อหาหลัก</a>
 
   <!-- Docs Header -->
@@ -54,6 +55,9 @@
   <div class="docs-shell">
     <!-- Left Sidebar -->
     <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation sidebar" data-docs-sidebar>
+      <div class="docs-sidebar-filter-wrap">
+        <input type="search" class="docs-sidebar-filter" placeholder="กรองหัวข้อในเมนู..." aria-label="กรองหัวข้อในเมนู" autocomplete="off" data-sidebar-filter>
+      </div>
       <nav>
         <!-- START -->
         <div class="docs-nav-group">
@@ -77,6 +81,7 @@
         <div class="docs-nav-group">
           <div class="docs-nav-title">COMMANDS</div>
           <a class="docs-nav-link" href="../../commands/onboard/">Onboard & Adopt</a>
+          <a class="docs-nav-link" href="../../commands/idea/">Idea (/idea)</a>
           <a class="docs-nav-link" href="../../commands/discovery/">Discovery (SA & ADR)</a>
           <a class="docs-nav-link" href="../../commands/explore/">Explore & Brainstorm</a>
           <a class="docs-nav-link" href="../../commands/overview/">Overview</a>
@@ -90,22 +95,16 @@
           <a class="docs-nav-link" href="../../commands/audit/">Audit & YAGNI</a>
           <a class="docs-nav-link" href="../../commands/prototype/">Prototype</a>
           <a class="docs-nav-link" href="../../commands/devflow-mode/">DevFlow Mode (Coordinator)</a>
-          <a class="docs-nav-link" href="../../commands/tests/">Setup Tests (Opt-in)</a>
-          <a class="docs-nav-link" href="../../commands/ci/">CI (Opt-in)</a>
-          <a class="docs-nav-link" href="../../commands/release/">Release (Opt-in)</a>
-          <a class="docs-nav-link" href="../../commands/rollback/">Rollback (Opt-in)</a>
-          <a class="docs-nav-link" href="../../commands/convert-any-to-md/">Convert Any to MD (Opt-in)</a>
-          <a class="docs-nav-link" href="../../commands/vendor/">Vendor (Opt-in)</a>
           <a class="docs-nav-link" href="../../commands/browseros-neo/">BrowserOS neo (Opt-in)</a>
-          <a class="docs-nav-link" href="../../commands/archify/">Archify (Diagrams)</a>
-          <a class="docs-nav-link" href="../../commands/diagram-design/">Diagram Design</a>
         </div>
 
         <!-- CLI -->
         <div class="docs-nav-group">
           <div class="docs-nav-title">CLI</div>
           <a class="docs-nav-link" href="../../cli/">CLI Overview</a>
+          <a class="docs-nav-link" href="../../cli/commands/">CLI Commands Reference</a>
           <a class="docs-nav-link active" href="../../cli/status/">Status</a>
+          <a class="docs-nav-link" href="../../cli/mcp/">MCP Server & Tools</a>
         </div>
 
         <!-- REFERENCE -->
@@ -119,7 +118,6 @@
           <a class="docs-nav-link" href="../../local-only-mode/">Local-Only Mode</a>
           <a class="docs-nav-link" href="../../project-configuration/">Project Configuration</a>
           <a class="docs-nav-link" href="../../commands/try/">Try Guide Reference</a>
-          <a class="docs-nav-link" href="../../commands/browser-tests/">Browser Tests Reference</a>
         </div>
 
         <!-- QUALITY -->
@@ -147,7 +145,7 @@
       <h1 class="docs-title">CLI Status (การตรวจเช็กสถานะผ่าน Terminal)</h1>
       
       <p class="docs-lead">
-        เรียกดูสรุปความคืบหน้าของ Build Plan, งานที่กำลังดำเนินการใน Task Context, และสถานะ Git ผ่าน Terminal โดยใช้เวลา 0ms
+        เรียกดูสรุปความคืบหน้าของ Build Plan, งานที่กำลังดำเนินการใน Task Context, Multi-Run Worktrees และสถานะ Git ผ่าน Terminal โดยใช้เวลา 0ms
       </p>
 
       <div class="docs-meta">
@@ -157,6 +155,7 @@
         <span class="docs-pill">GitState</span>
         <span class="docs-pill">Progress</span>
         <span class="docs-pill">ZeroTokenOverhead</span>
+        <span class="docs-pill">MultiRun</span>
       </div>
 
       <div class="docs-prose">
@@ -170,8 +169,9 @@
           <p>ผลลัพธ์จะแสดงตารางสรุปที่อ่านง่าย ประกอบด้วย:</p>
           <ul>
             <li><strong>Build Plan Progress</strong>: ความคืบหน้าของฟีเจอร์ทั้งหมด (เช่น 4 / 10 Completed - 40%)</li>
-            <li><strong>Active Task</strong>: ฟีเจอร์ที่กำลังทำอยู่, รหัสงาน, และสถานะขั้นตอน (<code>feature</code>, <code>implement</code>, <code>check</code>)</li>
-            <li><strong>Git Branch & Working Tree</strong>: Branch ปัจจุบันและสถานะการเปลี่ยนแปลงที่ยังไม่ได้ Commit</li>
+            <li><strong>Active Task &amp; Multi-Run Worktrees</strong>: ฟีเจอร์ที่กำลังทำอยู่, รหัสงาน, สถานะขั้นตอน และ Active Runs ที่กระจายอยู่ใน Linked Worktrees</li>
+            <li><strong>Findings &amp; Review Gate</strong>: ตัวบล็อก P0/P1 และสถานะ Review Receipt</li>
+            <li><strong>Git Branch &amp; Working Tree</strong>: Branch ปัจจุบันและสถานะการเปลี่ยนแปลงที่ยังไม่ได้ Commit</li>
           </ul>
         
           
@@ -190,13 +190,13 @@
 
       <!-- Bottom Page Navigation -->
       <nav class="docs-page-nav" aria-label="Documentation page navigation">
-        <a class="prev" href="../../cli/">
+        <a class="prev" href="../../cli/commands/">
           <span>ก่อนหน้า (Previous)</span>
-          <strong>CLI Overview</strong>
+          <strong>CLI Commands Reference</strong>
         </a>
-        <a class="next" href="../../file-reference/">
+        <a class="next" href="../../cli/mcp/">
           <span>ถัดไป (Next)</span>
-          <strong>File Reference</strong>
+          <strong>MCP Server & Tools</strong>
         </a>
       </nav>
     </main>
@@ -245,7 +245,10 @@
     </div>
   </footer>
 
+  <button class="docs-back-to-top" type="button" data-back-to-top aria-label="กลับขึ้นด้านบน" hidden>↑ ขึ้นบนสุด</button>
+
   <!-- Scripts -->
+  <script src="../../js/search-index.js"></script>
   <script src="../../js/main.js"></script>
 </body>
 </html>

@@ -50,4 +50,13 @@ const searchJsonPath = path.join(DOCS_DIR, 'docs-search.json');
 fs.writeFileSync(searchJsonPath, JSON.stringify(searchIndex, null, 2), 'utf-8');
 console.log(`Generated synchronized search index at ${searchJsonPath} (${searchIndex.length} items)`);
 
+const searchJsPath = path.join(DOCS_DIR, 'js', 'search-index.js');
+fs.mkdirSync(path.dirname(searchJsPath), { recursive: true });
+fs.writeFileSync(
+  searchJsPath,
+  `window.__DEVFLOW_SEARCH_INDEX__ = ${JSON.stringify(searchIndex)};\n`,
+  'utf-8'
+);
+console.log(`Generated offline search index bundle at ${searchJsPath}`);
+
 export { ALL_PAGES };

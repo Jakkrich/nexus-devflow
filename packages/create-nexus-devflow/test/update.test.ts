@@ -324,7 +324,7 @@ test("handleExtrasSkillsSetup replaces Superpower Community prompt with interact
     await fs.mkdir(path.join(tempDir, ".agents", "skills"), { recursive: true });
     await fs.mkdir(path.join(tempDir, ".claude", "skills"), { recursive: true });
 
-    // 1. Fresh install: starts unchecked; Space selects first item (setup-tests), Enter confirms
+    // 1. Fresh install: starts unchecked; Space selects first item (browseros-neo), Enter confirms
     const installInput = new PassThrough();
     const installOut = new PassThrough();
     const installChunks: string[] = [];
@@ -347,13 +347,13 @@ test("handleExtrasSkillsSetup replaces Superpower Community prompt with interact
     const installed = await installPromise;
     const installText = installChunks.join("");
 
-    assert.deepEqual(installed, ["setup-tests"]);
+    assert.deepEqual(installed, ["browseros-neo"]);
     assert.ok(!installText.includes("Superpower Community"));
     assert.ok(installText.includes("Configuring Extras Skills..."));
     assert.ok(!installText.includes("publish-devflow"));
-    await assert.doesNotReject(fs.stat(path.join(tempDir, ".agents", "skills", "setup-tests", "SKILL.md")));
+    await assert.doesNotReject(fs.stat(path.join(tempDir, ".agents", "skills", "browseros-neo", "SKILL.md")));
 
-    // 2. Update: pre-checks installed skills; unticking setup-tests does NOT delete it, while keeping Space off + Enter skips cleanly
+    // 2. Update: pre-checks installed skills; unticking browseros-neo does NOT delete it, while keeping Space off + Enter skips cleanly
     const updateInput = new PassThrough();
     const updateOut = new PassThrough();
     const updateChunks: string[] = [];
@@ -371,7 +371,7 @@ test("handleExtrasSkillsSetup replaces Superpower Community prompt with interact
         extrasRoot: repoExtrasRoot
       }
     );
-    // setup-tests is index 0 and pre-checked -> Space unchecks it, Enter skips without deleting
+    // browseros-neo is index 0 and pre-checked -> Space unchecks it, Enter skips without deleting
     updateInput.write(" ");
     updateInput.write("\r");
     const updated = await updatePromise;
@@ -379,7 +379,7 @@ test("handleExtrasSkillsSetup replaces Superpower Community prompt with interact
 
     assert.deepEqual(updated, []);
     assert.ok(updateText.includes("[installed]"));
-    await assert.doesNotReject(fs.stat(path.join(tempDir, ".agents", "skills", "setup-tests", "SKILL.md")));
+    await assert.doesNotReject(fs.stat(path.join(tempDir, ".agents", "skills", "browseros-neo", "SKILL.md")));
 
     // 3. --yes skips interactive extras setup cleanly
     const yesResult = await handleExtrasSkillsSetup(

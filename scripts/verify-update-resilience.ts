@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Exhaustive check of the Nexus-DevFlow overlay update & rollback engine.
 // Property: prepareUpdate and applyPreparedUpdate never silently overwrite
-// customized or non-regular files, never prune protected/vendor/modified orphans,
+// customized or non-regular files, never prune protected seed or modified orphans,
 // reject symlinks in managed paths, and roll back cleanly on mid-apply failure.
 
 import crypto from "node:crypto";
@@ -19,10 +19,7 @@ import {
 type FileCategory =
   | "core"
   | "normal-skill"
-  | "protected-skill"
-  | "third-party-skill"
-  | "custom-vendor-skill"
-  | "vendor-path";
+  | "user-preserved-seed";
 
 type PreviousRecord = "absent" | "matches-old" | "matches-template";
 type TemplatePresence = "present" | "absent";
@@ -43,10 +40,7 @@ type Clause =
 const FILE_CATEGORIES: readonly FileCategory[] = [
   "core",
   "normal-skill",
-  "protected-skill",
-  "third-party-skill",
-  "custom-vendor-skill",
-  "vendor-path"
+  "user-preserved-seed"
 ];
 const PREVIOUS_RECORDS: readonly PreviousRecord[] = [
   "absent",
@@ -76,24 +70,13 @@ function relativePathFor(category: FileCategory): string {
       return "AGENTS.md";
     case "normal-skill":
       return ".agents/skills/feature/SKILL.md";
-    case "protected-skill":
-      return ".agents/skills/archify/SKILL.md";
-    case "third-party-skill":
-      return ".agents/skills/custom-tp/SKILL.md";
-    case "custom-vendor-skill":
-      return ".agents/skills/custom-vs/SKILL.md";
-    case "vendor-path":
-      return "devflow/.vendor/pkg/item.txt";
+    case "user-preserved-seed":
+      return "AI_HANDOFF.md";
   }
 }
 
 function isProtectedCategory(category: FileCategory): boolean {
-  return (
-    category === "protected-skill" ||
-    category === "third-party-skill" ||
-    category === "custom-vendor-skill" ||
-    category === "vendor-path"
-  );
+  return category === "user-preserved-seed";
 }
 
 async function writeTargetFile(root: string, rel: string, content: string): Promise<void> {
@@ -143,16 +126,6 @@ async function verifyMatrix(
             const manifest: Manifest = createManifest("2.19.0", ["antigravity"], new Map());
             manifest.managedFiles[rel] =
               prevRecord === "matches-old" ? oldHash : templateHash;
-            manifest.thirdPartySkills = [
-              { name: "custom-tp", source: "local/custom-tp" }
-            ];
-            manifest.customVendorSkills = [
-              {
-                name: "custom-vs",
-                source: "local/custom-vs",
-                vendorPath: "devflow/.vendor/custom-vs"
-              }
-            ];
             await writeTargetFile(
               targetDir,
               ".nexus/nexus-devflow.json",
@@ -191,7 +164,23 @@ async function verifyMatrix(
           const inOrphan = prepared.orphanedFiles.includes(rel);
 
           if (templatePresence === "present") {
-            if (diskState === "customized") {
+            if (isProtectedCategory(category)) {
+              // User-preserved seed files (AI_HANDOFF.md): created only when missing,
+              // never overwritten, updated, or flagged as conflicts when present on disk.
+              if (diskState === "missing") {
+                if (!inCreate || inUpdate || conflict) {
+                  note(
+                    "conflict-guard",
+                    `${label} -> expected create when missing; got create=${inCreate} update=${inUpdate} conflict=${conflict?.reason ?? "none"}`
+                  );
+                }
+              } else if (inCreate || inUpdate || conflict) {
+                note(
+                  "conflict-guard",
+                  `${label} -> user-preserved seed must not update/conflict on disk; got create=${inCreate} update=${inUpdate} conflict=${conflict?.reason ?? "none"}`
+                );
+              }
+            } else if (diskState === "customized") {
               if (inCreate || inUpdate || conflict?.reason !== "customized") {
                 note(
                   "conflict-guard",
@@ -380,7 +369,7 @@ async function main(): Promise<number> {
       console.log(`symlink-guard: skipped (${symlinkRes.skippedReason})`);
     }
     console.log(
-      "property: update preserves customized, non-regular, protected, and vendor files, enforces conflict gate, rejects symlinks, and rolls back atomically on mid-apply failure."
+      "property: update preserves customized, non-regular, and protected seed files, enforces conflict gate, rejects symlinks, and rolls back atomically on mid-apply failure."
     );
 
     const clauses: readonly Clause[] = [

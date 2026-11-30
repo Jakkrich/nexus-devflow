@@ -49,14 +49,7 @@ const CORE_SKILLS = [
 ] as const;
 
 const EXTRAS_SKILLS = [
-  "browseros-neo",
-  "ci",
-  "convert-any-to-md",
-  "release",
-  "rollback",
-  "setup-tests",
-  "vendor",
-  "verify-harness"
+  "browseros-neo"
 ] as const;
 
 const FORBIDDEN_TARBALL_PATTERNS: readonly RegExp[] = [
@@ -65,7 +58,6 @@ const FORBIDDEN_TARBALL_PATTERNS: readonly RegExp[] = [
   /(^|\/)evals\//,
   /(^|\/)prototypes\//,
   /(^|\/)devflow\/\.state\//,
-  /(^|\/)devflow\/\.vendor\//,
   /(^|\/)devflow\/reports\//,
   /(^|\/)devflow\/research\//,
   /(^|\/)devflow\/scratch\//,
@@ -394,7 +386,7 @@ export async function evaluateReleaseReadiness(
         name: "Package Tarball Hygiene",
         ok: tarballOk,
         message: tarballOk
-          ? `Tarballs verified clean (${pack.createFiles.length} create files, ${pack.wrapperFiles.length} wrapper files, 15 Core Skills/adapter, 8 extras, sanitized starter plans).`
+          ? `Tarballs verified clean (${pack.createFiles.length} create files, ${pack.wrapperFiles.length} wrapper files, ${CORE_SKILLS.length} Core Skills/adapter, ${EXTRAS_SKILLS.length} extra, sanitized starter plans).`
           : reasons.join("; ")
       });
     } catch (err: unknown) {

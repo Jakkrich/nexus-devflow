@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CLI Overview (ภาพรวมเครื่องมือ CLI) - คู่มือ Nexus-DevFlow</title>
-  <meta name="description" content="ชุดเครื่องมือคำสั่งบรรทัด (CLI) สำหรับติดตั้ง ตรวจสอบสถานะ และจัดการ DevFlow ในเครื่อง">
+  <meta name="description" content="ชุดคำสั่ง Terminal CLI ทั้งหมดของ Nexus-DevFlow สำหรับติดตั้ง อัปเดต ตรวจสถานะ จัดการไอเดีย/ข้อค้นพบ ตรวจสอบ Gate และรัน MCP Server โดยใช้เวลา 0ms">
   <link rel="canonical" href="https://jakkrich.github.io/nexus-devflow/cli/">
   <link rel="icon" href="../brand/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="../css/style.css">
 </head>
 <body class="docs-body">
+  <div class="docs-progress" aria-hidden="true"><div class="docs-progress-bar" data-reading-progress></div></div>
   <a class="skip-link" href="#docs-content">ข้ามไปยังเนื้อหาหลัก</a>
 
   <!-- Docs Header -->
@@ -54,6 +55,9 @@
   <div class="docs-shell">
     <!-- Left Sidebar -->
     <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation sidebar" data-docs-sidebar>
+      <div class="docs-sidebar-filter-wrap">
+        <input type="search" class="docs-sidebar-filter" placeholder="กรองหัวข้อในเมนู..." aria-label="กรองหัวข้อในเมนู" autocomplete="off" data-sidebar-filter>
+      </div>
       <nav>
         <!-- START -->
         <div class="docs-nav-group">
@@ -77,6 +81,7 @@
         <div class="docs-nav-group">
           <div class="docs-nav-title">COMMANDS</div>
           <a class="docs-nav-link" href="../commands/onboard/">Onboard & Adopt</a>
+          <a class="docs-nav-link" href="../commands/idea/">Idea (/idea)</a>
           <a class="docs-nav-link" href="../commands/discovery/">Discovery (SA & ADR)</a>
           <a class="docs-nav-link" href="../commands/explore/">Explore & Brainstorm</a>
           <a class="docs-nav-link" href="../commands/overview/">Overview</a>
@@ -90,22 +95,16 @@
           <a class="docs-nav-link" href="../commands/audit/">Audit & YAGNI</a>
           <a class="docs-nav-link" href="../commands/prototype/">Prototype</a>
           <a class="docs-nav-link" href="../commands/devflow-mode/">DevFlow Mode (Coordinator)</a>
-          <a class="docs-nav-link" href="../commands/tests/">Setup Tests (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/ci/">CI (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/release/">Release (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/rollback/">Rollback (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/convert-any-to-md/">Convert Any to MD (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/vendor/">Vendor (Opt-in)</a>
           <a class="docs-nav-link" href="../commands/browseros-neo/">BrowserOS neo (Opt-in)</a>
-          <a class="docs-nav-link" href="../commands/archify/">Archify (Diagrams)</a>
-          <a class="docs-nav-link" href="../commands/diagram-design/">Diagram Design</a>
         </div>
 
         <!-- CLI -->
         <div class="docs-nav-group">
           <div class="docs-nav-title">CLI</div>
           <a class="docs-nav-link active" href="../cli/">CLI Overview</a>
+          <a class="docs-nav-link" href="../cli/commands/">CLI Commands Reference</a>
           <a class="docs-nav-link" href="../cli/status/">Status</a>
+          <a class="docs-nav-link" href="../cli/mcp/">MCP Server & Tools</a>
         </div>
 
         <!-- REFERENCE -->
@@ -119,7 +118,6 @@
           <a class="docs-nav-link" href="../local-only-mode/">Local-Only Mode</a>
           <a class="docs-nav-link" href="../project-configuration/">Project Configuration</a>
           <a class="docs-nav-link" href="../commands/try/">Try Guide Reference</a>
-          <a class="docs-nav-link" href="../commands/browser-tests/">Browser Tests Reference</a>
         </div>
 
         <!-- QUALITY -->
@@ -147,7 +145,7 @@
       <h1 class="docs-title">CLI Overview (ภาพรวมเครื่องมือ CLI)</h1>
       
       <p class="docs-lead">
-        ชุดเครื่องมือคำสั่งบรรทัด (CLI) สำหรับติดตั้ง ตรวจสอบสถานะ และจัดการ DevFlow ในเครื่อง
+        ชุดคำสั่ง Terminal CLI ทั้งหมดของ Nexus-DevFlow สำหรับติดตั้ง อัปเดต ตรวจสถานะ จัดการไอเดีย/ข้อค้นพบ ตรวจสอบ Gate และรัน MCP Server โดยใช้เวลา 0ms
       </p>
 
       <div class="docs-meta">
@@ -156,6 +154,7 @@
         <span class="docs-pill">Terminal</span>
         <span class="docs-pill">ZeroLatency</span>
         <span class="docs-pill">Commands</span>
+        <span class="docs-pill">v3.1.0</span>
       </div>
 
       <div class="docs-prose">
@@ -164,31 +163,37 @@
         <section id="overview">
           <h2>ภาพรวมคำสั่ง CLI ทั้งหมด</h2>
           
-          <p>Nexus-DevFlow มาพร้อมกับ CLI Helper ในตัวที่คุณสามารถเรียกใช้งานได้ผ่าน <code>npx nexus-devflow</code> หรือคำสั่งในโปรเจกต์:</p>
-          <pre><code># ติดตั้งหรือ Overlay DevFlow เข้าสู่โปรเจกต์
-npx nexus-devflow
-
-# ดูสถานะความคืบหน้าของงานปัจจุบันผ่าน Terminal
-npx nexus-devflow status
-
-# ตรวจสอบขนาด Byte-budget ของ Skill ทุกตัว
-npm run check:budgets
-
-# ตรวจสอบความสมบูรณ์ของโครงสร้าง DevFlow ในโปรเจกต์
-npm run check</code></pre>
+          <p>Nexus-DevFlow มี CLI ในตัวที่เรียกใช้งานได้ผ่าน <code>npx nexus-devflow</code> (หรือ <code>npx @jakkrichm/create-nexus-devflow</code> และ <code>pnpm dlx nexus-devflow</code>):</p>
+          <table>
+            <thead><tr><th>กลุ่มคำสั่ง</th><th>คำสั่ง CLI</th><th>หน้าที่หลัก</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Setup &amp; Lifecycle</strong></td><td><code>install</code> (ค่าเริ่มต้น), <code>update</code>, <code>uninstall</code> / <code>eject</code></td><td>ติดตั้ง อัปเดตแบบไม่ทับงานผู้ใช้ และถอด DevFlow ออกจากโปรเจกต์</td></tr>
+              <tr><td><strong>Observability</strong></td><td><code>status</code>, <code>doctor</code>, <code>archive</code></td><td>ดูสถานะโปรเจกต์/Multi-Run ตรวจสุขภาพไฟล์ และสรุปประวัติ Archive</td></tr>
+              <tr><td><strong>Backlog &amp; Ledger</strong></td><td><code>idea</code> / <code>ideas</code>, <code>findings</code></td><td>บันทึกและจัดการรายการใน <code>devflow/ideas.md</code> และ <code>findings.md</code></td></tr>
+              <tr><td><strong>Quality &amp; Integrity Gates</strong></td><td><code>check-gate</code>, <code>verify-layers</code>, <code>overview</code>, <code>complete</code>, <code>hook</code></td><td>ตรวจ CI Gate, 3-layer code check, stamp/check overview, complete archive และ Git hooks</td></tr>
+              <tr><td><strong>Extensions &amp; Agent Bridge</strong></td><td><code>skill</code> / <code>skills</code>, <code>mcp</code></td><td>จัดการ Opt-in Extras/3rd-party skills และเปิด MCP JSON-RPC stdio server</td></tr>
+            </tbody>
+          </table>
+          <p>ดูคำสั่งและแฟล็กครบทุกตัวได้ที่ <a href="./commands/">CLI Commands Reference</a> และรายละเอียด MCP Server ได้ที่ <a href="./mcp/">MCP Server &amp; Tools</a></p>
         
           
         </section>
 
-        <!-- Section: Options และ Flags ที่รองรับ -->
-        <section id="cli-flags">
-          <h2>Options และ Flags ที่รองรับ</h2>
+        <!-- Section: Common Options และ Flags ที่รองรับ -->
+        <section id="common-options">
+          <h2>Common Options และ Flags ที่รองรับ</h2>
           
           <table>
             <thead><tr><th>Flag</th><th>ความหมาย</th><th>ตัวอย่างการใช้งาน</th></tr></thead>
             <tbody>
-              <tr><td><code>-y, --yes</code></td><td>ตอบรับการยืนยันอัตโนมัติ (Non-interactive mode)</td><td><code>npx nexus-devflow -y</code></td></tr>
-              <tr><td><code>--json</code></td><td>ส่งออกผลลัพธ์ของคำสั่งในรูปแบบ JSON สำหรับ CI/CD</td><td><code>npx nexus-devflow status --json</code></td></tr>
+              <tr><td><code>--adapter &lt;name&gt;</code></td><td>ระบุ AI Adapter (<code>codex</code>, <code>antigravity</code>, <code>claude</code>, <code>copilot</code>, <code>opencode</code>, <code>both</code>, <code>all</code>)</td><td><code>npx nexus-devflow --adapter all</code></td></tr>
+              <tr><td><code>--role &lt;role&gt;</code></td><td>เลือก Workspace Profile (<code>full</code>, <code>dev</code>, <code>sa</code>)</td><td><code>npx nexus-devflow --role dev</code></td></tr>
+              <tr><td><code>--dry-run</code></td><td>จำลองผลลัพธ์ก่อนเขียนไฟล์จริง (install, update, uninstall, overview, complete, verify-layers)</td><td><code>npx nexus-devflow update --dry-run</code></td></tr>
+              <tr><td><code>-y, --yes</code></td><td>ตอบรับอัตโนมัติ (Non-interactive mode)</td><td><code>npx nexus-devflow -y</code></td></tr>
+              <tr><td><code>-f, --force</code></td><td>เขียนทับไฟล์ที่มี conflict หรือบังคับถอดถอน</td><td><code>npx nexus-devflow update --force</code></td></tr>
+              <tr><td><code>-t, --target &lt;dir&gt;</code></td><td>ระบุโฟลเดอร์โปรเจกต์เป้าหมาย</td><td><code>npx nexus-devflow status -t ./my-app</code></td></tr>
+              <tr><td><code>--json</code></td><td>ส่งออกผลลัพธ์เป็น JSON สำหรับสคริปต์และ CI/CD</td><td><code>npx nexus-devflow status --json</code></td></tr>
+              <tr><td><code>-v, --version</code> / <code>-h, --help</code></td><td>แสดงเลขเวอร์ชันหรือหน้าต่างช่วยเหลือทั้งหมด</td><td><code>npx nexus-devflow --help</code></td></tr>
             </tbody>
           </table>
         
@@ -198,13 +203,13 @@ npm run check</code></pre>
 
       <!-- Bottom Page Navigation -->
       <nav class="docs-page-nav" aria-label="Documentation page navigation">
-        <a class="prev" href="../commands/diagram-design/">
+        <a class="prev" href="../commands/browseros-neo/">
           <span>ก่อนหน้า (Previous)</span>
-          <strong>Diagram Design</strong>
+          <strong>BrowserOS neo (Opt-in)</strong>
         </a>
-        <a class="next" href="../cli/status/">
+        <a class="next" href="../cli/commands/">
           <span>ถัดไป (Next)</span>
-          <strong>Status</strong>
+          <strong>CLI Commands Reference</strong>
         </a>
       </nav>
     </main>
@@ -213,7 +218,7 @@ npm run check</code></pre>
     <aside class="docs-toc" aria-label="On this page">
       <div class="docs-toc-title">ในหน้านี้ (On this page)</div>
       <a href="#overview">ภาพรวมคำสั่ง CLI ทั้งหมด</a>
-      <a href="#cli-flags">Options และ Flags ที่รองรับ</a>
+      <a href="#common-options">Common Options และ Flags ที่รองรับ</a>
     </aside>
   </div>
 
@@ -253,7 +258,10 @@ npm run check</code></pre>
     </div>
   </footer>
 
+  <button class="docs-back-to-top" type="button" data-back-to-top aria-label="กลับขึ้นด้านบน" hidden>↑ ขึ้นบนสุด</button>
+
   <!-- Scripts -->
+  <script src="../js/search-index.js"></script>
   <script src="../js/main.js"></script>
 </body>
 </html>

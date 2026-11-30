@@ -122,7 +122,7 @@ nexus-devflow/
 ## 6. Naming Conventions
 
 - **Files & Directories**:
-  - Skills and command directories: `kebab-case` (e.g. `discovery`, `autopilot`, `setup-tests`).
+  - Skills and command directories: `kebab-case` (e.g. `discovery`, `devflow-mode`, `browseros-neo`).
   - Source modules and scripts: `kebab-case.ts` / `kebab-case.mjs` (e.g. `current-work.ts`, `check-devflow.ts`).
   - Test files: `[module].test.ts` (e.g. `status.test.ts`, `uninstall.test.ts`).
 - **Identifiers**:
@@ -221,7 +221,7 @@ Testing is a core quality gate in Nexus-DevFlow, not an afterthought:
 
 ## 12. HTML Documentation & Theming Standards (Light Theme Mandate)
 
-When explicitly generating standalone HTML artifacts (Standalone Reports, Architecture & Workflow Diagrams via `archify` / `diagram-design`, or UI Prototypes/Mockups), adhere to the **Paper/Ink Light Theme Design System**:
+When explicitly generating standalone HTML artifacts (Standalone Reports, Architecture & Workflow Diagrams, or UI Prototypes/Mockups), adhere to the **Paper/Ink Light Theme Design System**:
 
 - **Mandatory Default `data-theme="light"`**:
   - All HTML documents must start with `<html lang="th" data-theme="light">`.
@@ -241,7 +241,7 @@ When explicitly generating standalone HTML artifacts (Standalone Reports, Archit
   - Represent realistic CLI execution using a dark macOS-style terminal card with window dots (`.terminal-dot`), prompt symbol (`❯`), and blinking cursor (`.cursor`) to make command recipes feel alive and tangible.
 - **Real Diagram Mandate in Standalone HTML Reports (Strictly No Placeholder Text)**:
   - Any Diagram Slot in a standalone HTML report MUST contain a **real, fully-formed interactive or vector SVG diagram** with concrete architectural data, flow nodes, and verified lifecycle steps specific to that target.
-  - **Strictly prohibit placeholder text or generic instructional notices** (such as *"when invoking archify... render with data-theme='light'... connect diagram..."*).
+  - **Strictly prohibit placeholder text or generic instructional notices** (such as *"render with data-theme='light'... insert diagram here..."*).
   - All embedded diagrams must render with `data-theme="light"` matching the Paper/Ink palette (`--surface: #ffffff`, `--bg: #f5f6f8`, `--border: #e1e4ea`, `--accent: #0f766e`).
 - **Thai Language & Legible Typography Mandate for Architecture Diagrams (Vector SVG)**:
   - **Thai Language Primary**: All architectural and workflow diagrams (Vector SVG) **must explain workflows and concepts in Thai** for clear, accessible comprehension, while retaining technical identifiers, file paths, and command syntax in English.
@@ -257,8 +257,8 @@ When explicitly generating standalone HTML artifacts (Standalone Reports, Archit
   - Generated standalone HTML reports should explicitly specify **Safety & Guardrails**, **Operational Boundaries**, and **Precautions** when documenting operational workflows.
   - Detail specific safety constraints, such as safe operational boundaries (Read-Only vs. Mutating), credential/secret hygiene, and hard stops (e.g., no unauthorized auto-merge, no bypassing verification).
   - Surface these critical notices using high-visibility UI Alert Cards, such as `.alert.alert-danger` (for critical security constraints and operational hard stops) and `.alert.alert-warning` (for essential conditions and operational precautions).
-- **Diagram Tooling Integration Contract (`archify` & `diagram-design`)**:
-  - When generating external or companion diagrams via `archify` or `diagram-design`, always enforce `--theme light` / `data-theme="light"` (or URL query `?theme=light`) to match the document palette seamlessly.
+- **Diagram Tooling Integration Contract**:
+  - When generating external or companion diagrams, always enforce `--theme light` / `data-theme="light"` (or URL query `?theme=light`) to match the document palette seamlessly.
 - **Typography & Accessibility**:
   - Fonts: Google Sans (`'Google Sans'`, `'Google Sans Text'`) for display headers and body text, `'JetBrains Mono'` for code and monospaced data.
   - Full support for `prefers-reduced-motion: reduce` and clear `:focus-visible` outlines.

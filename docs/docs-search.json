@@ -1,7 +1,7 @@
 [
   {
     "title": "เริ่มต้นใช้งาน (Getting Started)",
-    "description": "ติดตั้งเลเยอร์เวิร์กโฟลว์ Nexus-DevFlow ลงในโปรเจกต์ที่สร้างโครงร่างไว้แล้ว และเตรียมพร้อมสำหรับการพัฒนาฟีเจอร์แรกผ่านวงจร Task-Isolated Living Spec",
+    "description": "ติดตั้งเลเยอร์เวิร์กโฟลว์ Nexus-DevFlow ลงในไดเรกทอรีโปรเจกต์ของคุณ พร้อมทำความรู้จักโครงสร้างโฟลเดอร์และศูนย์กลาง AI_HANDOFF.md เพื่อเริ่มพัฒนาฟีเจอร์แรกผ่านวงจร Task-Isolated Living Spec",
     "section": "START",
     "slug": "getting-started",
     "href": "../getting-started/",
@@ -153,6 +153,23 @@
       "QualityGates",
       "commands",
       "commands onboard"
+    ]
+  },
+  {
+    "title": "Idea (/idea)",
+    "description": "บันทึกไอเดียอย่างรวดเร็วพร้อมวิเคราะห์ความเป็นไปได้ (AI Feasibility), คุณค่า และ Quick Seed Key Points ลงใน devflow/ideas.md",
+    "section": "COMMANDS",
+    "slug": "commands/idea",
+    "href": "../commands/idea/",
+    "tags": [
+      "Command",
+      "Idea",
+      "Backlog",
+      "Inbox",
+      "Feasibility",
+      "IDEA-ID",
+      "commands",
+      "commands idea"
     ]
   },
   {
@@ -350,39 +367,6 @@
     ]
   },
   {
-    "title": "Setup Tests (/setup-tests - Opt-in Extension)",
-    "description": "ส่วนเสริม Opt-in สำหรับติดตั้งและกำหนดค่า Test Runner (Unit/Integration และ Playwright Browser Testing) เข้าสู่โปรเจกต์",
-    "section": "COMMANDS",
-    "slug": "commands/tests",
-    "href": "../commands/tests/",
-    "tags": [
-      "Command",
-      "SetupTests",
-      "OptIn",
-      "Playwright",
-      "Testing",
-      "commands",
-      "commands tests"
-    ]
-  },
-  {
-    "title": "CI (/ci - Opt-in Extension)",
-    "description": "ส่วนเสริม Opt-in สำหรับรวมศูนย์คำสั่ง Verify กลางของโปรเจกต์ ตั้งค่า GitHub Actions Workflows และติดตั้ง Local Pre-push Hook",
-    "section": "COMMANDS",
-    "slug": "commands/ci",
-    "href": "../commands/ci/",
-    "tags": [
-      "Command",
-      "CI",
-      "GitHubActions",
-      "VerifyCommand",
-      "PrePushHook",
-      "Automation",
-      "commands",
-      "commands ci"
-    ]
-  },
-  {
     "title": "Prototype (/prototype)",
     "description": "สร้างหน้าจำลอง Static HTML/CSS แบบ Throwaway พร้อม Design Tokens สำเร็จรูปเพื่อทดสอบ UX ก่อนเขียนโค้ดจริง",
     "section": "COMMANDS",
@@ -417,111 +401,6 @@
     ]
   },
   {
-    "title": "Release (/release - Opt-in Extension)",
-    "description": "ส่วนเสริม Opt-in สำหรับตรวจสอบความพร้อมก่อนส่งมอบสู่ Production (Render, Vercel, Docker) ตรวจสอบ Secrets, Health Check Probes และ Database Migrations",
-    "section": "COMMANDS",
-    "slug": "commands/release",
-    "href": "../commands/release/",
-    "tags": [
-      "Command",
-      "Release",
-      "ProductionReadiness",
-      "Vercel",
-      "Render",
-      "Docker",
-      "SecretAudit",
-      "commands",
-      "commands release"
-    ]
-  },
-  {
-    "title": "Rollback (/rollback - Opt-in Extension)",
-    "description": "ส่วนเสริม Opt-in สำหรับวางแผนย้อนกลับฟีเจอร์ที่ส่งมอบไปแล้วอย่างปลอดภัยโดยยังคงรักษาประวัติ Git และประเมินความเสี่ยงต่อฟีเจอร์อื่น (Forward Dependency Risk)",
-    "section": "COMMANDS",
-    "slug": "commands/rollback",
-    "href": "../commands/rollback/",
-    "tags": [
-      "Command",
-      "Rollback",
-      "ReversalSpec",
-      "SafeUndo",
-      "ForwardDependency",
-      "HistoryPreserving",
-      "commands",
-      "commands rollback"
-    ]
-  },
-  {
-    "title": "Archify (/archify)",
-    "description": "สร้างแผนภาพสถาปัตยกรรมระบบ Flow การทำงาน และ Data Pipeline แบบ Interactive Standalone HTML สวยงามระดับพรีเมียม",
-    "section": "COMMANDS",
-    "slug": "commands/archify",
-    "href": "../commands/archify/",
-    "tags": [
-      "Command",
-      "Archify",
-      "Architecture",
-      "InteractiveHTML",
-      "DataFlow",
-      "SequenceDiagram",
-      "commands",
-      "commands archify"
-    ]
-  },
-  {
-    "title": "Diagram Design (/diagram-design)",
-    "description": "ชุดเครื่องมือสร้างแผนภาพเชิงบรรณาธิการและแผนภาพธุรกิจกว่า 39 รูปแบบ ทั้ง HTML, SVG และ PNG พร้อมรองรับ draw.io และ Mermaid",
-    "section": "COMMANDS",
-    "slug": "commands/diagram-design",
-    "href": "../commands/diagram-design/",
-    "tags": [
-      "Command",
-      "DiagramDesign",
-      "Editorial",
-      "39-Templates",
-      "SVG",
-      "Mermaid",
-      "DrawIO",
-      "commands",
-      "commands diagram-design"
-    ]
-  },
-  {
-    "title": "Convert Any to MD (/convert-any-to-md - Opt-in Extension)",
-    "description": "ส่วนเสริม Opt-in สำหรับแปลงเอกสารทุกรูปแบบ (.pdf, .docx, .xlsx, .csv, .json, .yaml, รูปภาพ) ให้กลายเป็น Clean Markdown ภายใต้ devflow/reference/",
-    "section": "COMMANDS",
-    "slug": "commands/convert-any-to-md",
-    "href": "../commands/convert-any-to-md/",
-    "tags": [
-      "Command",
-      "Converter",
-      "Markdown",
-      "PDF",
-      "Word",
-      "Excel",
-      "DataExtraction",
-      "commands",
-      "commands convert-any-to-md"
-    ]
-  },
-  {
-    "title": "Vendor (/vendor - Opt-in Extension)",
-    "description": "ส่วนเสริม Opt-in สำหรับดึง External Git Repositories เข้าสู่ devflow/.vendor/ และสร้าง Custom Wrapper Skill อัตโนมัติพร้อมการป้องกัน Update Immunity",
-    "section": "COMMANDS",
-    "slug": "commands/vendor",
-    "href": "../commands/vendor/",
-    "tags": [
-      "Command",
-      "Vendor",
-      "Equip",
-      "GitSubtree",
-      "CustomSkill",
-      "UpdateImmunity",
-      "commands",
-      "commands vendor"
-    ]
-  },
-  {
     "title": "BrowserOS neo (/browseros-neo - Opt-in Extension)",
     "description": "ส่วนเสริม Opt-in ของทีม (ต่อยอดจาก browserclaw) สำหรับทดสอบและแก้ปัญหา E2E ผ่าน BrowserOS neo MCP พร้อม Test Plan, Evidence รายเคส และการผูก Session ย้อนดูวิดีโอตาม DevFlow ID",
     "section": "COMMANDS",
@@ -542,7 +421,7 @@
   },
   {
     "title": "CLI Overview (ภาพรวมเครื่องมือ CLI)",
-    "description": "ชุดเครื่องมือคำสั่งบรรทัด (CLI) สำหรับติดตั้ง ตรวจสอบสถานะ และจัดการ DevFlow ในเครื่อง",
+    "description": "ชุดคำสั่ง Terminal CLI ทั้งหมดของ Nexus-DevFlow สำหรับติดตั้ง อัปเดต ตรวจสถานะ จัดการไอเดีย/ข้อค้นพบ ตรวจสอบ Gate และรัน MCP Server โดยใช้เวลา 0ms",
     "section": "CLI",
     "slug": "cli",
     "href": "../cli/",
@@ -552,13 +431,33 @@
       "Terminal",
       "ZeroLatency",
       "Commands",
+      "v3.1.0",
       "cli",
       "cli"
     ]
   },
   {
+    "title": "CLI Commands Reference (คู่มือคำสั่ง CLI ครบทุกคำสั่ง)",
+    "description": "อ้างอิงทุกคำสั่งย่อยและแฟล็กเฉพาะทางใน create-nexus-devflow ตั้งแต่ doctor, idea, findings, check-gate, verify-layers, overview, complete, hook, skill จนถึง archive",
+    "section": "CLI",
+    "slug": "cli/commands",
+    "href": "../cli/commands/",
+    "tags": [
+      "CLI",
+      "Commands",
+      "Doctor",
+      "VerifyLayers",
+      "Overview",
+      "Complete",
+      "Hook",
+      "Skill",
+      "cli",
+      "cli commands"
+    ]
+  },
+  {
     "title": "CLI Status (การตรวจเช็กสถานะผ่าน Terminal)",
-    "description": "เรียกดูสรุปความคืบหน้าของ Build Plan, งานที่กำลังดำเนินการใน Task Context, และสถานะ Git ผ่าน Terminal โดยใช้เวลา 0ms",
+    "description": "เรียกดูสรุปความคืบหน้าของ Build Plan, งานที่กำลังดำเนินการใน Task Context, Multi-Run Worktrees และสถานะ Git ผ่าน Terminal โดยใช้เวลา 0ms",
     "section": "CLI",
     "slug": "cli/status",
     "href": "../cli/status/",
@@ -569,13 +468,32 @@
       "GitState",
       "Progress",
       "ZeroTokenOverhead",
+      "MultiRun",
       "cli",
       "cli status"
     ]
   },
   {
+    "title": "MCP Server & Tools (การเชื่อมต่อ AI Agent ผ่าน MCP)",
+    "description": "รัน Model Context Protocol (MCP) JSON-RPC stdio server ในเครื่องเพื่อให้ AI IDE อ่านสถานะ เอกสารบริบท และจัดการ Findings/Gates ได้โดยตรง",
+    "section": "CLI",
+    "slug": "cli/mcp",
+    "href": "../cli/mcp/",
+    "tags": [
+      "CLI",
+      "MCP",
+      "JSON-RPC",
+      "Stdio",
+      "Tools",
+      "Resources",
+      "Integration",
+      "cli",
+      "cli mcp"
+    ]
+  },
+  {
     "title": "File Reference (โครงสร้างไฟล์และหน้าที่)",
-    "description": "เอกสารอธิบายโครงสร้างไฟล์และโฟลเดอร์ทั้งหมดภายใต้ devflow/ และหน้าที่ของแต่ละไฟล์ในระบบอย่างละเอียดตามหลัก The 3-Pillars Model",
+    "description": "เอกสารอธิบายโครงสร้างไฟล์และโฟลเดอร์ทั้งหมดหลังติดตั้ง Nexus-DevFlow (root adapters, .nexus/ และ devflow/) ตามหลัก The 3-Pillars Model",
     "section": "REFERENCE",
     "slug": "file-reference",
     "href": "../file-reference/",
@@ -586,6 +504,7 @@
       "Pillars",
       "Architecture",
       "Schema",
+      "AI_HANDOFF",
       "reference",
       "file-reference"
     ]
@@ -709,22 +628,6 @@
       "UAT",
       "reference",
       "commands try"
-    ]
-  },
-  {
-    "title": "Browser Testing with setup-tests Extension",
-    "description": "การติดตั้ง Playwright Test Harness และเชื่อมต่อ Browser Verification (รวมอยู่ในส่วนเสริม opt-in setup-tests)",
-    "section": "REFERENCE",
-    "slug": "commands/browser-tests",
-    "href": "../commands/browser-tests/",
-    "tags": [
-      "Reference",
-      "SetupTests",
-      "Playwright",
-      "E2E",
-      "VisualQA",
-      "reference",
-      "commands browser-tests"
     ]
   },
   {

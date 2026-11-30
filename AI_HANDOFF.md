@@ -14,10 +14,10 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 | Field | Value |
 |---|---|
 | Repository / Owner | `Jakkrich/nexus-devflow` (active branch `main`) |
-| Last known commit | `6d2846a` (Feature `133` Wave 1 complete on `main`; preparing `v3.1.0` release) |
+| Last known commit | `6d2846a` (Feature `133` Wave 1 complete + Web Docs v3.1.0 sync, completeness automation & QoL on `main`) |
 | Runtime / Stack | TypeScript + Node.js `>=18.17` + ESM CLI (`@jakkrichm/create-nexus-devflow`, `nexus-devflow`) + Markdown adapter skills |
 | Build command | `npm run sync:adapters && npm --prefix packages/create-nexus-devflow run prepack` |
-| Test / Verify command | `npm run check && npm run check:static && npm run check:budgets && npm run test:routing && npm test && npm run check:release` |
+| Test / Verify command | `npm run check && npm run check:static && npm run check:budgets && npm run validate:docs && npm test && npm run verify:update-resilience && npm run test:browser && npm run check:release` |
 | Deploy | npm publish (`packages/create-nexus-devflow`, `packages/nexus-devflow`) + GitHub Pages (`docs/`) |
 
 ### Repo Invariants & Wrap-up (never break)
@@ -51,7 +51,7 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 - **`loadTrackedRepoIndex` in `prepare-template.ts`:** `git ls-files -z` skips untracked files when copying template assets; stage new template files (`git add -N`) before running `prepack` / `check:release`.
 - **Windows PowerShell & UTF-8 BOM:** External tools or PowerShell 5.1 may write UTF-8 BOM (`\uFEFF`); parsers in `project-config.ts`, `current-work.ts`, `findings.ts`, `review.ts`, and `branch-context.ts` must strip leading BOM.
 - **2s Git Cache (`git-status.ts`):** `DEFAULT_GIT_CACHE_TTL_MS = 2000` caches `git.available` per path; tests running `git init` after reading status in the same folder should isolate directories or clear cache.
-- **`skill-hygiene.test.ts` guards:** `overview/SKILL.md` must guard `npm run overview` behind `package.json`, and `skill add|update` instructions must use `npx nexus-devflow skill add|update`.
+- **`skill-hygiene.test.ts` guards:** `overview/SKILL.md` must guard `npm run overview` behind `package.json`, and bundled extra instructions must use `npx nexus-devflow skill add <name>`.
 
 ---
 
@@ -62,6 +62,24 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 ---
 
 ## 6. Recent Handoffs / Change Log (newest at top)
+
+### 2026-11-30 · Antigravity · Getting Started & File Reference Docs Refinement (`main`)
+- **What:** Updated [scripts/data/start-pages.ts](scripts/data/start-pages.ts), [scripts/data/reference-pages.ts](scripts/data/reference-pages.ts), [docs/index.html](docs/index.html), and [e2e/docs-site.spec.ts](e2e/docs-site.spec.ts) to remove the "Scaffold the application" step so setup starts directly at `npx nexus-devflow`, added the full Post-Install Folder Structure (`AGENTS.md`, `CLAUDE.md`, `AI_HANDOFF.md`, `.agents/skills/`, `.claude/skills/`, `.nexus/nexus-devflow.json`, `devflow/`) to `getting-started` and `file-reference`, and added a dedicated `AI_HANDOFF.md` (§0–§6 + Update/Uninstall Immunity) guide section; rebuilt all 42 pages via `npm run build:docs`.
+- **Why:** Make post-install layout and `AI_HANDOFF.md` purpose clear on the documentation site without unnecessary app scaffolding prerequisites.
+- **Verification:** `npm run build:docs`, `npm run validate:docs`, `npm run check:static`, `npm run test:browser`, and `npm run check:release` after final edit.
+- **Pending / Notes for next agent:** Ready for review/commit on `main`; no active lock.
+
+### 2026-11-30 · Antigravity · Ultra-Clean Purge (Keep `browseros-neo`, Remove Visual/Vendor/Git Installer) (`main`)
+- **What:** Purged Visual Companions (`archify`, `diagram-design` + `evals/routing/`), 7 extras (`ci`, `convert-any-to-md`, `release`, `rollback`, `setup-tests`, `vendor`, `verify-harness`), `devflow/.vendor/` + `.gitignore` entry, and all third-party Git skill installer / `vendor` immunity machinery (`DefaultGitRepositoryAdapter`, `SkillRepositoryAdapter`, `KNOWN_SKILL_ALIASES`, `isAntivirusSafeVendorPath`, `findSkillSourceDirectory`, `discoverSkillsInDirectory`, `DEVFLOW_PROTECTED_SKILLS`, `thirdPartySkills`, `customVendorSkills`, `skill update/restore`, `--name`, `--all`) from `packages/create-nexus-devflow/{bin,lib,scripts,test}`, keeping `browseros-neo` as the sole bundled opt-in extra; updated core skills, `devflow/workflow.md`, `devflow/context/{ai-interaction,coding-standards}.md`, READMEs, `scripts/data/*`, `docs/` (`42` subpages), and `e2e/docs-site.spec.ts`; added `validateUltraCleanPurge` in `scripts/validate-framework.ts` + seeded test `scripts/test/ultra-clean-purge.test.ts` and updated `scripts/check-docs-completeness.ts` (`100%` completeness + stale/orphan checks).
+- **Why:** Simplify Nexus-DevFlow to 15 Core Skills + 1 opt-in extension (`browseros-neo`) with automated static and docs gates preventing regression.
+- **Verification:** Re-running full suite (`sync:adapters`, `check`, `check:static`, `check:budgets`, `validate:docs`, `test`, `verify:update-resilience`, `test:browser`, `check:release`) after final edit.
+- **Pending / Notes for next agent:** Ready for review/commit on `main`; no active lock.
+
+### 2026-11-30 · Antigravity · Web Docs v3.1.0 Sync, Completeness Automation & Web QoL (`main`)
+- **What:** Updated web docs (`scripts/build-docs-site.ts`, `scripts/generate-all-docs.ts`, `scripts/data/{commands,cli,start,reference,workflow,ship}-pages.ts`, `docs/index.html`, `docs/updates/index.html`) to v3.1.0 (added `commands/idea`, `commands/verify-harness`, `cli/commands`, `cli/mcp`, updated `overview stamp/check`, `complete prepare/archive`, `verify-layers`, `AI_HANDOFF.md`, `release:tag`, fixed `$continuous` -> `$devflow-mode --all`, regenerated 52 pages + `docs-search.json` + offline `docs/js/search-index.js`); added `scripts/check-docs-completeness.ts` (`npm run check:docs`, wired into `npm run validate:docs`) + seeded-mismatch tests in `scripts/test/docs-completeness.test.ts`; added web QoL in `docs/js/main.js` & `docs/css/style.css` (code-block copy buttons, offline `file://` search fallback & `ArrowUp`/`ArrowDown`/`Enter`/`/` keyboard nav, sidebar filter & active auto-scroll, heading `#` anchors, reading progress bar, back-to-top button); updated `e2e/docs-site.spec.ts`.
+- **Why:** Ensure 100% of Core Skills (15/15), Extras & Aliases (11/11), Repo-local skills (5/5), CLI commands/subcommands (29/29), and MCP tools/resources (11/11) have up-to-date web manuals verified automatically, with zero broken links or stale command references.
+- **Verification:** `npm run build:docs` (`52` pages), `npm run validate:docs` (`1018` contract files + `100%` completeness), `npm run test:browser` (`3/3` Playwright), `npm run check`, `npm run check:budgets`, `npm test` (`241+6+11+7+75`), and `npm run check:release` all passed.
+- **Pending / Notes for next agent:** Ready for review/commit on `main`; no active lock.
 
 ### 2026-11-30 · Antigravity · Feature 133c `scripts/tag-release.ts` pre-flight guards (`feature/133c-tag-release-preflight-guards`)
 - **What:** Added `runReleasePreflight`, `parseReleaseCliArgs`, strict semver validation (`calculateNextVersion`), and pre-commit/tag full verification (`npm run check`, `npm test`, `evaluateReleaseReadiness`) in `scripts/tag-release.ts`; shared `extractChangelogVersionSection` + UTF-8 BOM stripping from `scripts/check-release-readiness.ts`; added 15 tests in `scripts/test/tag-release.test.ts`; updated `.agents/skills/publish-devflow/SKILL.md` (synced to `.claude/skills/`); archived `133c-tag-release-preflight-guards.md`, checked `[x] 133c` & `[x] 133` in `devflow/build-plan.md`, and refreshed `devflow/context/project-overview.md`.

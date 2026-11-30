@@ -145,15 +145,6 @@ export function shouldCopyTemplateEntry(
   ) {
     return false;
   }
-  if (
-    matchesPrefix(normalized, "devflow/.vendor") ||
-    matchesPrefix(normalized, "devflow/reference/bughunter/skills") ||
-    matchesPrefix(normalized, "devflow/reference/bughunter/commands") ||
-    matchesPrefix(normalized, "devflow/reference/bughunter/disclosed-reports") ||
-    matchesPrefix(normalized, "devflow/reference/bughunter/docs")
-  ) {
-    return false;
-  }
   return isTrackedEntry(normalized, isDirectory, trackedIndex);
 }
 

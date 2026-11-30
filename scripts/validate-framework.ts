@@ -439,6 +439,173 @@ function validateSkillBudgets(failures: string[]): void {
   }
 }
 
+const ULTRA_CLEAN_ALLOWED_EXTRAS = ["browseros-neo"] as const;
+const ULTRA_CLEAN_RETIRED_SKILLS = [
+  "archify",
+  "diagram-design",
+  "setup-tests",
+  "verify-harness",
+  "ci",
+  "release",
+  "rollback",
+  "convert-any-to-md",
+  "vendor",
+  "browser-tests"
+] as const;
+const ULTRA_CLEAN_FORBIDDEN_CODE_TOKENS = [
+  "installThirdPartySkill",
+  "removeThirdPartySkill",
+  "updateThirdPartySkills",
+  "isAntivirusSafeVendorPath",
+  "findSkillSourceDirectory",
+  "discoverSkillsInDirectory",
+  "DefaultGitRepositoryAdapter",
+  "SkillRepositoryAdapter",
+  "DEVFLOW_PROTECTED_SKILLS",
+  "thirdPartySkills",
+  "customVendorSkills",
+  "devflow/.vendor",
+  "KNOWN_SKILL_ALIASES"
+] as const;
+const ULTRA_CLEAN_FORBIDDEN_DOC_TOKENS = [
+  "archify",
+  "diagram-design",
+  "setup-tests",
+  "verify-harness",
+  "convert-any-to-md",
+  "devflow/.vendor",
+  "thirdPartySkills",
+  "skill update",
+  "skill add vendor",
+  "/vendor"
+] as const;
+
+function collectFilesRecursive(dirPath: string, extensions: Set<string>): string[] {
+  if (!fs.existsSync(dirPath)) return [];
+  const results: string[] = [];
+  for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+    const fullPath = path.join(dirPath, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectFilesRecursive(fullPath, extensions));
+    } else if (entry.isFile() && extensions.has(path.extname(entry.name))) {
+      results.push(fullPath);
+    }
+  }
+  return results;
+}
+
+export function validateUltraCleanPurge(
+  targetRoot: string = projectRoot,
+  failures: string[] = [],
+  options: { silent?: boolean } = {}
+): string[] {
+  const reportOk = (msg: string) => {
+    if (!options.silent) ok(msg);
+  };
+  const reportFail = (msg: string) => {
+    if (options.silent) failures.push(msg);
+    else fail(msg, failures);
+  };
+
+  // 1. extras/skills must contain only browseros-neo
+  const extrasSkillsDir = path.join(targetRoot, "extras", "skills");
+  if (!fs.existsSync(extrasSkillsDir)) {
+    reportFail("extras/skills directory is missing");
+  } else {
+    const actualExtras = fs
+      .readdirSync(extrasSkillsDir, { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name)
+      .sort();
+    const expected = [...ULTRA_CLEAN_ALLOWED_EXTRAS].sort();
+    if (actualExtras.length !== expected.length || actualExtras.some((n, i) => n !== expected[i])) {
+      reportFail(
+        `Ultra-Clean violation in extras/skills: expected [${expected.join(", ")}], found [${actualExtras.join(", ")}]`
+      );
+    } else {
+      reportOk(`extras/skills strictly contains only [${expected.join(", ")}]`);
+    }
+  }
+
+  // 2. archify, diagram-design, and devflow/.vendor must be absent from adapters, evals, and workspace
+  for (const visual of ["archify", "diagram-design"]) {
+    for (const rel of [
+      path.join(".agents", "skills", visual),
+      path.join(".claude", "skills", visual),
+      path.join("evals", "routing", `${visual}.json`)
+    ]) {
+      if (fs.existsSync(path.join(targetRoot, rel))) {
+        reportFail(`Ultra-Clean violation: removed visual skill artifact still exists (${rel})`);
+      }
+    }
+  }
+  if (fs.existsSync(path.join(targetRoot, "devflow", ".vendor"))) {
+    reportFail("Ultra-Clean violation: devflow/.vendor directory still exists");
+  }
+
+  // 3. Retired docs/commands subdirs must not exist
+  const docsCommandsDir = path.join(targetRoot, "docs", "commands");
+  if (fs.existsSync(docsCommandsDir)) {
+    const docCmdDirs = new Set(
+      fs
+        .readdirSync(docsCommandsDir, { withFileTypes: true })
+        .filter((e) => e.isDirectory())
+        .map((e) => e.name)
+    );
+    for (const retired of ULTRA_CLEAN_RETIRED_SKILLS) {
+      const slug = retired === "setup-tests" ? "tests" : retired;
+      if (docCmdDirs.has(slug)) {
+        reportFail(`Ultra-Clean violation: orphan docs/commands/${slug}/ still exists`);
+      }
+    }
+  }
+
+  // 4. Third-party git installer & vendor tokens must not exist in CLI/lib/scripts/.gitignore
+  const codeTargets: string[] = [
+    ...collectFilesRecursive(path.join(targetRoot, "packages", "create-nexus-devflow", "bin"), new Set([".ts", ".js", ".mjs"])),
+    ...collectFilesRecursive(path.join(targetRoot, "packages", "create-nexus-devflow", "lib"), new Set([".ts", ".js", ".mjs"])),
+    ...collectFilesRecursive(path.join(targetRoot, "packages", "create-nexus-devflow", "scripts"), new Set([".ts", ".js", ".mjs"])),
+    path.join(targetRoot, "scripts", "check-skill-budgets.mjs"),
+    path.join(targetRoot, ".gitignore")
+  ];
+  for (const filePath of codeTargets) {
+    if (!fs.existsSync(filePath)) continue;
+    const content = fs.readFileSync(filePath, "utf8");
+    const rel = path.relative(targetRoot, filePath).replaceAll("\\", "/");
+    for (const token of ULTRA_CLEAN_FORBIDDEN_CODE_TOKENS) {
+      if (content.includes(token)) {
+        reportFail(`Ultra-Clean violation: forbidden vendor/git-installer token "${token}" in ${rel}`);
+      }
+    }
+  }
+
+  // 5. Active docs, context, and skills must not reference retired visual/vendor/third-party skills
+  const docTargets: string[] = [
+    ...collectFilesRecursive(path.join(targetRoot, ".agents", "skills"), new Set([".md"])),
+    ...collectFilesRecursive(path.join(targetRoot, ".claude", "skills"), new Set([".md"])),
+    path.join(targetRoot, "devflow", "workflow.md"),
+    path.join(targetRoot, "devflow", "context", "ai-interaction.md"),
+    path.join(targetRoot, "devflow", "context", "coding-standards.md"),
+    path.join(targetRoot, "README.md"),
+    path.join(targetRoot, "README.th.md"),
+    path.join(targetRoot, "packages", "create-nexus-devflow", "README.md"),
+    path.join(targetRoot, "packages", "nexus-devflow", "README.md")
+  ];
+  for (const filePath of docTargets) {
+    if (!fs.existsSync(filePath)) continue;
+    const content = fs.readFileSync(filePath, "utf8");
+    const rel = path.relative(targetRoot, filePath).replaceAll("\\", "/");
+    for (const token of ULTRA_CLEAN_FORBIDDEN_DOC_TOKENS) {
+      if (content.includes(token)) {
+        reportFail(`Ultra-Clean violation: stale reference "${token}" in ${rel}`);
+      }
+    }
+  }
+
+  reportOk("Ultra-Clean purge invariants verified");
+  return failures;
+}
+
 async function main(): Promise<void> {
   const failures: string[] = [];
   const manifest = readJson<{
@@ -501,6 +668,7 @@ async function main(): Promise<void> {
   validateSkillBudgets(failures);
   validateManifestSync(failures);
   validateSkillContracts(manifest?.skill_contracts || {}, failures);
+  validateUltraCleanPurge(projectRoot, failures);
 
   if (failures.length > 0) {
     console.error(`\nValidation failed with ${failures.length} issue(s).`);

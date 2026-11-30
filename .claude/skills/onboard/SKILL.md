@@ -299,7 +299,6 @@ Recommend option 1 by default.
   devflow/brainstorms/*
   devflow/backups/*
   devflow/.state/
-  devflow/.vendor/
   .nexus/
   prototypes/*
   !prototypes/.gitkeep

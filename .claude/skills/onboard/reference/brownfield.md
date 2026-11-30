@@ -59,7 +59,7 @@ Brownfield repositories usually already expose runnable commands, routes, or API
 
 Ask how the DevFlow workflow files should be handled in git, unless the user already gave a preference:
 
-1. **Commit DevFlow workflow files (Recommended)**: Portable, best for teams and cross-machine work. Add the standard transient `.gitignore` block (`devflow/runs/*`, `devflow/discoveries/*`, `devflow/reports/*`, `devflow/research/*`, `devflow/scratch/*`, `devflow/decisions/*` except `README.md`, `devflow/inbox/*/raw/*`, `devflow/analysis/*`, `devflow/tmp/*`, `devflow/temp/*`, `devflow/brainstorm/*`, `devflow/brainstorms/*`, `devflow/backups/*`, `devflow/.state/`, `devflow/.vendor/`, `.nexus/`, `prototypes/*`).
+1. **Commit DevFlow workflow files (Recommended)**: Portable, best for teams and cross-machine work. Add the standard transient `.gitignore` block (`devflow/runs/*`, `devflow/discoveries/*`, `devflow/reports/*`, `devflow/research/*`, `devflow/scratch/*`, `devflow/decisions/*` except `README.md`, `devflow/inbox/*/raw/*`, `devflow/analysis/*`, `devflow/tmp/*`, `devflow/temp/*`, `devflow/brainstorm/*`, `devflow/brainstorms/*`, `devflow/backups/*`, `devflow/.state/`, `.nexus/`, `prototypes/*`).
 2. **Keep DevFlow workflow files local (Zero-Visibility)**: Add `.agents/`, `.claude/`, `devflow/`, `CLAUDE.md`, `.nexus/`, `prototypes/` to `.gitignore`, keep `AGENTS.md` public-safe without DevFlow workflow internals and keep `AI_HANDOFF.md` tracked in Git for team handoffs, and check whether any local-only folders are already tracked (never run `git rm --cached` without explicit approval).
 
 ## Step 6 - review gate, then hand off

@@ -701,15 +701,15 @@ export async function runDoctor(
     });
   }
 
-  // Check 10: Third-Party Skills & Extensions
+  // Check 10: Opt-in Extras & Local Extensions
   const agentsSkillsDir = path.join(projectRoot, ".agents", "skills");
   const claudeSkillsDir = path.join(projectRoot, ".claude", "skills");
   if ((await dirExists(agentsSkillsDir)) || (await dirExists(claudeSkillsDir))) {
     try {
       const { listInstalledSkills, syncSkills } = await import("./skill-manager.js");
       const inventory = await listInstalledSkills(projectRoot);
-      if (inventory.thirdPartySkills.length > 0) {
-        const desynced = inventory.thirdPartySkills.filter((s) => !s.synced);
+      if (inventory.extraSkills.length > 0) {
+        const desynced = inventory.extraSkills.filter((s) => !s.synced);
         if (desynced.length > 0) {
           let fixed = false;
           if (options.fix) {
@@ -717,21 +717,21 @@ export async function runDoctor(
             fixed = true;
           }
           checks.push({
-            id: "third_party_skills",
-            name: "Third-Party Skills & Extensions",
+            id: "extra_skills",
+            name: "Extras & Local Extension Skills",
             status: fixed ? "pass" : "warn",
             message: fixed
-              ? `Auto-synced ${inventory.thirdPartySkills.length} third-party skill(s) across adapters.`
-              : `${inventory.thirdPartySkills.length} third-party skill(s) detected (${desynced.map((d) => d.name).join(", ")} out of sync). Run 'nexus-devflow skill sync' or '--fix' to resolve.`,
+              ? `Auto-synced ${inventory.extraSkills.length} extra/extension skill(s) across adapters.`
+              : `${inventory.extraSkills.length} extra/extension skill(s) detected (${desynced.map((d) => d.name).join(", ")} out of sync). Run 'nexus-devflow skill sync' or '--fix' to resolve.`,
             fixable: true,
             fixed
           });
         } else {
           checks.push({
-            id: "third_party_skills",
-            name: "Third-Party Skills & Extensions",
+            id: "extra_skills",
+            name: "Extras & Local Extension Skills",
             status: "pass",
-            message: `${inventory.thirdPartySkills.length} third-party skill(s) installed and synchronized (${inventory.thirdPartySkills.map((s) => s.name).join(", ")}).`,
+            message: `${inventory.extraSkills.length} extra/extension skill(s) installed and synchronized (${inventory.extraSkills.map((s) => s.name).join(", ")}).`,
             fixable: false
           });
         }

@@ -186,9 +186,7 @@ export const WORKFLOW_PAGES: DocPage[] = [
         id: 'reverse-a-completed-feature',
         title: 'การย้อนกลับฟีเจอร์ที่ส่งมอบแล้ว (Reverse a completed feature)',
         contentHtml: `
-          <p>เมื่อจำเป็นต้องถอดถอนฟีเจอร์ที่ส่งมอบไปแล้วออกจากระบบ ให้ติดตั้งส่วนเสริม Opt-in <code>rollback</code> (<code>npx nexus-devflow skill add rollback</code>) แล้วใช้คำสั่ง <code>/rollback &lt;feature-id&gt;</code>:</p>
-          <pre><code>/rollback 4 ──▶ วิเคราะห์ความเสี่ยงและสร้าง Rollback Spec ──▶ /implement ──▶ /check ──▶ /complete</code></pre>
-          <p>คำสั่ง Rollback จะจับคู่รายการใน Build Plan กับประวัติใน <code>devflow/history/</code> และ Git Commit ที่ตรงกัน จากนั้นจะวิเคราะห์ความเสี่ยงของ Commit หลังจากนั้นและร่าง Rollback Spec ที่รัดกุม</p>
+          <p>เมื่อจำเป็นต้องถอดถอนฟีเจอร์ที่ส่งมอบไปแล้วออกจากระบบ ให้ตรวจดูประวัติใน <code>devflow/history/</code> และ Git Commit ต้นทาง จากนั้นเปิดงานด้วย <code>/fix</code> เพื่อสร้าง Spec สำหรับถอนโค้ดอย่างปลอดภัยโดยรักษาประวัติ Git และบันทึกผลเข้าสู่ <code>devflow/history/rollbacks/</code></p>
         `
       }
     ]
@@ -260,7 +258,7 @@ export const WORKFLOW_PAGES: DocPage[] = [
               <tr><td><strong><code>audit</code></strong></td><td>สแกน YAGNI, Quality, Security, Perf, Tests + Prove-by-Run &amp; <code>interrogate</code></td><td><strong><code>prototype</code></strong></td><td>สร้าง Mockup HTML/CSS จำลองหน้าจอแบบ Static</td></tr>
             </tbody>
           </table>
-          <p><strong>Opt-in Tier-2 Extensions</strong> (ติดตั้งเฉพาะเมื่อต้องการใช้ด้วย <code>npx nexus-devflow skill add &lt;name&gt;</code>): <code>setup-tests</code> (รวม Playwright browser), <code>ci</code>, <code>release</code>, <code>rollback</code>, <code>vendor</code>, <code>convert-any-to-md</code>, <code>browseros-neo</code>, <code>archify</code>, <code>diagram-design</code></p>
+          <p><strong>Opt-in Extension</strong> (ติดตั้งเฉพาะเมื่อต้องการใช้ด้วย <code>npx nexus-devflow skill add browseros-neo</code>): <code>browseros-neo</code> (ทดสอบ E2E และดีบักสดผ่าน BrowserOS neo MCP)</p>
         `
       }
     ]
