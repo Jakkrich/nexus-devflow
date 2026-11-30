@@ -5,6 +5,24 @@ All notable changes to **Nexus-DevFlow** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.0] - 2026-11-30
+
+### Added
+- **Deterministic Overview Stamping & Verification CLI (`133a`)**: Added `stampOverviewContent`, `runOverviewStamp`, and `runOverviewCheck` in `packages/create-nexus-devflow/lib/overview-integrity.ts` and exposed `npx nexus-devflow overview stamp [--dry-run] [--json]` and `overview check [--json]` so user projects compute checkbox-normalized `devflow:source-hash` (`project-overview.md`), enforce the `< 20,000`-byte ceiling, and reject placeholders or symlinks deterministically instead of relying on LLM calculations.
+- **Deterministic Completion Archive CLI (`133b`)**: Added `packages/create-nexus-devflow/lib/completion-archive.ts` (`prepareCompletionArchive`, `buildCompletionArchiveBuffer`, `executeCompletionArchive`) and exposed `npx nexus-devflow complete prepare` and `complete archive` (`--dry-run`, `--json`, `--base-ref`, `--try-guide-file`, `--allow-default-branch`) to replace inline `node -e` scripts with cross-platform temporary-index `sourceTree` capture, `lstat` `absentOptional` proof, raw `specBytes`/`specSha256` verification, findings/review gating, and exclusive (`wx`) archive creation.
+- **Maintainer Release Pre-flight Safety Guards (`133c`)**: Added 6-gate `runReleasePreflight` (`clean_working_tree`, `main_branch`, `zero_active_runs`, `ai_handoff_lock`, `changelog_ready`, `unique_git_tag`), flag-order-agnostic `parseReleaseCliArgs`, strict semver validation (`calculateNextVersion`), and pre-commit/tag full verification (`npm run check`, `npm test`, `evaluateReleaseReadiness`) in `scripts/tag-release.ts`.
+
+### Changed
+- **Skill Alignment (`overview`, `complete`, `publish-devflow`)**: Updated `.agents/skills/{overview,complete,publish-devflow}/` (synced to `.claude/skills/`) to invoke the deterministic CLI helpers and removed the generic single-line `CHANGELOG.md` auto-insert fallback from `scripts/tag-release.ts`.
+- **Shared Changelog Parser & BOM Hygiene**: Shared `extractChangelogVersionSection` from `scripts/check-release-readiness.ts` with UTF-8 BOM stripping across release readiness checks.
+
+### Migration & Upgrade
+- No breaking changes to existing `3.0.1` workspace layouts, `devflow/config.json`, or living spec formats.
+- Run `npx nexus-devflow update --dry-run` followed by `npx nexus-devflow update` to sync the updated `overview` and `complete` skill instructions while preserving your `AI_HANDOFF.md`, plans, and `devflow/config.json`.
+
+### Rollback Steps
+- Restore overwritten workflow skill files from timestamped backups under `devflow/.state/backups/` or pin the previous release via `npx @jakkrichm/create-nexus-devflow@3.0.1 update`.
+
 ## [3.0.1] - 2026-11-27
 
 ### Added

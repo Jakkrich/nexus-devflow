@@ -13,8 +13,8 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 
 | Field | Value |
 |---|---|
-| Repository / Owner | `Jakkrich/nexus-devflow` (active branch `feat/devflow-v3-pstack-rework`) |
-| Last known commit | `8d20a47` (AI_HANDOFF cross-provider hub feature; v3.0.1 release metadata prepared next) |
+| Repository / Owner | `Jakkrich/nexus-devflow` (active branch `main`) |
+| Last known commit | `6d2846a` (Feature `133` Wave 1 complete on `main`; preparing `v3.1.0` release) |
 | Runtime / Stack | TypeScript + Node.js `>=18.17` + ESM CLI (`@jakkrichm/create-nexus-devflow`, `nexus-devflow`) + Markdown adapter skills |
 | Build command | `npm run sync:adapters && npm --prefix packages/create-nexus-devflow run prepack` |
 | Test / Verify command | `npm run check && npm run check:static && npm run check:budgets && npm run test:routing && npm test && npm run check:release` |
@@ -40,7 +40,7 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 
 ## 3. Architecture & Entry Points
 
-- **CLI & Engines:** `packages/create-nexus-devflow/bin/create-nexus-devflow.ts` dispatches to `lib/{update,uninstall,doctor,status,project-status-engine,active-context-engine,branch-context,gatekeeper-engine,check-pipeline,review,findings,overview-integrity,skill-manager}.ts`.
+- **CLI & Engines:** `packages/create-nexus-devflow/bin/create-nexus-devflow.ts` dispatches to `lib/{update,uninstall,doctor,status,project-status-engine,active-context-engine,branch-context,gatekeeper-engine,check-pipeline,completion-archive,review,findings,overview-integrity,skill-manager}.ts`.
 - **Adapters & Templates:** `.agents/skills/` is the canonical skill source; `scripts/sync-adapters.js` mirrors to `.claude/skills/`. `packages/create-nexus-devflow/scripts/prepare-template.ts` builds the npm overlay template in `packages/create-nexus-devflow/template/`.
 - **Validation & Release Gate:** `scripts/check-devflow.ts`, `scripts/validate-framework.ts`, `scripts/check-skill-budgets.mjs`, `scripts/check-release-readiness.ts`, and `scripts/test/*.test.ts`.
 
@@ -57,7 +57,7 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 
 ## 5. Tech Debt / Open Gaps
 
-- [ ] Merge `feat/devflow-v3-pstack-rework` to `main`, tag `v3.0.1`, and push `origin main --tags` to publish `@jakkrichm/create-nexus-devflow@3.0.1` and `nexus-devflow@3.0.1` (skipping `3.0.0` because `@jakkrichm/create-nexus-devflow@3.0.0` already exists on npm).
+- [ ] Wave 2 (`run init` ID/attempt allocation & `review prepare/verify` CLI) pending discovery/intake when prioritized.
 
 ---
 
