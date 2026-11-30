@@ -63,6 +63,12 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 
 ## 6. Recent Handoffs / Change Log (newest at top)
 
+### 2026-11-30 · Antigravity · Feature 133a `overview stamp` & `overview check` CLI (`feature/133a-overview-stamp-check-cli`)
+- **What:** Added `stampOverviewContent`, `runOverviewStamp`, and `runOverviewCheck` in `packages/create-nexus-devflow/lib/overview-integrity.ts`; wired `overview stamp` (`--dry-run`, `--json`) and `overview check` (`--json`) in `packages/create-nexus-devflow/bin/create-nexus-devflow.ts`; updated `.agents/skills/overview/SKILL.md` + synced `.claude/skills/overview/SKILL.md`; added unit/CLI tests in `packages/create-nexus-devflow/test/overview-integrity.test.ts`; added Feature `133` (`133a`–`133c`) to `devflow/build-plan.md`, archived `133a-overview-stamp-check-cli.md`, and refreshed `devflow/context/project-overview.md`.
+- **Why:** Replace manual LLM `devflow:source-hash` calculation and `< 20,000` byte checking in user projects with deterministic CLI enforcement while preserving exact byte parity.
+- **Verification:** `sync:adapters`, `check` (`129/129` routing, `17/17` regression, `test:package`), `check:static`, `check:budgets`, `npm test` (`237+6+11+7+58`), `check:release`, and live `dist/bin/create-nexus-devflow.js overview check --json` all passed (`0` failures).
+- **Pending / Notes for next agent:** Committed on `feature/133a-overview-stamp-check-cli`; awaiting Option A delivery gate choice (local squash-merge to `main` or PR/MR). `133b` and `133c` remain unchecked in `devflow/build-plan.md`.
+
 ### 2026-11-27 · Antigravity (Poteto) · Cross-provider AI_HANDOFF hub & v3.0.1 release preparation (`8d20a47`)
 - **What:** Committed cross-provider `AI_HANDOFF.md` hub across `AGENTS.md`, `CLAUDE.md`, lifecycle skills, `prepare-template.ts`, `update.ts` (`USER_PRESERVED_SEED_FILES`), `doctor.ts` (`ai_handoff_hub`), `smoke-package.ts`, `check-release-readiness.ts`, and unit tests (`8d20a47`). Bumped all 4 lockstep manifests and MCP fallback version to `3.0.1` (skipping `3.0.0` to avoid npm collision) and added `[3.0.1]` notes in `CHANGELOG.md`.
 - **Why:** Prepare clean `v3.0.1` Release State on `feat/devflow-v3-pstack-rework` pending explicit maintainer approval for `main` merge, `v3.0.1` tag, and push.

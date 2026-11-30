@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
 
 export const OVERVIEW_MAX_BYTES = 20_000;
 
@@ -323,5 +325,348 @@ export function inspectOverviewFreshness(
     recordedHash,
     expectedHash,
     message: `devflow/context/project-overview.md is fresh and within budget (${bytes} < ${maxBytes} bytes).`
+  };
+}
+
+export type OverviewCliStatus =
+  | OverviewFreshnessStatus
+  | "stamped"
+  | "planning_invalid"
+  | "missing_file"
+  | "unsafe_symlink";
+
+export interface OverviewCliResult {
+  readonly ok: boolean;
+  readonly action: "stamp" | "check";
+  readonly status: OverviewCliStatus;
+  readonly overviewPath: string;
+  readonly bytes: number;
+  readonly maxBytes: number;
+  readonly sourceHash: string | null;
+  readonly recordedHash: string | null;
+  readonly written: boolean;
+  readonly dryRun: boolean;
+  readonly issues: PlanningValidationIssue[];
+  readonly message: string;
+}
+
+export interface OverviewStampOptions {
+  readonly dryRun?: boolean;
+  readonly maxBytes?: number;
+}
+
+export interface OverviewCheckOptions {
+  readonly maxBytes?: number;
+}
+
+const SOURCE_HASH_REPLACE_PATTERN = /<!--\s*devflow:source-hash\s+[^\r\n>]*-->/i;
+
+function detectLineEnding(text: string): "\r\n" | "\n" {
+  const crlf = text.indexOf("\r\n");
+  const lf = text.indexOf("\n");
+  if (crlf !== -1 && (lf === -1 || crlf < lf)) {
+    return "\r\n";
+  }
+  return "\n";
+}
+
+/**
+ * Insert or replace the first `<!-- devflow:source-hash <sha256> -->` marker
+ * while preserving the document's line-ending convention.
+ */
+export function stampOverviewContent(overviewContent: string, sourceHash: string): string {
+  const marker = `<!-- devflow:source-hash ${sourceHash} -->`;
+  if (SOURCE_HASH_REPLACE_PATTERN.test(overviewContent)) {
+    return overviewContent.replace(SOURCE_HASH_REPLACE_PATTERN, marker);
+  }
+
+  const eol = detectLineEnding(overviewContent);
+  const firstEol = overviewContent.indexOf(eol);
+  const firstLine = firstEol === -1 ? overviewContent : overviewContent.slice(0, firstEol);
+  if (/^#\s+.+/.test(firstLine)) {
+    const rest = firstEol === -1 ? "" : overviewContent.slice(firstEol);
+    const trimmedRest = rest.startsWith(`${eol}${eol}`)
+      ? rest
+      : rest.startsWith(eol)
+        ? `${eol}${rest}`
+        : `${eol}${rest}`;
+    return `${firstLine}${eol}${eol}${marker}${trimmedRest}`;
+  }
+
+  return `${marker}${eol}${overviewContent}`;
+}
+
+type LoadedOverviewInputs =
+  | {
+      readonly ok: true;
+      readonly overviewPath: string;
+      readonly projectPlanContent: string;
+      readonly buildPlanContent: string;
+      readonly overviewContent: string;
+    }
+  | {
+      readonly ok: false;
+      readonly overviewPath: string;
+      readonly status: "missing_file" | "unsafe_symlink";
+      readonly message: string;
+    };
+
+async function readRegularFileSafe(
+  targetPath: string,
+  label: string
+): Promise<{ ok: true; content: string } | { ok: false; status: "missing_file" | "unsafe_symlink"; message: string }> {
+  let stats;
+  try {
+    stats = await fs.lstat(targetPath);
+  } catch {
+    return {
+      ok: false,
+      status: "missing_file",
+      message: `Missing required file: ${label}.`
+    };
+  }
+
+  if (stats.isSymbolicLink()) {
+    return {
+      ok: false,
+      status: "unsafe_symlink",
+      message: `${label} is a symbolic link and was not trusted.`
+    };
+  }
+  if (!stats.isFile()) {
+    return {
+      ok: false,
+      status: "missing_file",
+      message: `${label} is not a regular file.`
+    };
+  }
+  return { ok: true, content: await fs.readFile(targetPath, "utf8") };
+}
+
+async function checkDirectorySafe(
+  targetPath: string,
+  label: string
+): Promise<{ ok: true } | { ok: false; status: "missing_file" | "unsafe_symlink"; message: string }> {
+  let stats;
+  try {
+    stats = await fs.lstat(targetPath);
+  } catch {
+    return { ok: false, status: "missing_file", message: `Missing required directory: ${label}.` };
+  }
+  if (stats.isSymbolicLink()) {
+    return { ok: false, status: "unsafe_symlink", message: `${label} is a symbolic link and was not trusted.` };
+  }
+  if (!stats.isDirectory()) {
+    return { ok: false, status: "missing_file", message: `${label} is not a directory.` };
+  }
+  return { ok: true };
+}
+
+async function loadOverviewWorkspaceInputs(projectRoot: string): Promise<LoadedOverviewInputs> {
+  const resolvedRoot = path.resolve(projectRoot);
+  const devflowDir = path.join(resolvedRoot, "devflow");
+  const contextDir = path.join(devflowDir, "context");
+  const projectPlanPath = path.join(devflowDir, "project-plan.md");
+  const buildPlanPath = path.join(devflowDir, "build-plan.md");
+  const overviewPath = path.join(contextDir, "project-overview.md");
+
+  for (const [dirPath, label] of [
+    [devflowDir, "devflow/"],
+    [contextDir, "devflow/context/"]
+  ] as const) {
+    const dirCheck = await checkDirectorySafe(dirPath, label);
+    if (!dirCheck.ok) {
+      return { ok: false, overviewPath, status: dirCheck.status, message: dirCheck.message };
+    }
+  }
+
+  const projectPlan = await readRegularFileSafe(projectPlanPath, "devflow/project-plan.md");
+  if (!projectPlan.ok) {
+    return { ok: false, overviewPath, status: projectPlan.status, message: projectPlan.message };
+  }
+  const buildPlan = await readRegularFileSafe(buildPlanPath, "devflow/build-plan.md");
+  if (!buildPlan.ok) {
+    return { ok: false, overviewPath, status: buildPlan.status, message: buildPlan.message };
+  }
+  const overview = await readRegularFileSafe(overviewPath, "devflow/context/project-overview.md");
+  if (!overview.ok) {
+    return { ok: false, overviewPath, status: overview.status, message: overview.message };
+  }
+
+  return {
+    ok: true,
+    overviewPath,
+    projectPlanContent: projectPlan.content,
+    buildPlanContent: buildPlan.content,
+    overviewContent: overview.content
+  };
+}
+
+function buildOverviewCliFailure(
+  action: "stamp" | "check",
+  options: {
+    status: OverviewCliStatus;
+    overviewPath: string;
+    bytes?: number;
+    maxBytes: number;
+    sourceHash?: string | null;
+    recordedHash?: string | null;
+    dryRun?: boolean;
+    issues?: PlanningValidationIssue[];
+    message: string;
+  }
+): OverviewCliResult {
+  return {
+    ok: false,
+    action,
+    status: options.status,
+    overviewPath: options.overviewPath,
+    bytes: options.bytes ?? 0,
+    maxBytes: options.maxBytes,
+    sourceHash: options.sourceHash ?? null,
+    recordedHash: options.recordedHash ?? null,
+    written: false,
+    dryRun: options.dryRun ?? false,
+    issues: options.issues ?? [],
+    message: options.message
+  };
+}
+
+/**
+ * Validate planning docs, stamp `devflow:source-hash` into `devflow/context/project-overview.md`,
+ * and enforce the byte budget and placeholder checks before writing.
+ */
+export async function runOverviewStamp(
+  projectRoot: string,
+  options: OverviewStampOptions = {}
+): Promise<OverviewCliResult> {
+  const maxBytes = options.maxBytes ?? OVERVIEW_MAX_BYTES;
+  const dryRun = options.dryRun ?? false;
+  const loaded = await loadOverviewWorkspaceInputs(projectRoot);
+
+  if (!loaded.ok) {
+    return buildOverviewCliFailure("stamp", {
+      status: loaded.status,
+      overviewPath: loaded.overviewPath,
+      maxBytes,
+      dryRun,
+      message: loaded.message
+    });
+  }
+
+  const planning = validatePlanningInputs(loaded.projectPlanContent, loaded.buildPlanContent);
+  if (!planning.valid) {
+    const summary = planning.issues.map((issue) => `[${issue.code}] ${issue.message}`).join("; ");
+    return buildOverviewCliFailure("stamp", {
+      status: "planning_invalid",
+      overviewPath: loaded.overviewPath,
+      bytes: Buffer.byteLength(loaded.overviewContent, "utf8"),
+      maxBytes,
+      recordedHash: extractOverviewSourceHash(loaded.overviewContent),
+      dryRun,
+      issues: planning.issues,
+      message: `Planning inputs failed validation: ${summary}`
+    });
+  }
+
+  const sourceHash = computeOverviewSourceHash(loaded.projectPlanContent, loaded.buildPlanContent);
+  const stamped = stampOverviewContent(loaded.overviewContent, sourceHash);
+  const freshness = inspectOverviewFreshness({
+    overviewContent: stamped,
+    projectPlanContent: loaded.projectPlanContent,
+    buildPlanContent: loaded.buildPlanContent,
+    maxBytes
+  });
+
+  if (!freshness.ok) {
+    return buildOverviewCliFailure("stamp", {
+      status: freshness.status,
+      overviewPath: loaded.overviewPath,
+      bytes: freshness.bytes,
+      maxBytes,
+      sourceHash,
+      recordedHash: freshness.recordedHash,
+      dryRun,
+      message: freshness.message
+    });
+  }
+
+  if (!dryRun) {
+    await fs.writeFile(loaded.overviewPath, stamped, "utf8");
+  }
+
+  return {
+    ok: true,
+    action: "stamp",
+    status: "stamped",
+    overviewPath: loaded.overviewPath,
+    bytes: freshness.bytes,
+    maxBytes,
+    sourceHash,
+    recordedHash: sourceHash,
+    written: !dryRun,
+    dryRun,
+    issues: [],
+    message: dryRun
+      ? `Dry run: project-overview.md would be stamped (${sourceHash.slice(0, 12)}, ${freshness.bytes} < ${maxBytes} bytes).`
+      : `Stamped devflow/context/project-overview.md (${sourceHash.slice(0, 12)}, ${freshness.bytes} < ${maxBytes} bytes).`
+  };
+}
+
+/**
+ * Verify planning inputs, `devflow:source-hash` freshness, placeholder absence, and < 20KB budget.
+ */
+export async function runOverviewCheck(
+  projectRoot: string,
+  options: OverviewCheckOptions = {}
+): Promise<OverviewCliResult> {
+  const maxBytes = options.maxBytes ?? OVERVIEW_MAX_BYTES;
+  const loaded = await loadOverviewWorkspaceInputs(projectRoot);
+
+  if (!loaded.ok) {
+    return buildOverviewCliFailure("check", {
+      status: loaded.status,
+      overviewPath: loaded.overviewPath,
+      maxBytes,
+      message: loaded.message
+    });
+  }
+
+  const planning = validatePlanningInputs(loaded.projectPlanContent, loaded.buildPlanContent);
+  const bytes = Buffer.byteLength(loaded.overviewContent, "utf8");
+  if (!planning.valid) {
+    const summary = planning.issues.map((issue) => `[${issue.code}] ${issue.message}`).join("; ");
+    return buildOverviewCliFailure("check", {
+      status: "planning_invalid",
+      overviewPath: loaded.overviewPath,
+      bytes,
+      maxBytes,
+      recordedHash: extractOverviewSourceHash(loaded.overviewContent),
+      issues: planning.issues,
+      message: `Planning inputs failed validation: ${summary}`
+    });
+  }
+
+  const freshness = inspectOverviewFreshness({
+    overviewContent: loaded.overviewContent,
+    projectPlanContent: loaded.projectPlanContent,
+    buildPlanContent: loaded.buildPlanContent,
+    maxBytes
+  });
+  const ok = freshness.ok && freshness.status === "fresh";
+
+  return {
+    ok,
+    action: "check",
+    status: freshness.status,
+    overviewPath: loaded.overviewPath,
+    bytes: freshness.bytes,
+    maxBytes,
+    sourceHash: freshness.expectedHash,
+    recordedHash: freshness.recordedHash,
+    written: false,
+    dryRun: false,
+    issues: [],
+    message: freshness.message
   };
 }

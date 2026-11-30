@@ -28,6 +28,10 @@ import {
   runDoctor
 } from "../lib/doctor.js";
 import {
+  runOverviewCheck,
+  runOverviewStamp
+} from "../lib/overview-integrity.js";
+import {
   formatHistoryHuman,
   readHistory
 } from "../lib/history.js";
@@ -96,6 +100,7 @@ interface CliOptions {
   | "ideas"
   | "findings"
   | "doctor"
+  | "overview"
   | "archive"
   | "check-gate"
   | "verify-layers"
@@ -103,7 +108,7 @@ interface CliOptions {
   | "mcp"
   | "skill"
   | "skills";
-  subcommandAction?: "add" | "list" | "resolve" | "stats" | "install" | "uninstall" | "remove" | "sync" | "update" | "upgrade" | "restore";
+  subcommandAction?: "add" | "list" | "resolve" | "stats" | "install" | "uninstall" | "remove" | "sync" | "update" | "upgrade" | "restore" | "stamp" | "check";
   subcommandArg?: string;
   hookType?: GitHookType;
   ideaTitle?: string;
@@ -192,6 +197,34 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
     }
 
     if (!result.passed) {
+      process.exitCode = 1;
+    }
+    return;
+  }
+
+  if (options.command === "overview") {
+    const result =
+      options.subcommandAction === "stamp"
+        ? await runOverviewStamp(targetDir, { dryRun: options.dryRun })
+        : await runOverviewCheck(targetDir);
+
+    if (options.json) {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      const style = createStyle(shouldUseColor());
+      const prefix = result.ok ? style.green("✔") : style.red("✖");
+      const line = `${prefix} ${style.bold(result.message)}`;
+      if (result.ok) {
+        console.log(line);
+      } else {
+        console.error(line);
+        for (const issue of result.issues) {
+          console.error(`  - ${style.yellow(issue.file)}: ${issue.remediation}`);
+        }
+      }
+    }
+
+    if (!result.ok) {
       process.exitCode = 1;
     }
     return;
@@ -969,11 +1002,16 @@ function parseArgs(args: readonly string[]): CliOptions {
     ]);
 
     if (aiSkills.has(normalizedCmd)) {
-      const style = createStyle();
-      console.log(`\n${style.yellow("💡 Note:")} "${positional[0]}" is an AI workflow skill, not a terminal CLI command.`);
-      console.log(`To use this skill, open your project in an AI-powered assistant (Google Antigravity, Claude Code, Codex, or Cursor) and prompt:`);
-      console.log(`  ${style.cyan(`/${normalizedCmd}`)}${positional.slice(1).length > 0 ? " " + positional.slice(1).join(" ") : ""}\n`);
-      process.exit(0);
+      if (!(normalizedCmd === "overview" && positional.length > 1)) {
+        const style = createStyle();
+        console.log(`\n${style.yellow("💡 Note:")} "${positional[0]}" is an AI workflow skill, not a terminal CLI command.`);
+        console.log(`To use this skill, open your project in an AI-powered assistant (Google Antigravity, Claude Code, Codex, or Cursor) and prompt:`);
+        console.log(`  ${style.cyan(`/${normalizedCmd}`)}${positional.slice(1).length > 0 ? " " + positional.slice(1).join(" ") : ""}\n`);
+        if (normalizedCmd === "overview") {
+          console.log(`${style.dim("For deterministic overview hash/size CLI helpers, use:")} ${style.brightCyan("npx nexus-devflow overview stamp")} ${style.dim("or")} ${style.brightCyan("overview check")}\n`);
+        }
+        process.exit(0);
+      }
     }
 
     if (first === "status") {
@@ -1070,6 +1108,14 @@ function parseArgs(args: readonly string[]): CliOptions {
     } else if (first === "doctor") {
       command = "doctor";
       target = positional[1] || target || ".";
+    } else if (first === "overview") {
+      const action = positional[1]?.toLowerCase();
+      if (action !== "stamp" && action !== "check") {
+        throw new Error(`Unknown overview action "${positional[1] ?? ""}". Expected: stamp, check`);
+      }
+      command = "overview";
+      subcommandAction = action;
+      target = positional[2] || target || ".";
     } else if (first === "archive") {
       command = "archive";
       if (positional[1] === "list") {
@@ -1198,6 +1244,7 @@ ${style.bold("Quick Start & Everyday Commands:")}
 ${style.bold("Advanced, CI & AI Tooling Commands:")}
   ${style.brightCyan("check-gate")} [--strict] [--json]             CI/CD quality gate check (exits 0 or 1)
   ${style.brightCyan("verify-layers")} [target-dir] [--dry-run] [--json] 3-layer code check (lint -> tests -> TLA+/Lean)
+  ${style.brightCyan("overview")} stamp|check [dir] [--dry-run]     Stamp devflow:source-hash or verify <20KB freshness
   ${style.brightCyan("hook")} install|uninstall [pre-commit|pre-push]  Manage local Git gatekeeper hooks
   ${style.brightCyan("skill")} [list|add|update|restore|remove|sync]  Manage bundled extras & third-party skills
   ${style.brightCyan("archive")} [list|stats] [--json]              Inspect completed runs in devflow/history/

@@ -4,12 +4,16 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { main, parseArgs } from "../bin/create-nexus-devflow.js";
 import {
   OVERVIEW_MAX_BYTES,
   computeOverviewSourceHash,
   extractOverviewSourceHash,
   inspectOverviewFreshness,
   normalizeBuildPlanForHash,
+  runOverviewCheck,
+  runOverviewStamp,
+  stampOverviewContent,
   validatePlanningInputs
 } from "../lib/overview-integrity.js";
 
@@ -321,6 +325,221 @@ test("runDoctor reports overview_integrity pass/warn across fresh, stale, oversi
     const starterCheck = starterDoc.checks.find((c) => c.id === "overview_integrity");
     assert.ok(starterCheck);
     assert.equal(starterCheck.status, "pass", `Expected pass on fresh starter overview, got: ${starterCheck.message}`);
+  } finally {
+    await fs.rm(tempDir, { recursive: true, force: true });
+  }
+});
+
+test("stampOverviewContent inserts or replaces first source-hash marker while preserving line endings", () => {
+  const hashA = "a".repeat(64);
+  const hashB = "b".repeat(64);
+
+  const withoutMarker = "# Project Overview\n\n## 1. Purpose\nBody\n";
+  const inserted = stampOverviewContent(withoutMarker, hashA);
+  assert.equal(
+    inserted,
+    `# Project Overview\n\n<!-- devflow:source-hash ${hashA} -->\n\n## 1. Purpose\nBody\n`
+  );
+
+  const crlfInput = "# Project Overview\r\n\r\n<!-- devflow:source-hash old-bad-value -->\r\n\r\n## 1. Purpose\r\n";
+  const replacedCrlf = stampOverviewContent(crlfInput, hashB);
+  assert.equal(
+    replacedCrlf,
+    `# Project Overview\r\n\r\n<!-- devflow:source-hash ${hashB} -->\r\n\r\n## 1. Purpose\r\n`
+  );
+
+  const noH1Input = "Plain intro\n<!-- devflow:source-hash " + hashA + " -->\nExample: <!-- devflow:source-hash " + hashA + " -->\n";
+  const replacedFirstOnly = stampOverviewContent(noH1Input, hashB);
+  assert.equal(
+    replacedFirstOnly,
+    `Plain intro\n<!-- devflow:source-hash ${hashB} -->\nExample: <!-- devflow:source-hash ${hashA} -->\n`
+  );
+
+  const plainNoH1 = "Plain intro\nBody\n";
+  assert.equal(
+    stampOverviewContent(plainNoH1, hashA),
+    `<!-- devflow:source-hash ${hashA} -->\nPlain intro\nBody\n`
+  );
+});
+
+test("runOverviewStamp and runOverviewCheck enforce hash parity, dry-run, 20KB limit, placeholder guards, and symlink safety", async () => {
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "nexus-overview-cli-helpers-"));
+  try {
+    await fs.mkdir(path.join(tempDir, "devflow", "context"), { recursive: true });
+
+    const projectPlan = "# Project Plan\n\n## Product Vision\nReal bookstore app.\n";
+    const buildPlan = "# Build Plan\n\n- [ ] 1. **Catalog** - Search inventory\n";
+    const overviewDraft = "# Project Overview\n\n## 1. Project Purpose\nReal bookstore app.\n";
+    const expectedHash = computeOverviewSourceHash(projectPlan, buildPlan);
+
+    await fs.writeFile(path.join(tempDir, "devflow", "project-plan.md"), projectPlan, "utf8");
+    await fs.writeFile(path.join(tempDir, "devflow", "build-plan.md"), buildPlan, "utf8");
+    await fs.writeFile(path.join(tempDir, "devflow", "context", "project-overview.md"), overviewDraft, "utf8");
+
+    // 1. Check before stamp fails (uncompiled_stub)
+    const preCheck = await runOverviewCheck(tempDir);
+    assert.equal(preCheck.ok, false);
+    assert.equal(preCheck.status, "uncompiled_stub");
+
+    // 2. Dry-run stamp does not mutate disk
+    const dryStamp = await runOverviewStamp(tempDir, { dryRun: true });
+    assert.equal(dryStamp.ok, true);
+    assert.equal(dryStamp.status, "stamped");
+    assert.equal(dryStamp.written, false);
+    assert.equal(dryStamp.dryRun, true);
+    assert.equal(dryStamp.sourceHash, expectedHash);
+    assert.equal(
+      await fs.readFile(path.join(tempDir, "devflow", "context", "project-overview.md"), "utf8"),
+      overviewDraft
+    );
+
+    // 3. Real stamp writes hash matching inspectOverviewFreshness & passes runOverviewCheck
+    const realStamp = await runOverviewStamp(tempDir);
+    assert.equal(realStamp.ok, true);
+    assert.equal(realStamp.written, true);
+    assert.equal(realStamp.sourceHash, expectedHash);
+    const stampedContent = await fs.readFile(path.join(tempDir, "devflow", "context", "project-overview.md"), "utf8");
+    assert.equal(extractOverviewSourceHash(stampedContent), expectedHash);
+
+    const postCheck = await runOverviewCheck(tempDir);
+    assert.equal(postCheck.ok, true);
+    assert.equal(postCheck.status, "fresh");
+
+    // 4. Checkbox toggle stays fresh on check
+    await fs.writeFile(
+      path.join(tempDir, "devflow", "build-plan.md"),
+      "# Build Plan\n\n- [x] 1. **Catalog** - Search inventory\n",
+      "utf8"
+    );
+    const toggledCheck = await runOverviewCheck(tempDir);
+    assert.equal(toggledCheck.ok, true);
+
+    // 5. Real plan edit fails check with stale_hash
+    await fs.writeFile(
+      path.join(tempDir, "devflow", "project-plan.md"),
+      `${projectPlan}\n## Architecture\nNew module.\n`,
+      "utf8"
+    );
+    const staleCheck = await runOverviewCheck(tempDir);
+    assert.equal(staleCheck.ok, false);
+    assert.equal(staleCheck.status, "stale_hash");
+
+    // 6. Oversized (>= 20,000 bytes) fails stamp without writing
+    await fs.writeFile(path.join(tempDir, "devflow", "project-plan.md"), projectPlan, "utf8");
+    const oversizedDraft = `${overviewDraft}\n${"z".repeat(OVERVIEW_MAX_BYTES)}`;
+    await fs.writeFile(path.join(tempDir, "devflow", "context", "project-overview.md"), oversizedDraft, "utf8");
+    const oversizedStamp = await runOverviewStamp(tempDir);
+    assert.equal(oversizedStamp.ok, false);
+    assert.equal(oversizedStamp.status, "oversized");
+    assert.equal(oversizedStamp.written, false);
+    assert.equal(
+      extractOverviewSourceHash(await fs.readFile(path.join(tempDir, "devflow", "context", "project-overview.md"), "utf8")),
+      null
+    );
+
+    // 7. Placeholder leak inside overview fails stamp without writing
+    const leakedDraft = "# Project Overview\n\nTODO: แผนยังคงเป็นแผนต้นแบบ\n";
+    await fs.writeFile(path.join(tempDir, "devflow", "context", "project-overview.md"), leakedDraft, "utf8");
+    const leakedStamp = await runOverviewStamp(tempDir);
+    assert.equal(leakedStamp.ok, false);
+    assert.equal(leakedStamp.status, "placeholder_leak");
+    assert.equal(leakedStamp.written, false);
+
+    // 8. Symlinked project-overview.md fails stamp and check
+    const outside = path.join(tempDir, "outside.md");
+    await fs.writeFile(outside, overviewDraft, "utf8");
+    await fs.rm(path.join(tempDir, "devflow", "context", "project-overview.md"));
+    await fs.symlink(outside, path.join(tempDir, "devflow", "context", "project-overview.md"));
+
+    const symStamp = await runOverviewStamp(tempDir);
+    assert.equal(symStamp.ok, false);
+    assert.equal(symStamp.status, "unsafe_symlink");
+    assert.equal(symStamp.written, false);
+
+    const symCheck = await runOverviewCheck(tempDir);
+    assert.equal(symCheck.ok, false);
+    assert.equal(symCheck.status, "unsafe_symlink");
+  } finally {
+    await fs.rm(tempDir, { recursive: true, force: true });
+  }
+});
+
+test("CLI parseArgs and main route overview stamp and overview check with --dry-run and --json", async () => {
+  const stampOpts = parseArgs(["overview", "stamp", "./my-app", "--dry-run", "--json"]);
+  assert.equal(stampOpts.command, "overview");
+  assert.equal(stampOpts.subcommandAction, "stamp");
+  assert.equal(stampOpts.target, "./my-app");
+  assert.equal(stampOpts.dryRun, true);
+  assert.equal(stampOpts.json, true);
+
+  const checkOpts = parseArgs(["overview", "check", "--target", "./my-app", "--json"]);
+  assert.equal(checkOpts.command, "overview");
+  assert.equal(checkOpts.subcommandAction, "check");
+  assert.equal(checkOpts.target, "./my-app");
+  assert.equal(checkOpts.json, true);
+
+  assert.throws(() => parseArgs(["overview", "bogus"]), /unknown overview action/i);
+
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "nexus-overview-cli-main-"));
+  const origLog = console.log;
+  const origError = console.error;
+  const origExitCode = process.exitCode;
+  const capture = async (args: string[]) => {
+    const out: string[] = [];
+    const err: string[] = [];
+    process.exitCode = 0;
+    console.log = (...items: unknown[]) => out.push(items.map(String).join(" "));
+    console.error = (...items: unknown[]) => err.push(items.map(String).join(" "));
+    try {
+      await main(args);
+      return {
+        exitCode: process.exitCode ?? 0,
+        stdout: out.join("\n"),
+        stderr: err.join("\n")
+      };
+    } finally {
+      console.log = origLog;
+      console.error = origError;
+      process.exitCode = origExitCode;
+    }
+  };
+
+  try {
+    await fs.mkdir(path.join(tempDir, "devflow", "context"), { recursive: true });
+    const projectPlan = "# Project Plan\n\n## Product Vision\nCLI overview test app.\n";
+    const buildPlan = "# Build Plan\n\n- [ ] 1. **Init** - Bootstrap\n";
+    const draft = "# Project Overview\n\n## 1. Purpose\nCLI overview test app.\n";
+
+    await fs.writeFile(path.join(tempDir, "devflow", "project-plan.md"), projectPlan, "utf8");
+    await fs.writeFile(path.join(tempDir, "devflow", "build-plan.md"), buildPlan, "utf8");
+    await fs.writeFile(path.join(tempDir, "devflow", "context", "project-overview.md"), draft, "utf8");
+
+    const preCheck = await capture(["overview", "check", tempDir, "--json"]);
+    assert.equal(preCheck.exitCode, 1);
+    const preJson = JSON.parse(preCheck.stdout) as { ok: boolean; status: string };
+    assert.equal(preJson.ok, false);
+    assert.equal(preJson.status, "uncompiled_stub");
+
+    const dryRunRes = await capture(["overview", "stamp", tempDir, "--dry-run", "--json"]);
+    assert.equal(dryRunRes.exitCode, 0);
+    const dryJson = JSON.parse(dryRunRes.stdout) as { ok: boolean; written: boolean; dryRun: boolean; sourceHash: string };
+    assert.equal(dryJson.ok, true);
+    assert.equal(dryJson.written, false);
+    assert.equal(dryJson.dryRun, true);
+    assert.equal(dryJson.sourceHash, computeOverviewSourceHash(projectPlan, buildPlan));
+
+    const stampRes = await capture(["overview", "stamp", tempDir, "--json"]);
+    assert.equal(stampRes.exitCode, 0);
+    const stampJson = JSON.parse(stampRes.stdout) as { ok: boolean; written: boolean; status: string };
+    assert.equal(stampJson.ok, true);
+    assert.equal(stampJson.written, true);
+    assert.equal(stampJson.status, "stamped");
+
+    const postCheck = await capture(["overview", "check", tempDir, "--json"]);
+    assert.equal(postCheck.exitCode, 0);
+    const postJson = JSON.parse(postCheck.stdout) as { ok: boolean; status: string };
+    assert.equal(postJson.ok, true);
+    assert.equal(postJson.status, "fresh");
   } finally {
     await fs.rm(tempDir, { recursive: true, force: true });
   }

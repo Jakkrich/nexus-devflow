@@ -48,7 +48,7 @@ actual planning content first.
 Check whether `package.json` defines an `overview` script (e.g. inside the `nexus-devflow` repository itself):
 
 - **If `package.json` declares `"overview"`**: run `npm run overview`.
-- **Otherwise (standard user project)**: synthesize and write `devflow/context/project-overview.md` directly following `devflow/reference/project-overview-template.md` and embed the `devflow:source-hash` computed below.
+- **Otherwise (standard user project)**: synthesize and write `devflow/context/project-overview.md` directly following `devflow/reference/project-overview-template.md`, then run `npx nexus-devflow overview stamp` *(or `npx @jakkrichm/create-nexus-devflow overview stamp`)* to embed `<!-- devflow:source-hash <sha256> -->` and enforce the `< 20,000`-byte ceiling deterministically (fallback: only compute manually if the CLI is unavailable).
 
 The compiled overview includes:
 
@@ -60,19 +60,13 @@ The compiled overview includes:
 
 The generated output follows `devflow/reference/project-overview-template.md`.
 
-After the title, write a plan fingerprint in this exact form:
+`overview stamp` embeds the plan fingerprint after the title in this exact form:
 
 ```markdown
 <!-- devflow:source-hash <sha256> -->
 ```
 
-Before hashing, normalize only line-leading build-plan completion markers matching
-`/^([ \t]*-[ \t]*)\[[xX]\]/gm` by replacing `[x]` / `[X]` with `[ ]`, while
-preserving indentation and every other byte. Compute `<sha256>` from the exact UTF-8
-bytes of `project-plan.md`, one zero byte (`\0`), then the normalized UTF-8 bytes
-of `build-plan.md`. This lets `/devflow-help` detect real plan changes after cloning,
-copying, or updating without treating completed features as overview drift. Replace
-the previous marker every time this skill regenerates the overview.
+It normalizes line-leading build-plan completion markers (`/^([ \t]*-[ \t]*)\[[xX]\]/gm` -> `[ ]`) and hashes `project-plan.md` + `\0` + normalized `build-plan.md` (UTF-8), so completed features do not trigger overview drift. Verify freshness and size anytime with `npx nexus-devflow overview check`.
 
 ## Step 3 - output and report
 
@@ -165,7 +159,7 @@ a generated overview or feature work has begun.
 ## Rules
 
 - `project-overview.md` is generated, not authored manually.
-- **Keep the overview compact.** Never copy long plan passages. The generated overview must remain below 20,000 bytes. Measure it before the final handoff. If a draft is larger, compact narrative and repeated lists while preserving concrete contracts, build order, and constraints.
+- **Keep the overview compact.** Never copy long plan passages. The generated overview must remain below 20,000 bytes. Verify it with `npx nexus-devflow overview check` (or `npm run overview` in this repo) before the final handoff. If a draft is larger, compact narrative and repeated lists while preserving concrete contracts, build order, and constraints.
 - **One reviewed baseline.** Offer the initial planning commit once, immediately before Feature 1, and only after showing its exact scope. Never create this commit silently or treat an overview rerun as permission to commit.
 - Do not invent features, data models, or stack claims not sourced from inputs.
 - Keep user-owned plans intact unless the user explicitly approved normalization.

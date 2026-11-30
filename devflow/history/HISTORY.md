@@ -8,6 +8,7 @@ This master ledger tracks all released delivery runs, milestones, and rollbacks 
 
 | Completed Date | Run ID | Category | Title | Git Commit | Status | Archive Link |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-11-30 | `133a` | Feature | (Tracer Bullet) `overview stamp` & `overview check` CLI | `PENDING` | `Completed` | [`133a-overview-stamp-check-cli.md`](features/133a-overview-stamp-check-cli.md) |
 | 2026-11-27 | `132` | Feature | (Tracer Bullet) Seamless `pstack` Detection, Playbook Namespace Isolation & Coordinator Precedence | `72db2bf` | `Completed` | [`132-pstack-integration-hardening.md`](features/132-pstack-integration-hardening.md) |
 | 2026-11-26 | `125` | Feature | Production Release Readiness (`3.0.0`) | `PENDING` | `Completed` | [`125-production-release-readiness.md`](features/125-production-release-readiness.md) |
 | 2026-11-26 | `119` | Feature | (Skateboard) Planning & Overview Integrity Gate | `PENDING` | `Completed` | [`119-planning-and-overview-integrity-gate.md`](features/119-planning-and-overview-integrity-gate.md) |
