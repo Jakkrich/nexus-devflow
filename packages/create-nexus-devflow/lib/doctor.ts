@@ -298,7 +298,7 @@ export async function runDoctor(
   const hasClaudeDir = await dirExists(path.join(projectRoot, ".claude"));
   if (hasAgentsDir || hasClaudeDir) {
     const adapters: string[] = [];
-    if (hasAgentsDir) adapters.push("Codex/Copilot/Antigravity (.agents)");
+    if (hasAgentsDir) adapters.push("Codex/Copilot/Antigravity/OpenCode/Grok Build (.agents)");
     if (hasClaudeDir) adapters.push("Claude Code (.claude)");
     checks.push({
       id: "ai_adapters",

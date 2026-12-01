@@ -30,7 +30,7 @@ npx @jakkrichm/create-nexus-devflow@latest
 
 The installer overlays the DevFlow workflow layer into your workspace:
 - `AGENTS.md` & `CLAUDE.md` (Universal AI guidelines & cross-tool entry point)
-- `.agents/skills/` (15 Core Skills for Google Antigravity, OpenAI Codex, Cursor, Copilot)
+- `.agents/skills/` (15 Core Skills for Google Antigravity, OpenAI Codex, Grok Build / Cursor, GitHub Copilot, OpenCode)
 - `.claude/skills/` (15 Core Skills for Claude Code)
 - `devflow/ideas.md` (Idea inbox with AI feasibility scoring)
 - `devflow/context/` (Living spec & active delivery context)

@@ -366,7 +366,7 @@ npx nexus-devflow overview check --json</code></pre>
         id: 'what-it-writes',
         title: 'สิ่งที่ระบบสร้างและบันทึก (What it writes)',
         contentHtml: `
-          <p>เขียนไฟล์ <strong><code>devflow/context/project-overview.md</code></strong> ซึ่งเป็นไฟล์กลางที่ Agent ทุกเครื่องมือ (Claude Code, Google Antigravity, OpenAI Codex, Cursor) ใช้โหลดเป็น System Context แรกเริ่มเสมอ</p>
+          <p>เขียนไฟล์ <strong><code>devflow/context/project-overview.md</code></strong> ซึ่งเป็นไฟล์กลางที่ Agent ทุกเครื่องมือ (Claude Code, Google Antigravity, OpenAI Codex, Grok Build / Cursor) ใช้โหลดเป็น System Context แรกเริ่มเสมอ</p>
         `
       },
       {

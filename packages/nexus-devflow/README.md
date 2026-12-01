@@ -1,6 +1,6 @@
 # nexus-devflow
 
-Official Unscoped CLI for **Nexus-DevFlow** — Enterprise-Grade Agentic Workflow Layer supporting **The 3-Pillars Model & Pure Task-Isolated Living Spec Model** for AI coding agents (Google Antigravity, OpenAI Codex, Claude Code, Cursor, Copilot, OpenCode).
+Official Unscoped CLI for **Nexus-DevFlow** — Enterprise-Grade Agentic Workflow Layer supporting **The 3-Pillars Model & Pure Task-Isolated Living Spec Model** for AI coding agents (Google Antigravity, OpenAI Codex, Claude Code, Grok Build / Cursor, Copilot, OpenCode).
 
 [![npm version](https://img.shields.io/npm/v/nexus-devflow?style=flat-square&color=155eef)](https://www.npmjs.com/package/nexus-devflow)
 [![Validate DevFlow](https://github.com/Jakkrich/nexus-devflow/actions/workflows/validate.yml/badge.svg)](https://github.com/Jakkrich/nexus-devflow/actions/workflows/validate.yml)
@@ -119,9 +119,9 @@ npx nexus-devflow update [--dry-run]
 
 Nexus-DevFlow installs cross-compatible adapters for every major AI coding environment:
 
-- **Google Antigravity & OpenAI Codex**: `.agents/skills/` & `AGENTS.md`
+- **Google Antigravity, OpenAI Codex & Grok Build (formerly Cursor)**: `.agents/skills/` & `AGENTS.md`
 - **Claude Code**: `.claude/skills/` & `CLAUDE.md`
-- **Cursor & GitHub Copilot**: `AGENTS.md`
+- **GitHub Copilot**: `.agents/skills/` & `AGENTS.md`
 - **OpenCode & Aider**: Automatic workspace discovery
 
 ---

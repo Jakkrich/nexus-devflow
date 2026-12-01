@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tool Adapters (การรองรับ AI Assistants) - คู่มือ Nexus-DevFlow</title>
-  <meta name="description" content="การรองรับเครื่องมือ AI Coding Assistant หลักทุกตัว: Google Antigravity, Claude Code, Codex, Copilot, OpenCode">
+  <meta name="description" content="การรองรับเครื่องมือ AI Coding Assistant หลักทุกตัว: Google Antigravity, Claude Code, Codex, Copilot, OpenCode, Grok Build (Cursor)">
   <link rel="canonical" href="https://jakkrich.github.io/nexus-devflow/tool-adapters/">
   <link rel="icon" href="../brand/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -145,7 +145,7 @@
       <h1 class="docs-title">Tool Adapters (การรองรับ AI Assistants)</h1>
       
       <p class="docs-lead">
-        การรองรับเครื่องมือ AI Coding Assistant หลักทุกตัว: Google Antigravity, Claude Code, Codex, Copilot, OpenCode
+        การรองรับเครื่องมือ AI Coding Assistant หลักทุกตัว: Google Antigravity, Claude Code, Codex, Copilot, OpenCode, Grok Build (Cursor)
       </p>
 
       <div class="docs-meta">
@@ -156,6 +156,8 @@
         <span class="docs-pill">Codex</span>
         <span class="docs-pill">Copilot</span>
         <span class="docs-pill">OpenCode</span>
+        <span class="docs-pill">GrokBuild</span>
+        <span class="docs-pill">Cursor</span>
       </div>
 
       <div class="docs-prose">
@@ -171,6 +173,7 @@
               <tr><td><strong>Google Antigravity IDE</strong></td><td><code>.agents/skills/</code></td><td>Slash Command เช่น <code>/feature</code>, <code>/implement</code>, <code>/check</code></td></tr>
               <tr><td><strong>Claude Code</strong></td><td><code>.claude/skills/</code></td><td>Slash Command เช่น <code>/feature</code>, <code>/implement</code>, <code>/complete</code></td></tr>
               <tr><td><strong>OpenAI Codex CLI</strong></td><td><code>.agents/skills/</code></td><td>Dollar Prefix เช่น <code>$feature</code>, <code>$devflow-mode --all</code></td></tr>
+              <tr><td><strong>Grok Build (formerly Cursor)</strong></td><td><code>.agents/skills/</code> / <code>AGENTS.md</code></td><td>Slash Command เช่น <code>/feature</code>, <code>/implement</code> (แฟล็ก <code>--grok</code> หรือ alias <code>--cursor</code>)</td></tr>
               <tr><td><strong>GitHub Copilot</strong></td><td><code>.agents/skills/</code></td><td>Plain Command เช่น <code>feature 1</code>, <code>implement 1</code></td></tr>
               <tr><td><strong>OpenCode / Aider</strong></td><td><code>.agents/skills/</code> / <code>AGENTS.md</code></td><td>Slash หรือ Plain Command</td></tr>
             </tbody>

@@ -10,7 +10,7 @@ Read-only diagnostic pass for setup drift, incomplete onboarding, missing files,
    - Check `devflow/context/{xxx-slug}/findings.md` (format `### <id> [<severity>] <status> - <title>`) and `review.md` (pending, changes-requested, malformed, or stale state). Report open/fixed P0/P1 blockers without blocking Doctor itself.
    - Read `devflow/config.json` when present (require regular non-symlink JSON with `schemaVersion: 1`; reject unknown keys/unsupported values). Report regular & continuous quality gates (`audit`, `independentReview`, `check`, `tryGuide`, `specCheck`), `review.independentExecution`, `execution` (`tier`, `autoApproveSpec`, `autoCommitFeatureBranch`), and `delivery.gate`.
 2. **Tool adapters, verify driver & playbooks**
-   - Read `.nexus/nexus-devflow.json` and report logical adapters (`codex`, `claude`, `copilot`, `antigravity`, `opencode`).
+   - Read `.nexus/nexus-devflow.json` and report logical adapters (`codex`, `claude`, `copilot`, `antigravity`, `opencode`, `grok`).
    - Confirm at least one compatible skill tree (`.agents/skills/` or `.claude/skills/`) contains `devflow-help/scripts/run-state.mjs`.
    - Flag missing mirror skills when both trees exist, duplicate `.opencode/skills/`, or incomplete `/onboard` (`<!-- devflow:onboarding-required -->` still present in `AGENTS.md`).
    - Verify `.agents/skills/verify/SKILL.md` (or `verify-*/SKILL.md`) via `verification_driver_skill` when the project exposes runnable entrypoints.

@@ -21,11 +21,14 @@ describe("E2E Harness AgentAdapter registry", () => {
     assert.equal(parseAgentId("agy"), "antigravity");
     assert.equal(parseAgentId("copilot"), "copilot");
     assert.equal(parseAgentId("opencode"), "opencode");
+    assert.equal(parseAgentId("grok"), "grok");
+    assert.equal(parseAgentId("cursor"), "grok");
+    assert.equal(parseAgentId("grok-build"), "grok");
 
     assert.throws(() => parseAgentId("unknown-agent"), /Unsupported E2E_AGENT/);
   });
 
-  it("exposes installer flags and executables for claude, codex, antigravity, and opencode", () => {
+  it("exposes installer flags and executables for claude, codex, antigravity, opencode, and grok", () => {
     assert.equal(AGENT_ADAPTERS.claude.executable, "claude");
     assert.equal(AGENT_ADAPTERS.claude.installerFlag, "--claude");
 
@@ -37,6 +40,10 @@ describe("E2E Harness AgentAdapter registry", () => {
 
     assert.equal(AGENT_ADAPTERS.opencode.executable, "opencode");
     assert.equal(AGENT_ADAPTERS.opencode.installerFlag, "--opencode");
+
+    assert.equal(AGENT_ADAPTERS.grok.executable, "grok");
+    assert.equal(AGENT_ADAPTERS.grok.installerFlag, "--grok");
+    assert.deepEqual(AGENT_ADAPTERS.grok.aliases, ["cursor", "grok-build"]);
   });
 
   it("builds isolated invocations per adapter", () => {
@@ -113,6 +120,41 @@ describe("E2E Harness AgentAdapter registry", () => {
     assert.ok(copilotInv.args.includes("--no-ask-user"));
     assert.ok(copilotInv.args.includes("--no-remote"));
     assert.ok(copilotInv.args.includes("gpt-5"));
+
+    const grokInv = getAgentAdapter(parseAgentId("cursor")).buildInvocation({
+      prompt: "Run /check",
+      maxTurns: 10,
+      model: "grok-4",
+      workspace
+    });
+    assert.deepEqual(grokInv.args, [
+      "-p",
+      "Run /check",
+      "--output-format",
+      "json",
+      "--always-approve",
+      "--no-auto-update",
+      "--cwd",
+      workspace,
+      "--model",
+      "grok-4"
+    ]);
+
+    const grokNoModelInv = getAgentAdapter("grok").buildInvocation({
+      prompt: "Run /check",
+      maxTurns: 10,
+      workspace
+    });
+    assert.deepEqual(grokNoModelInv.args, [
+      "-p",
+      "Run /check",
+      "--output-format",
+      "json",
+      "--always-approve",
+      "--no-auto-update",
+      "--cwd",
+      workspace
+    ]);
   });
 
   it("parses JSON and JSONL transcripts without leaking prompt text", () => {
@@ -145,6 +187,11 @@ describe("E2E Harness AgentAdapter registry", () => {
     ].join("\n");
     const opencodeParsed = getAgentAdapter("opencode").parseTranscript(opencodeStdout);
     assert.equal(opencodeParsed.resultText, "PASS: OpenCode output verified");
+
+    const grokParsed = getAgentAdapter("grok").parseTranscript(
+      JSON.stringify({ type: "result", result: "PASS: Grok Build output verified" })
+    );
+    assert.equal(grokParsed.resultText, "PASS: Grok Build output verified");
 
     assert.deepEqual(parseJsonOrJsonl('{"a":1}\n{"b":2}\n'), [{ a: 1 }, { b: 2 }]);
   });

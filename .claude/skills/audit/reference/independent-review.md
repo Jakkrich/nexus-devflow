@@ -22,7 +22,7 @@ _No independent review requested. Run `/audit independent current` to prepare on
 Use full commit SHAs, the exact permitted base ref used to calculate the merge base,
 a lowercase SHA-256 hash of the exact
 `devflow/context/{xxx-slug}/spec.md` bytes, an ISO-8601 timestamp, and one of
-`antigravity`, `claude`, `codex`, `copilot`, or `opencode` for each adapter field.
+`antigravity`, `claude`, `codex`, `copilot`, `opencode`, or `grok` (`cursor` normalizes to `grok`) for each adapter field.
 Model fields use the full identifier exposed by runtime or session metadata,
 not a generic family label. When unavailable, record
 `unknown (runtime did not expose exact model)` instead of guessing. When the

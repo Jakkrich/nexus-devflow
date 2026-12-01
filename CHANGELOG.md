@@ -5,6 +5,22 @@ All notable changes to **Nexus-DevFlow** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.2.0] - 2026-12-01
+
+### Added
+- **First-Class Grok Build (`grok`) Adapter & `cursor` Alias**: Added centralized adapter registry in `packages/create-nexus-devflow/lib/adapters.ts` (`VALID_ADAPTERS`, `ADAPTER_ALIASES`, `ADAPTER_CLI_CHOICES`, `ADAPTER_SKILLS_PATHS`, `MANAGED_ADAPTER_ROOTS`, `normalizeLogicalAdapter`, `resolveAdapterList`) supporting `grok` (with `cursor` normalized as an alias for `grok` over `.agents/skills/` and `AGENTS.md`), CLI flags `--grok`, `--cursor`, `--adapter grok`, `--adapter cursor`, and `AGENT_ADAPTERS.grok` in `scripts/e2e/harness.ts`.
+- **Windows Node 20 Test & Template Helpers**: Added explicit test directory expansion in `scripts/run-tsx-tests.mjs` and explicit normalized relative-path copying (`copyFilteredTree`) in `packages/create-nexus-devflow/scripts/prepare-template.ts` for Windows Node 20 compatibility.
+
+### Changed
+- **Unified Adapter Consumers & Documentation**: Wired `update.ts`, `project-metadata.ts`, `review.ts`, `doctor.ts`, `bin/create-nexus-devflow.ts`, and `scripts/scaffold-sandbox.ts` to the single `adapters.ts` registry; expanded unit tests (`adapters.test.ts`, `update.test.ts`, `project-metadata.test.ts`, `review.test.ts`, `scaffold-sandbox.test.ts`, `e2e-harness.test.ts`) and updated `AGENTS.md`, `devflow/workflow.md`, skill references, READMEs, and web docs (`docs/`).
+
+### Migration & Upgrade
+- No breaking changes to existing `.agents/skills/`, `.claude/skills/`, or `devflow/` project layouts.
+- Run `npx nexus-devflow update --dry-run` followed by `npx nexus-devflow update` to refresh managed skill references while preserving `AI_HANDOFF.md`, `devflow/config.json`, plans, and history; projects targeting Cursor/Grok Build can install or update directly with `--grok` or `--cursor`.
+
+### Rollback Steps
+- Restore previous framework files from `devflow/.state/backups/` or pin `3.1.1` (`npx @jakkrichm/create-nexus-devflow@3.1.1 update`) if needed.
+
 ## [3.1.1] - 2026-11-30
 
 ### Added

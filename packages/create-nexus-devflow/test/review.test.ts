@@ -215,6 +215,30 @@ test("parseIndependentReview requires completed evidence and a passing required 
   assert.equal(unresolvedReviewerModel.state, "malformed");
 });
 
+test("parseIndependentReview normalizes grok and cursor adapter alias to grok", () => {
+  const grokReview = parseIndependentReview(
+    reviewRecord("passed", true)
+      .replace("**Prepared by:** codex", "**Prepared by:** grok")
+      .replace("**Requested reviewer:** claude", "**Requested reviewer:** grok")
+      .replace("**Reviewer adapter:** claude", "**Reviewer adapter:** grok")
+  );
+  assert.equal(grokReview.state, "passed");
+  assert.equal(grokReview.preparedBy, "grok");
+  assert.equal(grokReview.requestedReviewer, "grok");
+  assert.equal(grokReview.reviewerAdapter, "grok");
+
+  const cursorAliasReview = parseIndependentReview(
+    reviewRecord("passed", true)
+      .replace("**Prepared by:** codex", "**Prepared by:** cursor")
+      .replace("**Requested reviewer:** claude", "**Requested reviewer:** cursor")
+      .replace("**Reviewer adapter:** claude", "**Reviewer adapter:** cursor")
+  );
+  assert.equal(cursorAliasReview.state, "passed");
+  assert.equal(cursorAliasReview.preparedBy, "grok");
+  assert.equal(cursorAliasReview.requestedReviewer, "grok");
+  assert.equal(cursorAliasReview.reviewerAdapter, "grok");
+});
+
 test("readIndependentReview marks product changes stale but ignores review evidence in task context", async (t) => {
   const projectRoot = await createProject(t);
   const taskDir = path.join(projectRoot, "devflow", "context", "001-test-task");

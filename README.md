@@ -35,7 +35,7 @@ npx -y nexus-devflow -y
 > 📖 **Official Documentation**: Explore our interactive guides, architectural maps, and complete command reference at [https://jakkrich.github.io/nexus-devflow/](https://jakkrich.github.io/nexus-devflow/).
 
 > [!NOTE]
-> Nexus-DevFlow is designed as a non-intrusive workflow layer that overlays on top of your application codebase, bringing multi-agent skills (`.agents/skills` & `.claude/skills`), structured context (`devflow/`), and senior QA gates to your favorite AI IDE (**Google Antigravity**, **Claude Code**, **OpenAI Codex**, **Cursor**, **GitHub Copilot**, **Gemini CLI**, **Aider**, **OpenCode**, and others).
+> Nexus-DevFlow is designed as a non-intrusive workflow layer that overlays on top of your application codebase, bringing multi-agent skills (`.agents/skills` & `.claude/skills`), structured context (`devflow/`), and senior QA gates to your favorite AI IDE (**Google Antigravity**, **Claude Code**, **OpenAI Codex**, **Grok Build (formerly Cursor)**, **GitHub Copilot**, **Gemini CLI**, **Aider**, **OpenCode**, and others).
 
 ---
 
@@ -233,7 +233,8 @@ Nexus-DevFlow supports all major AI coding assistants through native adapters:
 | **Google Antigravity** | Native project skills in `.agents/skills/` | Slash commands (e.g. `/feature`, `/implement`, `/devflow-mode`, `/devflow-help`) |
 | **Claude Code** | Native project skills in `.claude/skills/` | Slash commands (e.g. `/feature`, `/implement`, `/devflow-mode`, `/devflow-help`) |
 | **OpenAI Codex CLI** | Native project skills in `.agents/skills/` | Dollar invocation (e.g. `$feature`, `$implement`, `$devflow-mode`, `$devflow-help`) |
-| **Cursor / Copilot** | `AGENTS.md` + shared `.agents/skills/` | Prompt by canonical name or follow `SKILL.md` |
+| **Grok Build (formerly Cursor)** | Native project skills in `.agents/skills/` + `AGENTS.md` (`--grok`, alias `--cursor`) | Slash commands or canonical name (e.g. `/feature`, `/implement`) |
+| **GitHub Copilot** | `AGENTS.md` + shared `.agents/skills/` | Prompt by canonical name or follow `SKILL.md` |
 | **OpenCode / Windsurf** | Compatible shared skill trees | Direct skill execution on demand |
 | **Gemini CLI / Aider** | Shared instructions via `AGENTS.md` | Ask agent to follow matching `SKILL.md` |
 

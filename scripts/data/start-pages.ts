@@ -118,7 +118,7 @@ export const START_PAGES: DocPage[] = [
         contentHtml: `
           <p>หลังรัน <code>npx nexus-devflow</code> เสร็จ ตัวติดตั้งจะวางไฟล์เวิร์กโฟลว์และ Adapters ลงใน Root ของโปรเจกต์โดยไม่แตะต้องซอร์สโค้ดแอปพลิเคชันของคุณ:</p>
           <pre><code>my-project/
-├── AGENTS.md                   # กฎกลางสำหรับ Codex, Antigravity, Cursor, Copilot, OpenCode
+├── AGENTS.md                   # กฎกลางสำหรับ Codex, Antigravity, Grok Build (Cursor), Copilot, OpenCode
 ├── CLAUDE.md                   # จุดเริ่มต้นสำหรับ Claude Code (อ้างอิง AGENTS.md)
 ├── AI_HANDOFF.md               # ศูนย์กลางส่งต่องาน &amp; Active Lock (§0–§6) ข้าม AI Provider
 ├── .agents/
@@ -836,7 +836,7 @@ npx nexus-devflow@latest update --dry-run
 
 # pnpm
 pnpm dlx nexus-devflow@latest update --dry-run</code></pre>
-          <p>แผนการอัปเดตจะรายงานสรุปรายการไฟล์ที่จะถูกเพิ่ม (Add), อัปเดต (Update), ลบ (Remove) หรือตรวจพบข้อขัดแย้ง (Conflicts) พร้อมแสดงรายการ AI Adapters ที่ตรวจพบในโปรเจกต์ เช่น Codex, Claude Code, GitHub Copilot, Google Antigravity และ OpenCode</p>
+          <p>แผนการอัปเดตจะรายงานสรุปรายการไฟล์ที่จะถูกเพิ่ม (Add), อัปเดต (Update), ลบ (Remove) หรือตรวจพบข้อขัดแย้ง (Conflicts) พร้อมแสดงรายการ AI Adapters ที่ตรวจพบในโปรเจกต์ เช่น Codex, Claude Code, GitHub Copilot, Google Antigravity, OpenCode และ Grok Build (Cursor เดิม)</p>
         `
       },
       {
@@ -851,10 +851,10 @@ npx nexus-devflow@latest update
 pnpm dlx nexus-devflow@latest update</code></pre>
           <p>ตัวอัปเดตของ DevFlow จะดูแลและแก้ไขเฉพาะโฟลเดอร์ที่เป็นของเวิร์กโฟลว์ DevFlow เท่านั้น:</p>
           <ul>
-            <li><code>.agents/skills/</code> — ทักษะสำหรับ OpenAI Codex, Google Antigravity, GitHub Copilot และ OpenCode</li>
+            <li><code>.agents/skills/</code> — ทักษะสำหรับ OpenAI Codex, Google Antigravity, GitHub Copilot, OpenCode และ Grok Build (Cursor เดิม)</li>
             <li><code>.claude/skills/</code> — ทักษะสำหรับ Claude Code</li>
           </ul>
-          <p>Codex, Antigravity และ GitHub Copilot จะแชร์ไฟล์ทักษะใน <code>.agents/skills/</code> ร่วมกัน ส่วน OpenCode จะใช้ไฟล์ทักษะที่เข้ากันได้จาก <code>.agents/skills/</code> หรือ <code>.claude/skills/</code> ทำให้ไม่ต้องสร้างโครงสร้างโฟลเดอร์ <code>.opencode/skills/</code> แยกต่างหาก</p>
+          <p>Codex, Antigravity, GitHub Copilot และ Grok Build (Cursor เดิม) จะแชร์ไฟล์ทักษะใน <code>.agents/skills/</code> ร่วมกัน ส่วน OpenCode จะใช้ไฟล์ทักษะที่เข้ากันได้จาก <code>.agents/skills/</code> หรือ <code>.claude/skills/</code> ทำให้ไม่ต้องสร้างโครงสร้างโฟลเดอร์ <code>.opencode/skills/</code>, <code>.grok/skills/</code> หรือ <code>.cursor/skills/</code> แยกต่างหาก</p>
           <div class="note-box">
             <strong>เส้นทางไฟล์ที่เป็นของโปรเจกต์และปลอดภัย 100% (Preserved Paths):</strong>
             <ul>

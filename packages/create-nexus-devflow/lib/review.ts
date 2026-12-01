@@ -3,8 +3,9 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
+import { normalizeLogicalAdapter, type ValidAdapter } from "./adapters.js";
 
-type ReviewAdapter = "antigravity" | "claude" | "codex" | "copilot" | "opencode";
+type ReviewAdapter = ValidAdapter;
 type ReviewCheckResult = "failed" | "not-required" | "passed" | "unavailable";
 type ReviewExecution = "automatic" | "manual";
 type ReviewState = "changes-requested" | "malformed" | "none" | "passed" | "pending";
@@ -500,14 +501,7 @@ function normalizeState(value: string | undefined): Exclude<ReviewState, "malfor
 }
 
 function normalizeAdapter(value: string | undefined): ReviewAdapter | null {
-  const normalized = value?.trim().toLowerCase();
-  return normalized === "antigravity" ||
-    normalized === "claude" ||
-    normalized === "codex" ||
-    normalized === "copilot" ||
-    normalized === "opencode"
-    ? normalized
-    : null;
+  return normalizeLogicalAdapter(value);
 }
 
 function normalizeHash(value: string | undefined, pattern: RegExp): string | null {

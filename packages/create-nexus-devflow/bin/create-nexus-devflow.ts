@@ -65,6 +65,10 @@ import {
   renderStepHeader
 } from "../lib/ui.js";
 import {
+  ADAPTER_CLI_CHOICES,
+  normalizeLogicalAdapter
+} from "../lib/adapters.js";
+import {
   applyPreparedUpdate,
   prepareUpdate,
   type PreparedUpdate,
@@ -89,8 +93,17 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const packageRoot = findPackageRoot(__dirname);
 const templateRoot = path.join(packageRoot, "template");
 
-const adapterChoices = new Set(["codex", "antigravity", "claude", "copilot", "opencode", "both", "all"]);
 const roleChoices = new Set(["dev", "sa", "full"]);
+
+function parseAdapterFlagValue(value: string | undefined): string {
+  const normalized = value?.trim().toLowerCase();
+  if (!normalized || !ADAPTER_CLI_CHOICES.has(normalized)) {
+    throw new Error(
+      `Invalid --adapter value "${value}". Expected one of: codex, antigravity, claude, copilot, opencode, grok, cursor (alias for grok), both, all`
+    );
+  }
+  return normalizeLogicalAdapter(normalized) ?? normalized;
+}
 
 interface CliOptions {
   command:
@@ -918,24 +931,12 @@ function parseArgs(args: readonly string[]): CliOptions {
     }
 
     if (arg === "--adapter") {
-      const value = args[++i];
-      if (!value || !adapterChoices.has(value.toLowerCase())) {
-        throw new Error(
-          `Invalid --adapter value "${value}". Expected one of: codex, antigravity, claude, copilot, opencode, both, all`
-        );
-      }
-      adapter = value.toLowerCase();
+      adapter = parseAdapterFlagValue(args[++i]);
       continue;
     }
 
     if (arg.startsWith("--adapter=")) {
-      const value = arg.slice("--adapter=".length);
-      if (!adapterChoices.has(value.toLowerCase())) {
-        throw new Error(
-          `Invalid --adapter value "${value}". Expected one of: codex, antigravity, claude, copilot, opencode, both, all`
-        );
-      }
-      adapter = value.toLowerCase();
+      adapter = parseAdapterFlagValue(arg.slice("--adapter=".length));
       continue;
     }
 
@@ -961,6 +962,11 @@ function parseArgs(args: readonly string[]): CliOptions {
 
     if (arg === "--opencode") {
       adapter = "opencode";
+      continue;
+    }
+
+    if (arg === "--grok" || arg === "--cursor") {
+      adapter = "grok";
       continue;
     }
 
@@ -1018,7 +1024,7 @@ function parseArgs(args: readonly string[]): CliOptions {
       if (!((normalizedCmd === "overview" || normalizedCmd === "complete") && positional.length > 1)) {
         const style = createStyle();
         console.log(`\n${style.yellow("💡 Note:")} "${positional[0]}" is an AI workflow skill, not a terminal CLI command.`);
-        console.log(`To use this skill, open your project in an AI-powered assistant (Google Antigravity, Claude Code, Codex, or Cursor) and prompt:`);
+        console.log(`To use this skill, open your project in an AI-powered assistant (Google Antigravity, Claude Code, Codex, or Grok Build (formerly Cursor)) and prompt:`);
         console.log(`  ${style.cyan(`/${normalizedCmd}`)}${positional.slice(1).length > 0 ? " " + positional.slice(1).join(" ") : ""}\n`);
         if (normalizedCmd === "overview") {
           console.log(`${style.dim("For deterministic overview hash/size CLI helpers, use:")} ${style.brightCyan("npx nexus-devflow overview stamp")} ${style.dim("or")} ${style.brightCyan("overview check")}\n`);
@@ -1280,7 +1286,7 @@ ${style.bold("Advanced, CI & AI Tooling Commands:")}
   ${style.brightCyan("mcp")} [target-dir]                           Run MCP JSON-RPC stdio server for AI agents
 
 ${style.bold("Common Options:")}
-  ${style.cyan("--adapter <name>")}   Target adapters: codex, antigravity, claude, copilot, opencode, both, all
+  ${style.cyan("--adapter <name>")}   Target adapters: codex, antigravity, claude, copilot, opencode, grok, cursor (alias for grok), both, all
   ${style.cyan("--role <role>")}      Workspace profile: full (default), dev, sa
   ${style.cyan("--dry-run")}          Preview install, update, or uninstall without modifying disk
   ${style.cyan("-y, --yes")}          Accept interactive prompts automatically
@@ -1481,7 +1487,7 @@ async function confirmUninstall(prepared: PreparedUninstall, options: CliOptions
 
 function printNextSteps(): void {
   const style = createStyle();
-  console.log(`\n${style.bold("Next steps in your AI IDE")} ${style.dim("(Antigravity, Claude Code, Codex, Cursor, etc.):")}`);
+  console.log(`\n${style.bold("Next steps in your AI IDE")} ${style.dim("(Antigravity, Claude Code, Codex, Grok Build (formerly Cursor), etc.):")}`);
   console.log(`  - ${style.cyan("Existing project")} : Run ${style.bold(style.brightCyan("/onboard"))} ${style.dim("(auto-detects brownfield or /onboard --adopt)")} to scan codebase and bootstrap context.`);
   console.log(`  - ${style.cyan("Fresh project")}    : Run ${style.bold(style.brightCyan("/onboard"))} ${style.dim("(or $onboard)")} to configure project baseline.`);
 }

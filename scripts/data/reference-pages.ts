@@ -14,7 +14,7 @@ export const REFERENCE_PAGES: DocPage[] = [
         title: 'โครงสร้างไดเรกทอรีทั้งหมดหลังติดตั้ง (Workspace & devflow/ Tree)',
         contentHtml: `
           <p>หลังติดตั้ง <code>npx nexus-devflow</code> ระบบจะวางไฟล์หลักที่ Root ของโปรเจกต์ พร้อม Adapters และโครงสร้าง <code>devflow/</code> อย่างเป็นระเบียบ:</p>
-          <pre><code>AGENTS.md                    # คู่มือกลางข้าม AI Provider (Antigravity, Codex, Cursor, Copilot, OpenCode)
+          <pre><code>AGENTS.md                    # คู่มือกลางข้าม AI Provider (Antigravity, Codex, Grok Build / Cursor, Copilot, OpenCode)
 CLAUDE.md                    # จุดเริ่มต้นสำหรับ Claude Code (อ้างอิง @AGENTS.md)
 AI_HANDOFF.md                # ศูนย์กลาง §0–§6 ส่งต่องาน, Active Lock และ Change Log ข้าม AI Provider
 .agents/skills/              # 15 Core Skills (+ browseros-neo หากเลือกติดตั้ง Opt-in)
@@ -269,8 +269,8 @@ metadata_version: 1
     slug: 'tool-adapters',
     category: 'REFERENCE',
     title: 'Tool Adapters (การรองรับ AI Assistants)',
-    lead: 'การรองรับเครื่องมือ AI Coding Assistant หลักทุกตัว: Google Antigravity, Claude Code, Codex, Copilot, OpenCode',
-    pills: ['Reference', 'Adapters', 'Antigravity', 'ClaudeCode', 'Codex', 'Copilot', 'OpenCode'],
+    lead: 'การรองรับเครื่องมือ AI Coding Assistant หลักทุกตัว: Google Antigravity, Claude Code, Codex, Copilot, OpenCode, Grok Build (Cursor)',
+    pills: ['Reference', 'Adapters', 'Antigravity', 'ClaudeCode', 'Codex', 'Copilot', 'OpenCode', 'GrokBuild', 'Cursor'],
     sections: [
       {
         id: 'supported-adapters',
@@ -283,6 +283,7 @@ metadata_version: 1
               <tr><td><strong>Google Antigravity IDE</strong></td><td><code>.agents/skills/</code></td><td>Slash Command เช่น <code>/feature</code>, <code>/implement</code>, <code>/check</code></td></tr>
               <tr><td><strong>Claude Code</strong></td><td><code>.claude/skills/</code></td><td>Slash Command เช่น <code>/feature</code>, <code>/implement</code>, <code>/complete</code></td></tr>
               <tr><td><strong>OpenAI Codex CLI</strong></td><td><code>.agents/skills/</code></td><td>Dollar Prefix เช่น <code>$feature</code>, <code>$devflow-mode --all</code></td></tr>
+              <tr><td><strong>Grok Build (formerly Cursor)</strong></td><td><code>.agents/skills/</code> / <code>AGENTS.md</code></td><td>Slash Command เช่น <code>/feature</code>, <code>/implement</code> (แฟล็ก <code>--grok</code> หรือ alias <code>--cursor</code>)</td></tr>
               <tr><td><strong>GitHub Copilot</strong></td><td><code>.agents/skills/</code></td><td>Plain Command เช่น <code>feature 1</code>, <code>implement 1</code></td></tr>
               <tr><td><strong>OpenCode / Aider</strong></td><td><code>.agents/skills/</code> / <code>AGENTS.md</code></td><td>Slash หรือ Plain Command</td></tr>
             </tbody>

@@ -74,9 +74,15 @@ test("does not leak sandbox options into child npm commands", () => {
   assert.equal(environment.npm_config_audit, "false");
 });
 
+test("accepts grok and normalizes cursor alias to grok", () => {
+  assert.equal(parseSandboxArgs(["--adapter", "grok"]).adapter, "grok");
+  assert.equal(parseSandboxArgs(["--adapter", "cursor"]).adapter, "grok");
+  assert.equal(parseSandboxArgs(["--adapter", "CURSOR"]).adapter, "grok");
+});
+
 test("rejects unsafe paths, unsupported adapters, and unknown arguments", () => {
   assert.throws(() => parseSandboxArgs(["--name", "../outside"]), /only letters/);
-  assert.throws(() => parseSandboxArgs(["--adapter", "cursor"]), /Unknown adapter/);
+  assert.throws(() => parseSandboxArgs(["--adapter", "unknown-adapter"]), /Unknown adapter/);
   assert.throws(() => parseSandboxArgs(["--wat"]), /Unknown argument/);
   assert.throws(() => parseSandboxArgs(["--name"]), /requires a value/);
 });

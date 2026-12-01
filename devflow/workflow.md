@@ -21,11 +21,11 @@ New projects default to one review packet after all small implementation steps (
 
 The workflow and skills are exposed through tool-specific adapters:
 
-- **OpenAI Codex, Google Antigravity & GitHub Copilot**: `.agents/skills/<skill>/SKILL.md`
+- **OpenAI Codex, Google Antigravity, GitHub Copilot & Grok Build (formerly Cursor)**: `.agents/skills/<skill>/SKILL.md`
 - **Claude Code**: `.claude/skills/<skill>/SKILL.md`
 - **OpenCode**: `AGENTS.md` plus the compatible `.agents/skills/` or `.claude/skills/` tree already installed for the selected tools
 
-Unused adapter families can be removed. Codex, Antigravity, GitHub Copilot, and OpenCode share `.agents/` and `AGENTS.md`. OpenCode can also reuse `.claude/` when Claude Code is selected. Claude Code projects keep `.claude/` and `AGENTS.md` (via `CLAUDE.md`). Do not duplicate the same DevFlow skills under `.opencode/skills/`; OpenCode already discovers the compatible trees.
+Unused adapter families can be removed. Codex, Antigravity, GitHub Copilot, OpenCode, and Grok Build (formerly Cursor) share `.agents/` and `AGENTS.md`. OpenCode can also reuse `.claude/` when Claude Code is selected. Claude Code projects keep `.claude/` and `AGENTS.md` (via `CLAUDE.md`). Do not duplicate the same DevFlow skills under `.opencode/skills/`, `.grok/skills/`, or `.cursor/skills/`; these tools already discover `.agents/skills/` and `AGENTS.md`.
 
 ### Universal Invocation & Agent Directives
 

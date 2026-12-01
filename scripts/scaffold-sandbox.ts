@@ -8,8 +8,11 @@ const repoRoot = path.resolve(path.dirname(scriptPath), "..");
 const packageRoot = path.join(repoRoot, "packages", "create-nexus-devflow");
 const sandboxRoot = path.join(repoRoot, ".sandbox");
 
-const adapters = ["all", "antigravity", "claude", "codex", "copilot", "opencode"] as const;
+const adapters = ["all", "antigravity", "claude", "codex", "copilot", "grok", "opencode"] as const;
 type Adapter = (typeof adapters)[number];
+const adapterAliases: Readonly<Record<string, Adapter>> = {
+  cursor: "grok"
+};
 
 export interface SandboxOptions {
   adapter: Adapter | null;
@@ -36,7 +39,7 @@ Usage:
 Options:
   --name <name>        Folder name under .sandbox
   --adapter <name>     Skip the installer prompt and use all, antigravity, claude,
-                       codex, copilot, or opencode
+                       codex, copilot, grok (or cursor alias), or opencode
   --clean              Remove the sandbox after a successful run
   --demo-plan          Add example plans ready for overview and feature work
   --no-server          Skip the final development server
@@ -90,10 +93,13 @@ export function parseSandboxArgs(
 
       if (argument === "--name") {
         options.name = value;
-      } else if (isAdapter(value)) {
-        options.adapter = value;
       } else {
-        throw new Error(`Unknown adapter: ${value}. Use ${adapters.join(", ")}.`);
+        const normalizedAdapter = normalizeAdapter(value);
+        if (normalizedAdapter) {
+          options.adapter = normalizedAdapter;
+        } else {
+          throw new Error(`Unknown adapter: ${value}. Use ${adapters.join(", ")} (or cursor as an alias for grok).`);
+        }
       }
 
       continue;
@@ -214,6 +220,17 @@ function formatTimestamp(date: Date): string {
 
 function isAdapter(value: string): value is Adapter {
   return (adapters as readonly string[]).includes(value);
+}
+
+function normalizeAdapter(value: string): Adapter | null {
+  const normalized = value.trim().toLowerCase();
+  const aliased = Object.hasOwn(adapterAliases, normalized)
+    ? adapterAliases[normalized]
+    : undefined;
+  if (aliased) {
+    return aliased;
+  }
+  return isAdapter(normalized) ? normalized : null;
 }
 
 async function main(): Promise<void> {

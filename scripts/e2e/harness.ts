@@ -9,7 +9,7 @@ const repoRoot = path.resolve(__dirname, "..", "..");
 const packageRoot = path.join(repoRoot, "packages", "create-nexus-devflow");
 const runsRoot = path.join(__dirname, "runs");
 
-export type AgentId = "claude" | "copilot" | "codex" | "antigravity" | "opencode";
+export type AgentId = "claude" | "copilot" | "codex" | "antigravity" | "opencode" | "grok";
 
 export interface AgentInvocationOptions {
   prompt: string;
@@ -270,6 +270,28 @@ export const AGENT_ADAPTERS = {
       const args = ["run", "--format", "json"];
       if (model) args.push("-m", model);
       args.push(prompt);
+      return { args };
+    },
+    parseTranscript: createStandardParser()
+  },
+  grok: {
+    id: "grok",
+    aliases: ["cursor", "grok-build"],
+    executable: "grok",
+    installerFlag: "--grok",
+    versionArgs: ["--version"],
+    buildInvocation({ prompt, model, workspace }) {
+      const args = [
+        "-p",
+        prompt,
+        "--output-format",
+        "json",
+        "--always-approve",
+        "--no-auto-update",
+        "--cwd",
+        workspace
+      ];
+      if (model) args.push("--model", model);
       return { args };
     },
     parseTranscript: createStandardParser()

@@ -34,7 +34,7 @@ export const CLI_PAGES: DocPage[] = [
           <table>
             <thead><tr><th>Flag</th><th>ความหมาย</th><th>ตัวอย่างการใช้งาน</th></tr></thead>
             <tbody>
-              <tr><td><code>--adapter &lt;name&gt;</code></td><td>ระบุ AI Adapter (<code>codex</code>, <code>antigravity</code>, <code>claude</code>, <code>copilot</code>, <code>opencode</code>, <code>both</code>, <code>all</code>)</td><td><code>npx nexus-devflow --adapter all</code></td></tr>
+              <tr><td><code>--adapter &lt;name&gt;</code></td><td>ระบุ AI Adapter (<code>codex</code>, <code>antigravity</code>, <code>claude</code>, <code>copilot</code>, <code>opencode</code>, <code>grok</code>, <code>cursor</code> alias, <code>both</code>, <code>all</code>)</td><td><code>npx nexus-devflow --adapter all</code></td></tr>
               <tr><td><code>--role &lt;role&gt;</code></td><td>เลือก Workspace Profile (<code>full</code>, <code>dev</code>, <code>sa</code>)</td><td><code>npx nexus-devflow --role dev</code></td></tr>
               <tr><td><code>--dry-run</code></td><td>จำลองผลลัพธ์ก่อนเขียนไฟล์จริง (install, update, uninstall, overview, complete, verify-layers)</td><td><code>npx nexus-devflow update --dry-run</code></td></tr>
               <tr><td><code>-y, --yes</code></td><td>ตอบรับอัตโนมัติ (Non-interactive mode)</td><td><code>npx nexus-devflow -y</code></td></tr>

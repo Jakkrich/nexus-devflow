@@ -564,7 +564,7 @@
   },
   {
     "title": "Tool Adapters (การรองรับ AI Assistants)",
-    "description": "การรองรับเครื่องมือ AI Coding Assistant หลักทุกตัว: Google Antigravity, Claude Code, Codex, Copilot, OpenCode",
+    "description": "การรองรับเครื่องมือ AI Coding Assistant หลักทุกตัว: Google Antigravity, Claude Code, Codex, Copilot, OpenCode, Grok Build (Cursor)",
     "section": "REFERENCE",
     "slug": "tool-adapters",
     "href": "../tool-adapters/",
@@ -576,6 +576,8 @@
       "Codex",
       "Copilot",
       "OpenCode",
+      "GrokBuild",
+      "Cursor",
       "reference",
       "tool-adapters"
     ]

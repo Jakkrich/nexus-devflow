@@ -14,7 +14,7 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 | Field | Value |
 |---|---|
 | Repository / Owner | `Jakkrich/nexus-devflow` (active branch `main`) |
-| Last known commit | `38f7cea` (`v3.1.1` release + Windows Node 20 `tsx --test` glob fix pending commit on `main`) |
+| Last known commit | `c005be3` (`main`, preparing `v3.2.0` with `grok` + `cursor` alias adapter support) |
 | Runtime / Stack | TypeScript + Node.js `>=18.17` + ESM CLI (`@jakkrichm/create-nexus-devflow`, `nexus-devflow`) + Markdown adapter skills |
 | Build command | `npm run sync:adapters && npm --prefix packages/create-nexus-devflow run prepack` |
 | Test / Verify command | `npm run check && npm run check:static && npm run check:budgets && npm run validate:docs && npm test && npm run verify:update-resilience && npm run test:browser && npm run check:release` |
@@ -62,6 +62,12 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 ---
 
 ## 6. Recent Handoffs / Change Log (newest at top)
+
+### 2026-12-01 · Antigravity · First-Class Grok Build (`grok`) Adapter & `cursor` Alias (`main`)
+- **What:** Added [packages/create-nexus-devflow/lib/adapters.ts](packages/create-nexus-devflow/lib/adapters.ts) as the single adapter registry (`VALID_ADAPTERS`, `ADAPTER_ALIASES`, `ADAPTER_CLI_CHOICES`, `ADAPTER_SKILLS_PATHS`, `MANAGED_ADAPTER_ROOTS`, `normalizeLogicalAdapter`, `resolveAdapterList`) supporting `grok` with `cursor` normalized as an alias to `grok` over `.agents/skills/` + `AGENTS.md`; wired `update.ts`, `project-metadata.ts`, `review.ts`, `doctor.ts`, `bin/create-nexus-devflow.ts` (`--grok`, `--cursor`, `--adapter grok|cursor`), `scripts/scaffold-sandbox.ts`, and `scripts/e2e/harness.ts` (`AGENT_ADAPTERS.grok`); added/updated unit tests in `adapters.test.ts`, `update.test.ts`, `project-metadata.test.ts`, `review.test.ts`, `scaffold-sandbox.test.ts`, and `e2e-harness.test.ts`; updated `AGENTS.md`, `devflow/workflow.md`, skill references (`audit`, `devflow-help`), READMEs, `scripts/data/*`, and regenerated `docs/` (`sync:adapters` + `build:docs`).
+- **Why:** Cursor rebranded to Grok Build while keeping `.agents/skills/` and `AGENTS.md` compatibility; centralizing adapter definitions removes duplicated lists and keeps the 2-tree (`.agents` ↔ `.claude`) invariant intact.
+- **Verification:** `npm run check`, `npm run check:static`, `npm run check:budgets`, `npm run validate:docs`, `npm test`, `npm run test:package`, and `npm run check:release` after final edit.
+- **Pending / Notes for next agent:** Uncommitted working tree on `main` ready for review/commit; no active lock.
 
 ### 2026-12-01 · Antigravity · Fix Windows Node 20 `prepare-template.ts` `fs.cp` Filter & `tsx --test` Glob (`main`)
 - **What:** Added [scripts/run-tsx-tests.mjs](scripts/run-tsx-tests.mjs) to expand directory targets into explicit sorted `*.test.*` file paths before invoking `tsx/cli --test` and updated `packages/create-nexus-devflow/package.json` (`test`) + `package.json` (`test:tooling`) with unit tests in [scripts/test/run-tsx-tests.test.ts](scripts/test/run-tsx-tests.test.ts); replaced `fs.cp(..., { filter })` + `path.relative(repoRoot, src)` in [packages/create-nexus-devflow/scripts/prepare-template.ts](packages/create-nexus-devflow/scripts/prepare-template.ts) with `copyFilteredTree` tracking explicit normalized relative paths directly, plus regression test in [packages/create-nexus-devflow/test/prepare-template.test.ts](packages/create-nexus-devflow/test/prepare-template.test.ts).

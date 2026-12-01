@@ -1,28 +1,24 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import {
+  AGENTS_DIR_ADAPTERS,
+  MANAGED_ADAPTER_ROOTS,
+  resolveAdapterList,
+  VALID_ADAPTERS,
+  type ValidAdapter
+} from "./adapters.js";
 import { type DevFlowRole, getSkillsForRole } from "./skill-manager.js";
 
 export const CONTROL_DIR = ".nexus";
 export const MANIFEST_PATH = `${CONTROL_DIR}/nexus-devflow.json`;
 export const MANIFEST_SCHEMA_VERSION = 1;
 
-export const VALID_ADAPTERS = [
-  "antigravity",
-  "codex",
-  "claude",
-  "copilot",
-  "opencode"
-] as const;
-export type ValidAdapter = typeof VALID_ADAPTERS[number];
+export { VALID_ADAPTERS, type ValidAdapter };
 
 export const MANAGED_ROOTS: Record<string, string[]> = {
   common: ["AGENTS.md", "CLAUDE.md", "AI_HANDOFF.md", "devflow", "LICENSE"],
-  codex: [".agents/skills"],
-  copilot: [".agents/skills"],
-  antigravity: [".agents/skills"],
-  opencode: [".agents/skills"],
-  claude: [".claude/skills"]
+  ...MANAGED_ADAPTER_ROOTS
 };
 
 export const USER_PRESERVED_SEED_FILES = new Set<string>([
@@ -76,25 +72,8 @@ export interface PreparedUpdate {
   orphanedFiles: string[];
 }
 
-export function adapterListFromMode(adapter?: string): string[] {
-  if (!adapter || adapter === "both" || adapter === "all") {
-    return ["codex", "claude", "copilot", "antigravity", "opencode"];
-  }
-
-  if (adapter === "antigravity") {
-    return ["antigravity", "codex"];
-  }
-
-  if (
-    adapter === "codex" ||
-    adapter === "claude" ||
-    adapter === "copilot" ||
-    adapter === "opencode"
-  ) {
-    return [adapter];
-  }
-
-  throw new Error(`Unknown adapter mode: ${adapter}`);
+export function adapterListFromMode(adapter?: string): ValidAdapter[] {
+  return resolveAdapterList(adapter);
 }
 
 export function createManifest(
@@ -256,10 +235,9 @@ export async function readInstalledAdapters(targetDir: string): Promise<string[]
   try {
     const agentsStat = await fs.stat(path.join(targetDir, ".agents", "skills"));
     if (agentsStat.isDirectory()) {
-      detected.add("antigravity");
-      detected.add("codex");
-      detected.add("copilot");
-      detected.add("opencode");
+      for (const adapter of AGENTS_DIR_ADAPTERS) {
+        detected.add(adapter);
+      }
     }
   } catch {}
   try {
@@ -296,7 +274,7 @@ export async function prepareUpdate({
   } else if (previousManifest?.adapters && previousManifest.adapters.length > 0) {
     activeAdapters = new Set(previousManifest.adapters);
   } else {
-    activeAdapters = new Set(["codex", "claude", "copilot", "antigravity", "opencode"]);
+    activeAdapters = new Set(resolveAdapterList("all"));
   }
 
   const templateFiles = await collectManagedTemplateFiles(

@@ -1,6 +1,6 @@
 # Nexus-DevFlow
 
-Project instructions for AI coding agents. This is the single cross-tool entry point for Codex, Google Antigravity, GitHub Copilot, OpenCode, and Claude Code (via `CLAUDE.md` importing `@AGENTS.md`).
+Project instructions for AI coding agents. This is the single cross-tool entry point for Codex, Google Antigravity, GitHub Copilot, OpenCode, Grok Build (formerly Cursor), and Claude Code (via `CLAUDE.md` importing `@AGENTS.md`).
 
 This project uses **Nexus-DevFlow**, an agentic workflow layer supporting **The 3-Pillars Workspace Architecture & Pure Task-Isolated Living Spec Model**:
 1. **Future**: `devflow/ideas.md`, `devflow/project-plan.md`, `devflow/build-plan.md`

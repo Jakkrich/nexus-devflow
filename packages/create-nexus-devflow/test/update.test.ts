@@ -17,10 +17,12 @@ import { runDoctor } from "../lib/doctor.js";
 import { FULL_ROLE_SKILLS, getSkillsForRole, type DevFlowRole } from "../lib/skill-manager.js";
 
 test("adapterListFromMode resolves adapter aliases correctly", () => {
-  assert.deepEqual(adapterListFromMode("both"), ["codex", "claude", "copilot", "antigravity", "opencode"]);
-  assert.deepEqual(adapterListFromMode("all"), ["codex", "claude", "copilot", "antigravity", "opencode"]);
+  assert.deepEqual(adapterListFromMode("both"), ["codex", "claude", "copilot", "antigravity", "opencode", "grok"]);
+  assert.deepEqual(adapterListFromMode("all"), ["codex", "claude", "copilot", "antigravity", "opencode", "grok"]);
   assert.deepEqual(adapterListFromMode("copilot"), ["copilot"]);
   assert.deepEqual(adapterListFromMode("opencode"), ["opencode"]);
+  assert.deepEqual(adapterListFromMode("grok"), ["grok"]);
+  assert.deepEqual(adapterListFromMode("cursor"), ["grok"]);
   assert.deepEqual(adapterListFromMode("antigravity"), ["antigravity", "codex"]);
   assert.deepEqual(adapterListFromMode("codex"), ["codex"]);
   assert.deepEqual(adapterListFromMode("claude"), ["claude"]);
@@ -490,7 +492,7 @@ test("AC-1: applyPreparedUpdate migrates v2 workspace (prunes autopilot & devflo
   }
 });
 
-test("AC-2: installer matrix supports all 5 adapters (antigravity, claude, codex, copilot, opencode) and 3 role profiles", async () => {
+test("AC-2: installer matrix supports all 6 adapters (antigravity, claude, codex, copilot, opencode, grok) + cursor alias and 3 role profiles", async () => {
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "devflow-matrix-"));
   const v3Template = path.join(tempDir, "template");
 
@@ -511,16 +513,18 @@ test("AC-2: installer matrix supports all 5 adapters (antigravity, claude, codex
     await fs.writeFile(path.join(v3Template, "CLAUDE.md"), "# Claude Entry\n", "utf8");
 
     const adapterCases = [
-      { mode: "antigravity", hasAgents: true, hasClaude: false },
-      { mode: "claude", hasAgents: false, hasClaude: true },
-      { mode: "codex", hasAgents: true, hasClaude: false },
-      { mode: "copilot", hasAgents: true, hasClaude: false },
-      { mode: "opencode", hasAgents: true, hasClaude: false }
+      { mode: "antigravity", expectedAdapters: ["antigravity", "codex"], hasAgents: true, hasClaude: false },
+      { mode: "claude", expectedAdapters: ["claude"], hasAgents: false, hasClaude: true },
+      { mode: "codex", expectedAdapters: ["codex"], hasAgents: true, hasClaude: false },
+      { mode: "copilot", expectedAdapters: ["copilot"], hasAgents: true, hasClaude: false },
+      { mode: "opencode", expectedAdapters: ["opencode"], hasAgents: true, hasClaude: false },
+      { mode: "grok", expectedAdapters: ["grok"], hasAgents: true, hasClaude: false },
+      { mode: "cursor", expectedAdapters: ["grok"], hasAgents: true, hasClaude: false }
     ] as const;
 
     const roles: readonly DevFlowRole[] = ["full", "dev", "sa"];
 
-    for (const { mode, hasAgents, hasClaude } of adapterCases) {
+    for (const { mode, expectedAdapters, hasAgents, hasClaude } of adapterCases) {
       for (const role of roles) {
         const target = path.join(tempDir, `${mode}-${role}`);
         await fs.mkdir(target, { recursive: true });
@@ -532,6 +536,9 @@ test("AC-2: installer matrix supports all 5 adapters (antigravity, claude, codex
           role
         });
         await applyPreparedUpdate(prep);
+
+        const installedManifest = await readManifest(target);
+        assert.deepEqual(installedManifest?.adapters, [...expectedAdapters].sort());
 
         const expectedSkills = getSkillsForRole(role);
         if (hasAgents) {

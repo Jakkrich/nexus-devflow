@@ -1,11 +1,17 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import {
+  ADAPTER_SKILLS_PATHS,
+  normalizeLogicalAdapter,
+  VALID_ADAPTERS,
+  type ValidAdapter
+} from "./adapters.js";
 import { findProjectRoot } from "./project-root.js";
 import { readManifest } from "./update.js";
 
 const PROJECT_STATE_SCHEMA_VERSION = 1 as const;
-type ProjectAdapter = "codex" | "claude" | "copilot" | "antigravity" | "opencode";
+type ProjectAdapter = ValidAdapter;
 
 interface ProjectWarning {
   code: "invalid_manifest";
@@ -25,13 +31,7 @@ interface ProjectMetadata {
   warnings: ProjectWarning[];
 }
 
-const ADAPTER_PATHS: Record<ProjectAdapter, string> = {
-  codex: path.join(".agents", "skills"),
-  claude: path.join(".claude", "skills"),
-  copilot: path.join(".agents", "skills"),
-  antigravity: path.join(".agents", "skills"),
-  opencode: path.join(".agents", "skills")
-};
+const ADAPTER_PATHS: Record<ProjectAdapter, string> = ADAPTER_SKILLS_PATHS;
 
 async function readProjectMetadata(
   startPath: string = process.cwd()
@@ -87,8 +87,12 @@ async function detectAdapters(
   manifestAdapters?: readonly string[]
 ): Promise<ProjectAdapter[]> {
   if (manifestAdapters) {
-    const validAdapters: readonly ProjectAdapter[] = ["codex", "claude", "copilot", "antigravity", "opencode"];
-    return validAdapters.filter((adapter) => manifestAdapters.includes(adapter));
+    const normalized = new Set(
+      manifestAdapters
+        .map((adapter) => normalizeLogicalAdapter(adapter))
+        .filter((adapter): adapter is ProjectAdapter => adapter !== null)
+    );
+    return VALID_ADAPTERS.filter((adapter) => normalized.has(adapter));
   }
 
   const adapters: ProjectAdapter[] = [];

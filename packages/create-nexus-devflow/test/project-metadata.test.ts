@@ -60,13 +60,22 @@ test("readProjectMetadata reads metadata from project with manifest", async () =
   }
 });
 
-test("detectAdapters detects opencode adapter from manifest", async () => {
+test("detectAdapters detects opencode, grok, and cursor alias from manifest", async () => {
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "nexus-test-opencode-"));
   try {
     await fs.mkdir(path.join(tempDir, ".agents", "skills"), { recursive: true });
 
-    const adapters = await detectAdapters(tempDir, ["opencode"]);
-    assert.deepEqual(adapters, ["opencode"]);
+    const opencodeAdapters = await detectAdapters(tempDir, ["opencode"]);
+    assert.deepEqual(opencodeAdapters, ["opencode"]);
+
+    const grokAdapters = await detectAdapters(tempDir, ["grok"]);
+    assert.deepEqual(grokAdapters, ["grok"]);
+
+    const cursorAliasAdapters = await detectAdapters(tempDir, ["cursor"]);
+    assert.deepEqual(cursorAliasAdapters, ["grok"]);
+
+    const dedupedAdapters = await detectAdapters(tempDir, ["grok", "cursor", "codex"]);
+    assert.deepEqual(dedupedAdapters, ["codex", "grok"]);
   } finally {
     await fs.rm(tempDir, { recursive: true, force: true });
   }
