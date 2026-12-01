@@ -8,7 +8,9 @@ import { fileURLToPath } from "node:url";
 import { loadCoreSkillInventory } from "../lib/core-skill-inventory.js";
 import {
   buildTrackedIndex,
+  copyFilteredTree,
   loadTrackedRepoIndex,
+  shouldCopyExtrasEntry,
   shouldCopyTemplateEntry
 } from "../scripts/prepare-template.js";
 
@@ -285,6 +287,66 @@ test("sanitizeStarterFiles replaces maintainer plans with clean reference starte
     }
   } finally {
     await fs.rm(tempTemplate, { recursive: true, force: true });
+  }
+});
+
+test("copyFilteredTree copies tracked files and excludes untracked files even with Windows extended paths", async () => {
+  const inventory = await loadCoreSkillInventory(path.join(repoRoot, "agent-bundle.manifest.json"));
+  const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), "devflow-copy-tree-"));
+  const srcRoot = path.join(tempRoot, "repo");
+  const destRoot = path.join(tempRoot, "out");
+
+  try {
+    await fs.mkdir(path.join(srcRoot, ".agents", "skills", "feature"), { recursive: true });
+    await fs.mkdir(path.join(srcRoot, "extras", "skills", "browseros-neo"), { recursive: true });
+    await fs.writeFile(path.join(srcRoot, "AGENTS.md"), "# Agents\n", "utf8");
+    await fs.writeFile(path.join(srcRoot, ".agents", "skills", "feature", "SKILL.md"), "# Feature\n", "utf8");
+    await fs.writeFile(path.join(srcRoot, ".agents", "skills", "feature", "scratch.md"), "# Scratch\n", "utf8");
+    await fs.writeFile(path.join(srcRoot, "extras", "skills", "browseros-neo", "SKILL.md"), "# BrowserOS\n", "utf8");
+    await fs.writeFile(path.join(srcRoot, "extras", "skills", "browseros-neo", "draft.md"), "# Draft\n", "utf8");
+
+    const tracked = buildTrackedIndex([
+      "AGENTS.md",
+      ".agents/skills/feature/SKILL.md",
+      "extras/skills/browseros-neo/SKILL.md"
+    ]);
+
+    const sourceAgents =
+      process.platform === "win32" ? `\\\\?\\${path.join(srcRoot, "AGENTS.md")}` : path.join(srcRoot, "AGENTS.md");
+    const sourceDotAgents =
+      process.platform === "win32" ? `\\\\?\\${path.join(srcRoot, ".agents")}` : path.join(srcRoot, ".agents");
+
+    await copyFilteredTree(sourceAgents, path.join(destRoot, "template", "AGENTS.md"), "AGENTS.md", (n, d) =>
+      shouldCopyTemplateEntry(n, d, inventory, tracked)
+    );
+    await copyFilteredTree(sourceDotAgents, path.join(destRoot, "template", ".agents"), ".agents", (n, d) =>
+      shouldCopyTemplateEntry(n, d, inventory, tracked)
+    );
+    await copyFilteredTree(
+      path.join(srcRoot, "extras", "skills"),
+      path.join(destRoot, "extras", "skills"),
+      "extras/skills",
+      (n, d) => shouldCopyExtrasEntry(n, d, tracked)
+    );
+    await copyFilteredTree(path.join(srcRoot, "MISSING.md"), path.join(destRoot, "template", "MISSING.md"), "MISSING.md", () => true);
+
+    assert.equal(await fs.readFile(path.join(destRoot, "template", "AGENTS.md"), "utf8"), "# Agents\n");
+    assert.equal(
+      await fs.readFile(path.join(destRoot, "template", ".agents", "skills", "feature", "SKILL.md"), "utf8"),
+      "# Feature\n"
+    );
+    assert.equal(
+      await fs.readFile(path.join(destRoot, "extras", "skills", "browseros-neo", "SKILL.md"), "utf8"),
+      "# BrowserOS\n"
+    );
+    await assert.rejects(() => fs.stat(path.join(destRoot, "template", ".agents", "skills", "feature", "scratch.md")), {
+      code: "ENOENT"
+    });
+    await assert.rejects(() => fs.stat(path.join(destRoot, "extras", "skills", "browseros-neo", "draft.md")), {
+      code: "ENOENT"
+    });
+  } finally {
+    await fs.rm(tempRoot, { recursive: true, force: true });
   }
 });
 

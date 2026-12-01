@@ -169,27 +169,63 @@ export function shouldCopyExtrasEntry(
   return isTrackedEntry(normalized, isDirectory, trackedIndex);
 }
 
+export async function copyFilteredTree(
+  sourcePath: string,
+  targetPath: string,
+  normalizedRelPath: string,
+  shouldCopy: (normalized: string, isDirectory: boolean) => boolean
+): Promise<void> {
+  let stat: fsSync.Stats;
+  try {
+    stat = await fs.lstat(sourcePath);
+  } catch (err: unknown) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") {
+      return;
+    }
+    throw err;
+  }
+
+  const isDirectory = stat.isDirectory();
+  if (!shouldCopy(normalizedRelPath, isDirectory)) {
+    return;
+  }
+
+  if (isDirectory) {
+    await fs.mkdir(targetPath, { recursive: true });
+    const children = await fs.readdir(sourcePath, { withFileTypes: true });
+    for (const child of children) {
+      await copyFilteredTree(
+        path.join(sourcePath, child.name),
+        path.join(targetPath, child.name),
+        `${normalizedRelPath}/${child.name}`,
+        shouldCopy
+      );
+    }
+    return;
+  }
+
+  await fs.mkdir(path.dirname(targetPath), { recursive: true });
+  if (stat.isSymbolicLink()) {
+    const linkTarget = await fs.readlink(sourcePath);
+    await fs.symlink(linkTarget, targetPath);
+    return;
+  }
+
+  await fs.copyFile(sourcePath, targetPath);
+}
+
 async function copyEntry(
   entry: string,
   inventory: CoreSkillInventory,
   trackedIndex: TrackedIndex | null
 ): Promise<void> {
-  const source = path.join(repoRoot, entry);
-  const target = path.join(templateRoot, entry);
-  try {
-    await fs.cp(source, target, {
-      recursive: true,
-      filter: (src) => {
-        const normalized = path.relative(repoRoot, src).replace(/\\/g, "/");
-        const isDirectory = fsSync.lstatSync(src).isDirectory();
-        return shouldCopyTemplateEntry(normalized, isDirectory, inventory, trackedIndex);
-      }
-    });
-  } catch (err: unknown) {
-    if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
-      throw err;
-    }
-  }
+  await copyFilteredTree(
+    path.join(repoRoot, entry),
+    path.join(templateRoot, entry),
+    entry.replace(/\\/g, "/"),
+    (normalized, isDirectory) =>
+      shouldCopyTemplateEntry(normalized, isDirectory, inventory, trackedIndex)
+  );
 }
 
 async function ensureEmptyDirectories(): Promise<void> {
@@ -327,22 +363,12 @@ This master ledger tracks all released delivery runs, milestones, and rollbacks 
 }
 
 async function copyExtrasSkills(trackedIndex: TrackedIndex | null): Promise<void> {
-  const source = path.join(repoRoot, "extras", "skills");
-  const target = path.join(extrasRoot, "skills");
-  try {
-    await fs.cp(source, target, {
-      recursive: true,
-      filter: (src) => {
-        const normalized = path.relative(repoRoot, src).replace(/\\/g, "/");
-        const isDirectory = fsSync.lstatSync(src).isDirectory();
-        return shouldCopyExtrasEntry(normalized, isDirectory, trackedIndex);
-      }
-    });
-  } catch (err: unknown) {
-    if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
-      throw err;
-    }
-  }
+  await copyFilteredTree(
+    path.join(repoRoot, "extras", "skills"),
+    path.join(extrasRoot, "skills"),
+    "extras/skills",
+    (normalized, isDirectory) => shouldCopyExtrasEntry(normalized, isDirectory, trackedIndex)
+  );
 }
 
 async function main() {
