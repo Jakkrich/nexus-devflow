@@ -14,7 +14,7 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 | Field | Value |
 |---|---|
 | Repository / Owner | `Jakkrich/nexus-devflow` (active branch `main`) |
-| Last known commit | `6d2846a` (Feature `133` Wave 1 complete + Web Docs v3.1.0 sync, completeness automation & QoL on `main`) |
+| Last known commit | `38f7cea` (`v3.1.1` release + Windows Node 20 `tsx --test` glob fix pending commit on `main`) |
 | Runtime / Stack | TypeScript + Node.js `>=18.17` + ESM CLI (`@jakkrichm/create-nexus-devflow`, `nexus-devflow`) + Markdown adapter skills |
 | Build command | `npm run sync:adapters && npm --prefix packages/create-nexus-devflow run prepack` |
 | Test / Verify command | `npm run check && npm run check:static && npm run check:budgets && npm run validate:docs && npm test && npm run verify:update-resilience && npm run test:browser && npm run check:release` |
@@ -62,6 +62,12 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 ---
 
 ## 6. Recent Handoffs / Change Log (newest at top)
+
+### 2026-12-01 · Antigravity · Fix Windows Node 20 `tsx --test` Glob Failure (`main`)
+- **What:** Added [scripts/run-tsx-tests.mjs](scripts/run-tsx-tests.mjs) to expand directory targets into explicit sorted `*.test.*` file paths before invoking `tsx/cli --test`; updated `packages/create-nexus-devflow/package.json` (`test`) and `package.json` (`test:tooling`) to pass directories instead of unexpanded shell globs (`test/*.test.ts`, `scripts/test/*.test.ts`), and added unit + execution tests in [scripts/test/run-tsx-tests.test.ts](scripts/test/run-tsx-tests.test.ts).
+- **Why:** On Windows (`cmd.exe`) with Node 20 (`node --test` lacks glob support before Node 21), `tsx --test --test-concurrency=1 test/*.test.ts` passed literal `test/*.test.ts` and failed CI (`Validate DevFlow / windows-latest / Node 20`).
+- **Verification:** `npm run check`, `npm test`, `npm --prefix packages/create-nexus-devflow run check:pack`, and `npm run check:release` after final edit.
+- **Pending / Notes for next agent:** Ready for review/commit on `main`; no active lock.
 
 ### 2026-11-30 · Antigravity · Getting Started & File Reference Docs Refinement (`main`)
 - **What:** Updated [scripts/data/start-pages.ts](scripts/data/start-pages.ts), [scripts/data/reference-pages.ts](scripts/data/reference-pages.ts), [docs/index.html](docs/index.html), and [e2e/docs-site.spec.ts](e2e/docs-site.spec.ts) to remove the "Scaffold the application" step so setup starts directly at `npx nexus-devflow`, added the full Post-Install Folder Structure (`AGENTS.md`, `CLAUDE.md`, `AI_HANDOFF.md`, `.agents/skills/`, `.claude/skills/`, `.nexus/nexus-devflow.json`, `devflow/`) to `getting-started` and `file-reference`, and added a dedicated `AI_HANDOFF.md` (§0–§6 + Update/Uninstall Immunity) guide section; rebuilt all 42 pages via `npm run build:docs`.
