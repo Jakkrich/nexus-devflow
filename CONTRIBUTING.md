@@ -39,6 +39,39 @@ When you write a test or script that invokes the installer, run
 `prepare-template` first so the template exists at the time the installer
 executes.
 
+## Isolate each task in its own worktree
+
+Run every task in a separate Git worktree, so concurrent work never shares a
+working tree. The rules come from an enforced guard, not a preference:
+`evaluateWorktreeGuard` in
+`packages/create-nexus-devflow/lib/branch-context.ts:671` refuses to start a run
+when a target branch is already checked out in a sibling worktree, or when the
+same checkout already holds an active run.
+
+1. **One `task_key`, one branch, one worktree.** Name the branch after the
+   `task_key` (for example `task_key` `DEVFLOW-EXAMPLE` uses branch
+   `feat/devflow-example`) and never reuse either for a second task.
+2. **Use the standard path.** Put the worktree at
+   `D:\devtools\nexus-devflow-wt\<task-key>` on Windows, or the equivalent
+   `<parent>/nexus-devflow-wt/<task-key>` layout on other operating systems.
+3. **Never edit the main checkout.** Create the worktree from the newest commit
+   on `main` (`git worktree add -b <branch> <path> <commit>`), and make every
+   change inside that worktree instead of the main checkout.
+4. **Never share a worktree between two tasks.** A second task gets a second
+   worktree; the guard reports `branch_checked_out_in_sibling_worktree` when a
+   branch is already active elsewhere.
+5. **Commit in your own task branch before asking for review.** Leave the
+   worktree clean (`git status --porcelain` prints nothing) so the reviewer can
+   check exactly one commit.
+6. **Keep other worktrees alone.** Treat worktrees you did not create as
+   read-only, and never stage or commit files left behind in the main checkout
+   by another task.
+
+```bash
+git worktree add -b feat/devflow-example ..\nexus-devflow-wt\DEVFLOW-EXAMPLE main
+git -C ..\nexus-devflow-wt\DEVFLOW-EXAMPLE status --porcelain
+```
+
 ## Development Workflow
 
 - Workflow skills live in `.agents/skills/<skill>/SKILL.md`.
