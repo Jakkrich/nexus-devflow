@@ -19,21 +19,30 @@ Thank you for helping improve Nexus-DevFlow!
 
 `npm run check` runs the package smoke test, which calls `npm pack` inside
 `packages/create-nexus-devflow`. That package declares a `postpack` hook that
-runs `clean-template` and removes `packages/create-nexus-devflow/template/`. A
+runs `clean-template`, which deletes the generated build artifacts
+`packages/create-nexus-devflow/template/` and
+`packages/create-nexus-devflow/extras/` (`scripts/clean-template.ts:8,12`). A
 direct `npm pack` or `npm run check` in that folder has the same effect.
 
-After either command, restore the template before testing the CLI `init`
+After either command, restore both artifacts before testing the CLI `init`
 command locally:
 
 ```bash
 npm --prefix packages/create-nexus-devflow run prepare-template
 ```
 
+`prepare-template` rebuilds `template/` and recreates `extras/` through
+`copyExtrasSkills` (`scripts/prepare-template.ts:365`, called at line 387,
+after clearing `extrasRoot` at line 380).
+
 If you skip it, the installer fails with:
 
 ```text
 Installer template is missing. Run `npm run prepare-template` before local testing.
 ```
+
+This message comes from the install path inside `main` in
+`packages/create-nexus-devflow/bin/create-nexus-devflow.ts:574`.
 
 When you write a test or script that invokes the installer, run
 `prepare-template` first so the template exists at the time the installer
