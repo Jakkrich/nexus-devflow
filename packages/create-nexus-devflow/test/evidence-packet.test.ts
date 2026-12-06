@@ -492,3 +492,50 @@ test("packet recorded on a dirty tree stays reusable once the relevant content i
 });
 
 
+
+test("record + status committed in one commit keeps the packet reusable for /complete", async () => {
+  const dir = await makeGitProject();
+  try {
+    const specDir = path.join(dir, "devflow", "context", "001-demo");
+    await fs.mkdir(specDir, { recursive: true });
+    const specPath = path.join(specDir, "spec.md");
+    await fs.writeFile(
+      specPath,
+      "# Spec\n\n**Status:** active\n\n## Checklist\n- [x] Task 1\n",
+      "utf8"
+    );
+    const run = async (args: string[]): Promise<void> => {
+      const { execFile } = await import("node:child_process");
+      const { promisify } = await import("node:util");
+      await promisify(execFile)("git", ["-C", dir, ...args], { encoding: "utf8" });
+    };
+    await run(["add", "-A"]);
+    await run(["commit", "-q", "-m", "feat: spec"]);
+
+    // The documented loop: record the gate, write the verdict, commit both together.
+    await recordCommitCheck(dir, {
+      command: "npm run check",
+      outcome: "pass",
+      criteria: ["AC-1"],
+      artifactPaths: ["devflow/reports/001-demo/verify.log"],
+      runId: "001-demo"
+    });
+    const spec = await fs.readFile(specPath, "utf8");
+    await fs.writeFile(specPath, spec.replace("**Status:** active", "**Status:** verified"), "utf8");
+    await run(["add", "-A"]);
+    await run(["commit", "-q", "-m", "chore(001-demo): record verification evidence and status"]);
+
+    const snapshot = await readCommitSnapshot(dir);
+    assert.equal(snapshot.hasUncommittedChanges, false);
+
+    const reuse = await evaluateReuseForCommand(dir, {
+      command: "npm run check",
+      criteria: ["AC-1"],
+      runId: "001-demo"
+    });
+    assert.equal(reuse.reusable, true, `expected reuse, got ${reuse.reason}`);
+    assert.equal(reuse.reason, "matched_clean_commit");
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});

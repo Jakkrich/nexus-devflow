@@ -131,12 +131,27 @@ Give a short, honest verdict, one line per checklist item:
 
 Then state the bottom line and **Evidence Packet Summary** (recording `commit` / `HEAD`, exact `command`, `outcome`, covered `criteria`, and persisted `artifactPaths` under `devflow/reports/{xxx-slug}/` as the single reference point): are all the feature's done-whens proven, or not yet.
 
-- All proven -> update only the `**Status:**` line in
-  `devflow/context/{xxx-slug}/spec.md` to `verified`, then say it is ready for
+**Write the status as part of the evidence record, not as a loose edit afterwards.** Record the packet and set the spec `**Status:**` line in the same step, then commit both together:
+
+```text
+# 1. record the gate result (writes devflow/reports/{xxx-slug}/evidence.json)
+npx nexus-devflow evidence record --run-id {xxx-slug} --command "<exact command>" \
+  --outcome pass --criteria <AC-1,AC-2> --artifact devflow/reports/{xxx-slug}/<proof file>
+
+# 2. write the verdict into the spec, then commit evidence + spec + proof in ONE commit
+#    devflow/context/{xxx-slug}/spec.md  ->  **Status:** verified | verification failed | verification incomplete
+git add devflow/reports/{xxx-slug}/ devflow/context/{xxx-slug}/spec.md
+git commit -m "chore({xxx-slug}): record verification evidence and status"
+```
+
+A packet plus a separate uncommitted status write is the shape that used to force `/complete` to re-run the gate; committing them together is what makes `/complete` reuse the same packet.
+
+- All proven -> set the `**Status:**` line in
+  `devflow/context/{xxx-slug}/spec.md` to `verified` in that same commit, then say it is ready for
   `/complete`.
-- Anything failed -> update only that status line to `verification failed`, then
-  hand back to `/implement`; name what to fix. Do not fix it here.
-- Anything unverifiable -> update only that status line to `verification
+- Anything failed -> set only that status line to `verification failed` in that
+  same commit, then hand back to `/implement`; name what to fix. Do not fix it here.
+- Anything unverifiable -> set only that status line to `verification
   incomplete`, then say why; never report it as a pass.
 
 The status-line update is generated workflow state, not a product-source edit.
