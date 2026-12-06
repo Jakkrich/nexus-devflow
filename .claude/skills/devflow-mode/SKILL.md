@@ -1,6 +1,6 @@
 ---
 name: devflow-mode
-description: "[devflow] Autonomous Coordinator mode, playbook router (feature, bug-fix, refactor, discovery), isolated subagent orchestration, and continuous build-plan queue (--all / --max / --merge). Use for /devflow-mode (legacy aliases: /autopilot, /continuous)."
+description: "[devflow] Autonomous Coordinator mode, playbook router (feature, bug-fix, refactor, discovery, visual-parity, perf-issue), isolated subagent orchestration, and continuous build-plan queue (--all / --max / --merge). Use for /devflow-mode (legacy aliases: /autopilot, /continuous)."
 argument-hint: "[<task | build-plan-id | resume | fix \"...\">] [--all] [--max <N>] [--merge]"
 ---
 
@@ -21,12 +21,14 @@ argument-hint: "[<task | build-plan-id | resume | fix \"...\">] [--all] [--max <
 3. **Worktree Isolation for Writers**: Every file-writing builder or repair subagent operates in its own isolated git worktree (`Workspace: "share"`, `isolation: "worktree"`, or `git worktree add`). Never share a working tree across concurrent writers.
 4. **Independent Verification & Prove-It-Works**: Builders never approve their own work. Claims require observed execution (`verify-layers`, real-app `verify` driver skill or `/check`, and `audit independent current` outputs).
 5. **Cross-IDE Runtime Portability**: Read `reference/platform-adapters.md` before dispatching subagents.
+6. **One Routing Rule Set**: `reference/routing.md` is the only place the next-action/stop rules live; `devflow-help` reads the same file. Never restate or fork those rules in this skill or a playbook — presentation wording may differ, the chosen command and stop decision may not.
 
 ---
 
 ## Step 1 - Resolve Config & Tier
 
-Read `devflow/config.json` (fallback to built-in defaults if absent; stop and route to `/devflow-help doctor` if invalid):
+Read `devflow/config.json` (fallback to built-in defaults if absent; stop and route to `/devflow-help doctor` if invalid).
+The **next step decision** is not made here: `reference/routing.md` owns it (preconditions → active-run table → idle table). This step only gathers the inputs that routing and the chosen playbook read.
 - **`execution.tier`** (`"auto" | "docs" | "standard" | "high-risk"`, default `"auto"`):
   - `docs`: documentation/markdown-only -> static checks + link validation.
   - `standard`: 1-3 modules -> spec -> isolated Builder (TDD) -> `verify-layers` + `verify`/`/check` -> Evidence Packet.
@@ -39,6 +41,8 @@ Read `devflow/config.json` (fallback to built-in defaults if absent; stop and ro
 
 ## Step 2 - Match & Load a Playbook
 
+Decide *where the work stands and what runs next* with `reference/routing.md` — never from memory or from a second copy of the rules. Then pick the playbook for the work itself:
+
 Pick one playbook from `playbooks/` and copy its numbered steps into your task checklist (mark any skipped step with `skip: <reason>`):
 
 | Task Shape | Playbook | When to Use |
@@ -48,6 +52,8 @@ Pick one playbook from `playbooks/` and copy its numbered steps into your task c
 | Structural cleanup / debt | `playbooks/refactor.md` | Behavior-preserving code deepening or dead-code deletion |
 | Architecture / pre-flight exploration | `playbooks/discovery.md` | Broad trade-offs, ADRs, glossary alignment (read-only/docs) |
 | Continuous build-plan queue | `playbooks/autonomous-queue.md` | Invoked with `--all`, `--max <N>`, `--merge` (or legacy `/autopilot --all`, `/continuous`) |
+| UI parity / pixel difference | `playbooks/visual-parity.md` | Matching a reference surface; the baseline diff must reach zero, not "looks close" |
+| Performance regression / slow path | `playbooks/perf-issue.md` | A measured slow path needing a numeric before/after delta, cheapest fix first |
 
 If `devflow/playbooks/*.md`, `.agents/playbooks/*.md`, or `~/.agents/playbooks/*.md` extends any bundled playbook with `extends:`, run `node .agents/skills/devflow-mode/scripts/check-playbooks.mjs` first (prefer `devflow/playbooks/` for project extensions, or prefix `devflow:` / `namespace: devflow` inside shared `.agents/playbooks/`), report any broken anchor, and apply valid `**After**` / `**Before**` / `**Replace**` / `**In**` adjustments.
 
@@ -55,7 +61,7 @@ If `devflow/playbooks/*.md`, `.agents/playbooks/*.md`, or `~/.agents/playbooks/*
 
 ## Step 3 - Final Delivery Gate (`option-a-evidence-packet`)
 
-Unless running `playbooks/autonomous-queue.md` with `--all` or `--merge` (which squash-merges locally onto `main` while still forbidding remote pushes), stop on `feature/{xxx-slug}` and present the **Evidence Packet**:
+Unless running `playbooks/autonomous-queue.md` with `--merge` (which squash-merges verified items locally onto `main` while still forbidding remote pushes; `--all` alone never merges), stop on `feature/{xxx-slug}` and present the **Evidence Packet**:
 - Branch name and `execution.tier` used
 - Summary of changes grouped by file/area
 - Exact verification commands run, exit codes, and proof artifact paths under `devflow/reports/{run-id}/`

@@ -2,6 +2,8 @@
 
 **Coordinator owns design, 3-Pillars state (`spec.md`, `build-plan.md`, `findings.md`), verification, and verdict. Delegate implementation to isolated worktree subagents.**
 
+**Entry point:** before step 1, take the current state and next command from `../reference/routing.md` (the single routing rule set shared with `/devflow-help`). This playbook only describes how to execute a step, never which step is next.
+
 1. Trace the affected subsystem and load `devflow/context/project-overview.md` plus `devflow/build-plan.md`.
 2. Initialize `devflow/context/{xxx-slug}/spec.md` (`stage.md`, `findings.md`) via `/feature`; proceed autonomously when `execution.autoApproveSpec` is `true` and all 4 pre-flight gates pass.
 3. For multi-shape or boundary-crossing designs (`execution.tier: "high-risk"` or ambiguous architecture), run `/explore` or `/prototype` before locking contracts.
@@ -12,4 +14,4 @@
    - Lane 2: Project `verify` driver skill (or `/check`) on the real surface with artifacts saved to `devflow/reports/{run-id}/`.
    - Lane 3: `audit independent current` keeping only findings reproduced by an actual run.
 7. Auto-repair confirmed in-scope P0/P1 findings via a fresh repair subagent and re-verify (up to `continuous.maxRepairAttempts`, default `2`).
-8. Stop at **Option A Final Human Delivery Gate** (`delivery.gate: "option-a-evidence-packet"`): present branch, diff summary, lane verdicts, proof artifact paths, and exact rerun commands for `/complete`.
+8. Stop at **Option A Final Human Delivery Gate** (`delivery.gate: "option-a-evidence-packet"`): present one single **Evidence Packet** per commit (`commit`/`HEAD`, exact commands, outcomes, covered criteria, and proof artifact paths) so `/check` and `/complete` reuse verified clean-commit checks without re-running or duplicating reports (while keeping `audit independent current` separate).

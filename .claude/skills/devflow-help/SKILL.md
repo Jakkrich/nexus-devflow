@@ -31,12 +31,9 @@ Inspect current workspace state silently before answering:
 Answer concisely by category (**Get set up**, **Start a task with `/devflow-mode`**, **Pick a skill or playbook**, **Fix a stuck run**, or **Customize playbooks via `devflow/playbooks/` or `.agents/playbooks/`**), link the relevant `SKILL.md` or playbook, and hand the user **one concrete copy-paste prompt** tailored to their current workspace state.
 
 ### Routing by Task Nature (`devflow-mode` vs `feature`)
-- **Default -> `/devflow-mode`** (`/devflow-mode <id | "task">` or `/devflow-mode --all`): Recommend for build-ready `build-plan.md` items, bug fixes, refactors, or continuous queues that fit a single reviewable unit. Never output an ambiguous `"/devflow-mode or /feature"` pair — pick one command and give a 1-line reason.
-- **Spec Workbench -> `/feature`** (`/feature <id>` or `/feature <id> --preview`): Recommend instead of `/devflow-mode` **only** when task nature matches one of 4 signals:
-  1. **Oversized / Needs Slicing**: Next `build-plan.md` item spans multiple subsystems/journeys and needs splitting into `Na`, `Nb`, `Nc` sub-features first (`/feature <id> --preview` for read-only sizing, or `/feature <id>` to split & spec).
-  2. **Spec-Ahead / Multi-Run Grooming**: User wants to draft `spec.md` across multiple items ahead of time or lock cross-module contracts/schemas before coding.
-  3. **Taste-Heavy UI/UX or Fuzzy Rules Without Reference**: UI feature with no `prototypes/` or visual reference yet, or nuanced business rules where misinterpretation would waste subagent/swarm tokens (lock `spec.md` first, or `/prototype` for mockups).
-  4. **Guided / Micro-Slice / Pairing**: Config sets `execution.autoApproveSpec: false` or `workflow.stepReview: "every"`, or a tiny 1–2 file tweak / unfamiliar module where the user wants inline step-by-step control (`/feature <id>` -> `/implement`).
+Both commands pick the next step from `../devflow-mode/reference/routing.md` (idle rows + the Spec Workbench signals in its §4). Do not restate those rules here: read the file, apply its idle row, and speak the result in your own words with a one-line reason.
+
+Guidance for this skill only — never output an ambiguous `"/devflow-mode or /feature"` pair: choose the row's command and name the single signal that chose it.
 
 ---
 
@@ -53,13 +50,9 @@ Gather without dumping full files:
 Keep product names, ticket keys, and business impact; strip file paths and code minutiae (Slack TL;DR <80 words, Async Standup 1-2 lines, or Written Status).
 
 ### Output Shape & Next-Action Priority
-Print concise labels (`Status`, `Plans`, `Current work`, `Findings`, `Git`, optional `Watch:`, `Next action:`). Pick one exact next action in order:
-1. Invalid `devflow/config.json` or malformed `run.json` -> `/devflow-help doctor`
-2. Missing/stale/oversized overview with no active run -> `/overview`
-3. Active spec with unchecked steps -> `/implement [id]` when `stage.md` names `/implement`, `execution.autoApproveSpec` is `false`, or `workflow.stepReview` is `"every"`; otherwise `/devflow-mode [id]`
-4. All steps checked: `/check [id]` if proof missing; `/implement [id]` for `open` P0/P1; `/audit` for `fixed` P0/P1; `/audit independent current` if gate unsatisfied; otherwise `/complete [id]`
-5. No active run and unchecked build-plan items remain -> `/devflow-mode` (default), or `/feature <id>` (or `--preview`) only when the next item matches a Spec Workbench task-nature signal above (oversized/needs split, spec-ahead, taste-heavy UI without reference, or guided config)
-6. All items checked -> milestone complete.
+Print concise labels (`Status`, `Plans`, `Current work`, `Findings`, `Git`, optional `Watch:`, `Next action:`).
+
+**Do not restate routing rules here.** Read `../devflow-mode/reference/routing.md` and report its row for the current state — preconditions first, then the active-run table, then the idle table. Two preconditions are this skill's own repair hand-offs: an invalid `devflow/config.json` or malformed `devflow/.state/run.json` sends the user to `/devflow-help doctor`, and an idle workspace with a missing/stale/oversized overview sends them to `/overview`. When `npx nexus-devflow status --json` is available, its `nextAction.command` / `nextAction.reason` is the same decision; report that verbatim rather than re-deriving it. Name the single next command and, when the row is a stop row, say that a human decision is required next. Never emit an ambiguous pair of commands.
 
 ---
 

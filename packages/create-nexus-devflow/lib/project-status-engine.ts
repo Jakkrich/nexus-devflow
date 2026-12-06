@@ -216,6 +216,50 @@ export class ProjectStatusEngine {
   } catch {}
 
   const evidence = classifyWorkEvidence(currentWork, findings, review, stageMarkdown);
+
+  // Preconditions from reference/routing.md: invalid config and an unusable
+  // overview must outrank any stage decision, for every caller (status/help/mode).
+  const configInvalid = config.state === "invalid";
+  let overviewState: "missing" | "stale" | "oversized" | "fresh" | null = null;
+  try {
+    const { runOverviewCheck } = await import("./overview-integrity.js");
+    const overview = await runOverviewCheck(metadata.project.root);
+    if (overview && typeof overview === "object" && typeof overview.status === "string") {
+      if (overview.status === "oversized") {
+        overviewState = "oversized";
+      } else if (overview.status === "fresh") {
+        overviewState = "fresh";
+      } else if (overview.status === "missing_file") {
+        // `missing_file` also covers missing planning docs, which /overview cannot fix.
+        const overviewExists = await fs
+          .stat(path.join(metadata.project.root, "devflow", "context", "project-overview.md"))
+          .then((stat) => stat.isFile())
+          .catch(() => false);
+        const planningReady = await Promise.all(
+          ["project-plan.md", "build-plan.md"].map((name) =>
+            fs
+              .stat(path.join(metadata.project.root, "devflow", name))
+              .then((stat) => stat.isFile())
+              .catch(() => false)
+          )
+        ).then((results) => results.every(Boolean));
+        overviewState = !overviewExists && planningReady ? "missing" : null;
+      } else if (
+        overview.status === "stale_hash" ||
+        overview.status === "missing_hash" ||
+        overview.status === "uncompiled_stub" ||
+        overview.status === "placeholder_leak"
+      ) {
+        overviewState = "stale";
+      } else {
+        // planning_invalid: /overview cannot succeed yet, so routing has no opinion.
+        overviewState = null;
+      }
+    }
+  } catch {
+    overviewState = null;
+  }
+
   const warnings: StatusWarning[] = [
     ...metadata.warnings,
     ...config.warnings,
@@ -242,7 +286,9 @@ export class ProjectStatusEngine {
     evidence,
     completion,
     config.values,
-    onboardingRequired
+    onboardingRequired,
+    configInvalid,
+    overviewState
   );
 
   return {
@@ -781,8 +827,17 @@ function selectNextAction(
   evidence?: WorkEvidence,
   completion?: StatusCompletion,
   config?: ProjectConfig,
-  onboardingRequired = false
+  onboardingRequired = false,
+  configInvalid = false,
+  overviewState?: "missing" | "stale" | "oversized" | "fresh" | null
 ): StatusNextAction {
+  if (configInvalid) {
+    return {
+      command: "/devflow-help doctor",
+      reason: "devflow/config.json is invalid. A human must correct the file before any stage can be trusted."
+    };
+  }
+
   if (currentWork.state === "malformed") {
     return {
       command: "/devflow-help doctor",
@@ -790,6 +845,15 @@ function selectNextAction(
     };
   }
 
+  if (
+    currentWork.state === "idle" &&
+    (overviewState === "missing" || overviewState === "stale" || overviewState === "oversized")
+  ) {
+    return {
+      command: "/overview",
+      reason: "project-overview.md is missing, stale, or oversized. Regenerate it before choosing the next stage."
+    };
+  }
   if (currentWork.state === "active" && evidence) {
     if (evidence.recordFaults.length > 0) {
       return {

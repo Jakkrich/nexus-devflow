@@ -438,7 +438,7 @@
   },
   {
     "title": "CLI Commands Reference (คู่มือคำสั่ง CLI ครบทุกคำสั่ง)",
-    "description": "อ้างอิงทุกคำสั่งย่อยและแฟล็กเฉพาะทางใน create-nexus-devflow ตั้งแต่ doctor, idea, findings, check-gate, verify-layers, overview, complete, hook, skill จนถึง archive",
+    "description": "อ้างอิงทุกคำสั่งย่อยและแฟล็กเฉพาะทางใน create-nexus-devflow ตั้งแต่ doctor, idea, findings, check-gate, verify-layers, evidence, overview, complete, hook, skill จนถึง archive",
     "section": "CLI",
     "slug": "cli/commands",
     "href": "../cli/commands/",

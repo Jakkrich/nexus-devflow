@@ -157,12 +157,29 @@ A packet plus a separate uncommitted status write is the shape that used to forc
 The status-line update is generated workflow state, not a product-source edit.
 Do not change the spec, checkboxes, findings, or product files from `/check`.
 
+## Evidence kinds
+
+A done-when can be proven in one of three ways. Name which kind proves each
+criterion, and record the artifact that carries it:
+
+| Kind | What proves it | Artifact under `devflow/reports/{xxx-slug}/` |
+| :--- | :--- | :--- |
+| logic | A test or assertion exercising the code path | test output, `verify-layers.json` |
+| live | The real running surface, driven by the `verify` CLI (`/check` Step 2–3) | transcripts, screenshots, response snapshots |
+| evidence | A recorded artifact compared against a baseline — visual parity diff, performance trace, benchmark numbers | `visual-parity/` diff, `perf/` traces with before/after numbers |
+
+Logic evidence alone cannot prove a visual or performance claim: a green unit
+test does not show a pixel matched or a path got faster. Pick the kind that
+matches the promise. When the artifact belongs to a visual-parity or
+performance run, the owning playbook (`devflow-mode/playbooks/visual-parity.md`,
+`devflow-mode/playbooks/perf-issue.md`) defines the exact artifact and the pass
+condition.
+
 ## Rules
 
 - **Observe product behavior, don't repair it.** `/check` changes only the
   current spec's status line as described above. It never edits product source,
-  commits, or merges. Fixing is `/implement`'s job.
-- **Evidence or it didn't happen.** Every `pass` is backed by something observed -
+  commits, or merges. Fixing is `/implement`'s job.- **Evidence or it didn't happen.** Every `pass` is backed by something observed -
   a screenshot, output, a response. No assumed passes from reading the code.
 - **Honest over green.** "Couldn't verify" and "failed" are valid, useful results.
   Faking a pass defeats the entire gate.
