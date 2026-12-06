@@ -144,6 +144,21 @@ test("115c & 131b core skills expose Adaptive /feature, 2-Track /debug, devflow-
   assert.match(devflowMode, /autonomous-queue\.md/);
   assert.doesNotMatch(devflowMode, /(?<![\w.])\/try(?![-\w])/);
 
+  // Single Evidence Packet per commit must be wired into /check and /complete.
+  const verifyRef = fs.readFileSync(
+    path.join(agentsSkillsRoot, "check", "reference", "verify.md"),
+    "utf8"
+  );
+  assert.match(verifyRef, /evidence\.json/);
+  assert.match(verifyRef, /npx nexus-devflow evidence record/);
+  assert.match(verifyRef, /npx nexus-devflow evidence reuse/);
+  assert.match(verifyRef, /npm test` cannot substitute for `npm run check/i);
+
+  const completeSkill = fs.readFileSync(path.join(agentsSkillsRoot, "complete", "SKILL.md"), "utf8");
+  assert.match(completeSkill, /evidence\.json/);
+  assert.match(completeSkill, /npx nexus-devflow evidence reuse/);
+  assert.match(completeSkill, /Never use automated checks to substitute for the independent reviewer gate/);
+
   const workflow = fs.readFileSync(path.join(repoRoot, "devflow", "workflow.md"), "utf8");
   assert.doesNotMatch(workflow, /\/devflow-doctor|\/devflow-status|\/continuous\b/);
 });

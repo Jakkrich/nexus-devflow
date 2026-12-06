@@ -222,6 +222,51 @@ test("parseArgs supports verify-layers CLI command", () => {
   assert.equal(options.dryRun, true);
 });
 
+test("parseArgs routes evidence record/reuse with command, outcome, criteria, and artifacts", () => {
+  const record = parseArgs([
+    "evidence",
+    "record",
+    "./my-app",
+    "--run-id",
+    "133b-demo",
+    "--command",
+    "npm run check",
+    "--outcome",
+    "incomplete",
+    "--criteria",
+    "AC-1, AC-2",
+    "--artifact",
+    "devflow/reports/133b-demo/verify-layers.json",
+    "--artifact",
+    "devflow/reports/133b-demo/verify.log"
+  ]);
+  assert.equal(record.command, "evidence");
+  assert.equal(record.subcommandAction, "record");
+  assert.equal(record.target, "./my-app");
+  assert.equal(record.runId, "133b-demo");
+  assert.equal(record.evidenceCommand, "npm run check");
+  assert.equal(record.evidenceOutcome, "incomplete");
+  assert.deepEqual(record.evidenceCriteria, ["AC-1", "AC-2"]);
+  assert.deepEqual(record.evidenceArtifacts, [
+    "devflow/reports/133b-demo/verify-layers.json",
+    "devflow/reports/133b-demo/verify.log"
+  ]);
+
+  const reuse = parseArgs(["evidence", "reuse", "--command", "npm test", "--json"]);
+  assert.equal(reuse.command, "evidence");
+  assert.equal(reuse.subcommandAction, "reuse");
+  assert.equal(reuse.evidenceCommand, "npm test");
+  assert.equal(reuse.evidenceOutcome, "pass");
+  assert.equal(reuse.json, true);
+
+  // `check` is accepted as a reuse alias, and a bare `evidence` defaults to reuse.
+  assert.equal(parseArgs(["evidence", "check", "--command", "npm test"]).subcommandAction, "reuse");
+  assert.equal(parseArgs(["evidence"]).subcommandAction, "reuse");
+
+  assert.throws(() => parseArgs(["evidence", "bogus"]), /Unknown evidence action/);
+  assert.throws(() => parseArgs(["evidence", "record", "--outcome", "maybe"]), /--outcome must be/);
+});
+
 test("DevFlow repository formal guard triggers only when branch-context, run-state, or formal files change", () => {
   const repoRoot = path.resolve(import.meta.dirname, "../../..");
 

@@ -20,7 +20,7 @@ export const CLI_PAGES: DocPage[] = [
               <tr><td><strong>Setup &amp; Lifecycle</strong></td><td><code>install</code> (ค่าเริ่มต้น), <code>update</code>, <code>uninstall</code> / <code>eject</code></td><td>ติดตั้ง อัปเดตแบบไม่ทับงานผู้ใช้ และถอด DevFlow ออกจากโปรเจกต์</td></tr>
               <tr><td><strong>Observability</strong></td><td><code>status</code>, <code>doctor</code>, <code>archive</code></td><td>ดูสถานะโปรเจกต์/Multi-Run ตรวจสุขภาพไฟล์ และสรุปประวัติ Archive</td></tr>
               <tr><td><strong>Backlog &amp; Ledger</strong></td><td><code>idea</code> / <code>ideas</code>, <code>findings</code></td><td>บันทึกและจัดการรายการใน <code>devflow/ideas.md</code> และ <code>findings.md</code></td></tr>
-              <tr><td><strong>Quality &amp; Integrity Gates</strong></td><td><code>check-gate</code>, <code>verify-layers</code>, <code>overview</code>, <code>complete</code>, <code>hook</code></td><td>ตรวจ CI Gate, 3-layer code check, stamp/check overview, complete archive และ Git hooks</td></tr>
+              <tr><td><strong>Quality &amp; Integrity Gates</strong></td><td><code>check-gate</code>, <code>verify-layers</code>, <code>evidence</code>, <code>overview</code>, <code>complete</code>, <code>hook</code></td><td>ตรวจ CI Gate, 3-layer code check, Evidence Packet ต่อ commit, stamp/check overview, complete archive และ Git hooks</td></tr>
               <tr><td><strong>Extensions &amp; Agent Bridge</strong></td><td><code>skill</code> / <code>skills</code>, <code>mcp</code></td><td>จัดการ Opt-in Extras/3rd-party skills และเปิด MCP JSON-RPC stdio server</td></tr>
             </tbody>
           </table>
@@ -54,7 +54,7 @@ export const CLI_PAGES: DocPage[] = [
     slug: 'cli/commands',
     category: 'CLI',
     title: 'CLI Commands Reference (คู่มือคำสั่ง CLI ครบทุกคำสั่ง)',
-    lead: 'อ้างอิงทุกคำสั่งย่อยและแฟล็กเฉพาะทางใน create-nexus-devflow ตั้งแต่ doctor, idea, findings, check-gate, verify-layers, overview, complete, hook, skill จนถึง archive',
+    lead: 'อ้างอิงทุกคำสั่งย่อยและแฟล็กเฉพาะทางใน create-nexus-devflow ตั้งแต่ doctor, idea, findings, check-gate, verify-layers, evidence, overview, complete, hook, skill จนถึง archive',
     pills: ['CLI', 'Commands', 'Doctor', 'VerifyLayers', 'Overview', 'Complete', 'Hook', 'Skill'],
     sections: [
       {
@@ -139,6 +139,16 @@ npx nexus-devflow archive stats</code></pre>
                 <td>ตรวจ 3 ชั้นแบบ fail-fast ตามภาษาไฟล์ที่แก้: Layer 1 Lint/Typecheck ➔ Layer 2 Tests ➔ Layer 3 TLA+/Lean formal check</td>
               </tr>
               <tr>
+                <td><code>evidence</code></td>
+                <td><code>record|reuse [dir]</code>, <code>[--command &lt;cmd&gt;] [--outcome pass|fail|incomplete] [--criteria &lt;list&gt;] [--artifact &lt;path&gt;] [--run-id &lt;id&gt;] [--json]</code></td>
+                <td>บันทึก/ตรวจ <strong>Evidence Packet เดียวต่อ commit</strong> ที่ <code>devflow/reports/{run-id}/evidence.json</code> ให้ <code>/check</code> และ <code>/complete</code> ใช้ผลซ้ำเมื่อ commit, คำสั่ง, เกณฑ์ และไฟล์หลักฐานตรงกัน (<code>reuse</code> exit 0 = ใช้ซ้ำได้)</td>
+              </tr>
+              <tr>
+                <td><code>evidence</code></td>
+                <td><code>record|reuse</code> <code>[--command &lt;cmd&gt;] [--outcome] [--criteria] [--artifact] [--run-id]</code></td>
+                <td>Evidence Packet เดียวต่อ commit: บันทึกผลตรวจแล้วให้ขั้นถัดไปใช้ซ้ำเมื่อ commit/คำสั่ง/เกณฑ์/ไฟล์หลักฐานตรงกัน</td>
+              </tr>
+              <tr>
                 <td><code>overview</code></td>
                 <td><code>stamp [--dry-run] [--json]</code>, <code>check [--json]</code></td>
                 <td>คำนวณ <code>devflow:source-hash</code> แบบ normalize checkbox และตรวจเพดาน <code>&lt; 20,000</code> bytes ของ <code>project-overview.md</code></td>
@@ -157,6 +167,8 @@ npx nexus-devflow archive stats</code></pre>
           </table>
           <pre><code>npx nexus-devflow check-gate --strict --json
 npx nexus-devflow verify-layers --json
+npx nexus-devflow evidence record --run-id 133b --command "npm run check && npm test" --criteria AC-1,AC-2 --artifact devflow/reports/133b/verify-layers.json --json
+npx nexus-devflow evidence reuse --run-id 133b --command "npm run check && npm test" --json
 npx nexus-devflow overview stamp --json
 npx nexus-devflow overview check --json
 npx nexus-devflow complete prepare 133b --json

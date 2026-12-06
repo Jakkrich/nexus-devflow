@@ -38,8 +38,7 @@ or `$check` request always runs.
 
 Read `devflow/context/{xxx-slug}/spec.md`. Pull the observable "done when"
 criteria from the build steps (and any acceptance notes in the Testing section).
-Turn them into a concrete checklist of claims to prove - each one a specific,
-observable behavior, not "it works". If the user named one thing, scope to that.
+State the finish condition up front (each observable criterion and the exact command/gate that proves it) before running checks. Turn them into a concrete checklist of claims to prove - each one a specific, observable behavior, not "it works". If the user named one thing, scope to that.
 
 If there's no active feature spec, ask what to verify rather than guessing.
 
@@ -56,6 +55,16 @@ This code runner detects changed-file languages, enforces each layer's named `re
 3. **Layer 3:** TLA+ (`tlc`) / Lean (`lake`/`lean`) formal check when guarded files or formal specs change
 
 Persist the raw JSON output to `devflow/reports/{xxx-slug}/verify-layers.json` (excluding temp build noise) so downstream review and Option A delivery can inspect it directly.
+
+### Single Evidence Packet per commit (reuse rule)
+The packet is one file, `devflow/reports/{xxx-slug}/evidence.json`, and it is the single reference point for `/check`, `/complete`, and the Coordinator. Record each pass into it rather than writing a second report:
+
+- `npx nexus-devflow evidence record --run-id {xxx-slug} --command "<exact command>" --outcome pass --criteria <AC-1,AC-2> --artifact devflow/reports/{xxx-slug}/<proof file> [--json]`
+- `npx nexus-devflow evidence reuse --run-id {xxx-slug} --command "<exact command>" [--criteria ...] [--json]` — exits 0 when the recorded result may be reused, 1 when it must run.
+
+Reuse is allowed only when all of these hold: the packet's `commit` equals current `HEAD`; the working tree has no edits affecting verification (files written under `devflow/reports/` never count as edits); the exact required `command` is recorded (e.g. `npm test` cannot substitute for `npm run check`); every required criterion is covered; and each recorded `artifactPaths` entry still exists as a regular non-empty file. Otherwise run only the affected/missing checks and record them.
+
+A legacy `evidence.md` stays readable, but it carries no commit/command/criteria metadata, so it is never reusable. Automated reuse never substitutes for the independent reviewer gate.
 
 Hard stop rule: if `verify-layers` exits non-zero, **do not continue** to later layers or mark `verified`. Set `**Status:**` to `verification failed` when `failureKind === "command_failed"` (or `verification incomplete` when `failureKind === "missing_lib"`, naming the missing `requiredLib` and install hint), and hand back to `/implement`.
 
@@ -118,7 +127,7 @@ Give a short, honest verdict, one line per checklist item:
     [fail] PDF border missing - printBackground not set; screenshot: pdf-no-border.png
     [skip] Vercel render - can't verify locally (feature 9)
 
-Then state the bottom line and **Evidence Packet Summary** (naming every persisted file under `devflow/reports/{xxx-slug}/` alongside exact rerun commands): are all the feature's done-whens proven, or not yet.
+Then state the bottom line and **Evidence Packet Summary** (recording `commit` / `HEAD`, exact `command`, `outcome`, covered `criteria`, and persisted `artifactPaths` under `devflow/reports/{xxx-slug}/` as the single reference point): are all the feature's done-whens proven, or not yet.
 
 - All proven -> update only the `**Status:**` line in
   `devflow/context/{xxx-slug}/spec.md` to `verified`, then say it is ready for
