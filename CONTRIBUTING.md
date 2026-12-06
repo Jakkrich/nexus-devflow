@@ -42,11 +42,14 @@ executes.
 ## Isolate each task in its own worktree
 
 Run every task in a separate Git worktree, so concurrent work never shares a
-working tree. The rules come from an enforced guard, not a preference:
+working tree. Two of the rules below are checked by code:
 `evaluateWorktreeGuard` in
-`packages/create-nexus-devflow/lib/branch-context.ts:671` refuses to start a run
-when a target branch is already checked out in a sibling worktree, or when the
-same checkout already holds an active run.
+`packages/create-nexus-devflow/lib/branch-context.ts:671` refuses a run when the
+target branch is already checked out in a sibling worktree
+(`branch_checked_out_in_sibling_worktree`) or when the same checkout already
+holds an active run (`same_checkout_active_run`). The rest are team convention,
+honoured by the agent workflow at `.agents/skills/implement/SKILL.md:109`, not
+by the guard.
 
 1. **One `task_key`, one branch, one worktree.** Name the branch after the
    `task_key` (for example `task_key` `DEVFLOW-EXAMPLE` uses branch
@@ -54,12 +57,12 @@ same checkout already holds an active run.
 2. **Use the standard path.** Put the worktree at
    `D:\devtools\nexus-devflow-wt\<task-key>` on Windows, or the equivalent
    `<parent>/nexus-devflow-wt/<task-key>` layout on other operating systems.
-3. **Never edit the main checkout.** Create the worktree from the newest commit
-   on `main` (`git worktree add -b <branch> <path> <commit>`), and make every
-   change inside that worktree instead of the main checkout.
+3. **Never edit the main checkout.** Branch from the newest commit on `main`,
+   or from the branch you deliberately stack on, and make every change inside
+   the worktree instead of the main checkout
+   (`git worktree add -b <branch> <path> <commit>`).
 4. **Never share a worktree between two tasks.** A second task gets a second
-   worktree; the guard reports `branch_checked_out_in_sibling_worktree` when a
-   branch is already active elsewhere.
+   worktree.
 5. **Commit in your own task branch before asking for review.** Leave the
    worktree clean (`git status --porcelain` prints nothing) so the reviewer can
    check exactly one commit.
