@@ -42,14 +42,26 @@ executes.
 ## Isolate each task in its own worktree
 
 Run every task in a separate Git worktree, so concurrent work never shares a
-working tree. Two of the rules below are checked by code:
-`evaluateWorktreeGuard` in
-`packages/create-nexus-devflow/lib/branch-context.ts:671` refuses a run when the
-target branch is already checked out in a sibling worktree
-(`branch_checked_out_in_sibling_worktree`) or when the same checkout already
-holds an active run (`same_checkout_active_run`). The rest are team convention,
-honoured by the agent workflow at `.agents/skills/implement/SKILL.md:109`, not
-by the guard.
+working tree.
+
+Two of the rules below are enforced by code — and only these two.
+`evaluateWorktreeGuard` (`packages/create-nexus-devflow/lib/branch-context.ts:671`)
+returns `allowed: false` in just two situations:
+
+- `branch_checked_out_in_sibling_worktree` (line 687) — the target branch is already checked out in a sibling worktree.
+- `same_checkout_active_run` (line 712) — this checkout already holds a different active, fresh run.
+
+A clean checkout with no conflicting run returns `mode: "single_active_run"`
+(line 722), so the guard does **not** require a worktree. It also knows nothing
+about branch or path naming, and it never inspects other tasks' files. The guard
+has no production caller today — it is invoked from
+`packages/create-nexus-devflow/test/branch-context.test.ts` and
+`formal/check-run-isolation.ts` only, and the CLI exposes no `worktree`
+subcommand.
+
+The remaining rules are team convention, carried by the agent workflow at
+`.agents/skills/implement/SKILL.md:109`, not by the guard. Follow them anyway;
+they are what keeps review reproducible.
 
 1. **One `task_key`, one branch, one worktree.** Name the branch after the
    `task_key` (for example `task_key` `DEVFLOW-EXAMPLE` uses branch
@@ -57,10 +69,12 @@ by the guard.
 2. **Use the standard path.** Put the worktree at
    `D:\devtools\nexus-devflow-wt\<task-key>` on Windows, or the equivalent
    `<parent>/nexus-devflow-wt/<task-key>` layout on other operating systems.
-3. **Never edit the main checkout.** Branch from the newest commit on `main`,
-   or from the branch you deliberately stack on, and make every change inside
-   the worktree instead of the main checkout
-   (`git worktree add -b <branch> <path> <commit>`).
+3. **Never edit the main checkout.** Branch from the newest commit on `main`
+   (`b7c7af6` at the time of writing), or from the branch you deliberately stack
+   on, and make every change inside the worktree instead of the main checkout
+   (`git worktree add -b <branch> <path> <commit>`). When a task is stacked, say
+   so in its handoff — this document's own branch stacks on `93d488a`, which is
+   not on `main`.
 4. **Never share a worktree between two tasks.** A second task gets a second
    worktree.
 5. **Commit in your own task branch before asking for review.** Leave the
