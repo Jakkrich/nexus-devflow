@@ -55,7 +55,7 @@ If `devflow/playbooks/*.md`, `.agents/playbooks/*.md`, or `~/.agents/playbooks/*
 
 ## Step 3 - Final Delivery Gate (`option-a-evidence-packet`)
 
-Unless running `playbooks/autonomous-queue.md` with `--all` or `--merge` (which squash-merges locally onto `main` while still forbidding remote pushes), stop on `feature/{xxx-slug}` and present the **Evidence Packet**:
+Unless running `playbooks/autonomous-queue.md` with `--merge` (which squash-merges verified items locally onto `main` while still forbidding remote pushes; `--all` alone never merges), stop on `feature/{xxx-slug}` and present the **Evidence Packet**:
 - Branch name and `execution.tier` used
 - Summary of changes grouped by file/area
 - Exact verification commands run, exit codes, and proof artifact paths under `devflow/reports/{run-id}/`

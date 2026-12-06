@@ -12,4 +12,4 @@
    - Lane 2: Project `verify` driver skill (or `/check`) on the real surface with artifacts saved to `devflow/reports/{run-id}/`.
    - Lane 3: `audit independent current` keeping only findings reproduced by an actual run.
 7. Auto-repair confirmed in-scope P0/P1 findings via a fresh repair subagent and re-verify (up to `continuous.maxRepairAttempts`, default `2`).
-8. Stop at **Option A Final Human Delivery Gate** (`delivery.gate: "option-a-evidence-packet"`): present branch, diff summary, lane verdicts, proof artifact paths, and exact rerun commands for `/complete`.
+8. Stop at **Option A Final Human Delivery Gate** (`delivery.gate: "option-a-evidence-packet"`): present one single **Evidence Packet** per commit (`commit`/`HEAD`, exact commands, outcomes, covered criteria, and proof artifact paths) so `/check` and `/complete` reuse verified clean-commit checks without re-running or duplicating reports (while keeping `audit independent current` separate).
