@@ -287,10 +287,19 @@ test("Option 3 role split separates standalone /feature Spec Workbench from defa
 
   const devflowHelp = fs.readFileSync(path.join(agentsSkillsRoot, "devflow-help", "SKILL.md"), "utf8");
   assert.match(devflowHelp, /Routing by Task Nature/i);
-  assert.match(devflowHelp, /Oversized \/ Needs Slicing/i);
-  assert.match(devflowHelp, /Spec-Ahead \/ Multi-Run Grooming/i);
-  assert.match(devflowHelp, /Taste-Heavy UI\/UX/i);
-  assert.match(devflowHelp, /Guided \/ Micro-Slice \/ Pairing/i);
+  // The four Spec Workbench signals now live once, in the shared routing reference.
+  assert.match(devflowHelp, /devflow-mode\/reference\/routing\.md/);
+  assert.doesNotMatch(devflowHelp, /Oversized \/ Needs Slicing/i);
+  assert.doesNotMatch(devflowHelp, /Spec-Ahead \/ Multi-Run Grooming/i);
   assert.doesNotMatch(devflowHelp, /-> `\/devflow-mode` or `\/feature`/);
   assert.doesNotMatch(devflowHelp, /-> `\/devflow-mode` or `\/implement \[id\]`/);
+
+  const routingRef = fs.readFileSync(
+    path.join(agentsSkillsRoot, "devflow-mode", "reference", "routing.md"),
+    "utf8"
+  );
+  assert.match(routingRef, /Oversized \/ Needs Slicing/i);
+  assert.match(routingRef, /Spec-Ahead \/ Multi-Run Grooming/i);
+  assert.match(routingRef, /Taste-Heavy UI\/UX/i);
+  assert.match(routingRef, /Guided \/ Micro-Slice \/ Pairing/i);
 });
