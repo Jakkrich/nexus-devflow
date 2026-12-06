@@ -255,6 +255,14 @@ pnpm dlx nexus-devflow@latest update</code></pre>
             <li><strong><code>/overview</code></strong>: Deterministic Compiler ที่กลั่นกรองข้อมูลจาก <code>project-plan.md</code> และ <code>build-plan.md</code> ลงสู่ <code>devflow/context/project-overview.md</code></li>
           </ul>
 
+          <div class="note-box">
+            <strong>การย้ายจากรุ่นเก่าและโหมดไร้ <code>pstack</code> (Standalone v3 Migration):</strong>
+            <ul>
+              <li><strong>ไม่ต้องติดตั้ง <code>pstack</code>:</strong> หลังติดตั้งหรืออัปเดต DevFlow แล้ว สามารถเรียก <code>/devflow-mode</code> (หรือ <code>$devflow-mode</code> บน Codex) ได้ทันทีโดยไม่ต้องติดตั้ง <code>pstack</code></li>
+              <li><strong>ลบเฉพาะฟิลด์ <code>execution.engine</code> ในโปรเจกต์เก่า:</strong> หาก <code>devflow/config.json</code> จากรุ่นเก่ายังมีฟิลด์ <code>engine</code> ภายใต้ <code>execution</code> ให้ลบเฉพาะฟิลด์ <code>engine</code> ออกและเก็บค่าอื่นที่ปรับแต่งไว้เดิม (ไม่มีคีย์ทดแทน) จากนั้นรัน <code>npx nexus-devflow doctor</code> เพื่อตรวจสอบ (ค่าเริ่มต้นที่ยังรองรับจะถูกเติมตอนอ่าน config อัตโนมัติ)</li>
+              <li><strong>ระวังการเขียนทับ config ที่ปรับไว้เอง:</strong> แนะนำให้รัน <code>npx nexus-devflow update --dry-run</code> ก่อนเสมอ หาก <code>devflow/config.json</code> ที่คุณปรับแต่งไว้ขึ้นเป็น conflict ให้ระวังว่า <code>update</code> <strong>ไม่ได้รวมค่า (merge) อัตโนมัติ</strong> และ <strong>ไม่รับประกันการรักษาค่าเดิมหากคุณเลือกเขียนทับไฟล์ config เอง</strong></li>
+            </ul>
+          </div>
           <p>หลังจากรันคำสั่งอัปเดตแล้ว สามารถรัน <code>/devflow-help doctor</code> เพื่อตรวจสอบสุขภาพระบบทั้งหมดได้ทันที</p>
         
           
@@ -359,6 +367,13 @@ pnpm dlx nexus-devflow@3.1.0 update</code></pre>
           <p>หากคุณตรวจสอบแล้วและต้องการสำรองไฟล์เดิมพร้อมเขียนทับด้วยเวอร์ชันใหม่อย่างแน่นอน ให้ระบุแฟล็ก <code>--force</code>:</p>
           <pre><code>npx nexus-devflow@latest update --force</code></pre>
           <p><em>หมายเหตุ: ไฟล์ที่อยู่ในเส้นทางที่ไม่ปลอดภัย เช่น Symbolic Links หรือโฟลเดอร์ที่ทับตำแหน่งไฟล์ จะไม่ถูกเขียนทับโดย <code>--force</code> เด็ดขาด คุณต้องแก้ไขโครงสร้างไฟล์ด้วยตนเองก่อนรันอัปเดตอีกครั้ง</em></p>
+          <div class="note-box">
+            <strong>ข้อควรระวังเฉพาะ <code>devflow/config.json</code> ที่คุณปรับแต่งไว้:</strong>
+            <ul>
+              <li><code>update</code> <strong>ไม่ได้รวมค่า (merge) ให้อัตโนมัติ</strong> และ <strong>ไม่รับประกันการรักษาค่าเดิม</strong> หากคุณเลือกเขียนทับไฟล์ config ของคุณเอง — ค่าเริ่มต้นที่ยังรองรับจะถูกเติมตอนอ่าน config ไม่ใช่เขียนลงไฟล์</li>
+              <li>รัน <code>npx nexus-devflow update --dry-run</code> ก่อนเสมอเพื่อดูว่าไฟล์ใดจะกลายเป็น conflict แล้วสำรอง config ไว้เองก่อนเลือกเขียนทับ</li>
+            </ul>
+          </div>
         
           
         </section>

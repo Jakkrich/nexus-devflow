@@ -1,4 +1,4 @@
-# AI_HANDOFF — `Jakkrich/nexus-devflow`
+﻿# AI_HANDOFF — `Jakkrich/nexus-devflow`
 
 Project governance, live engineering handbook, and cross-provider agent handoff hub for **Nexus-DevFlow** (`main` & active development branches).
 Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/history/HISTORY.md). Repository rules, active locks, architecture notes, known pitfalls, and recent cross-provider change logs live in §0–§6 below.
@@ -14,7 +14,7 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 | Field | Value |
 |---|---|
 | Repository / Owner | `Jakkrich/nexus-devflow` (active branch `main`) |
-| Last known commit | `c005be3` (`main`, preparing `v3.2.0` with `grok` + `cursor` alias adapter support) |
+| Last known commit | `b7c7af6` (`main`, `v3.2.0` released; uncommitted `--all` / `--merge` split pending review) |
 | Runtime / Stack | TypeScript + Node.js `>=18.17` + ESM CLI (`@jakkrichm/create-nexus-devflow`, `nexus-devflow`) + Markdown adapter skills |
 | Build command | `npm run sync:adapters && npm --prefix packages/create-nexus-devflow run prepack` |
 | Test / Verify command | `npm run check && npm run check:static && npm run check:budgets && npm run validate:docs && npm test && npm run verify:update-resilience && npm run test:browser && npm run check:release` |
@@ -62,6 +62,12 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 ---
 
 ## 6. Recent Handoffs / Change Log (newest at top)
+
+### 2026-12-07 · ENGINEERING · Migration docs: standalone v3 without `pstack` / no `execution.engine` (docs only) (`main`, uncommitted)
+- **What:** `README.md:205` + `README.th.md:205` no longer claim `update` writes `execution.engine: "auto"`; both now say supported defaults are applied when the config is **read** (not written), that `/devflow-mode` / `$devflow-mode` runs with no `pstack`, to remove only the stale `execution.engine` key (no replacement key) and verify with `npx nexus-devflow doctor`, and that a customized `devflow/config.json` surfaces as a conflict which `update` does **not** merge for you (preview with `--dry-run`). `scripts/data/start-pages.ts` (Updating DevFlow) carries the same three migration steps plus a new `devflow/config.json` warning in the Conflicts section, and `docs/` was regenerated (`npm run build:docs`). `devflow/decisions/ADR-001-devflow-v3-pstack-architecture.md` keeps its original decision text and now marks `pstack`/`execution.engine` as removed, citing `CHANGELOG.md:69` and the §6 "Remove starter-kit/engine coupling" entry (the old `AI_HANDOFF.md:121` line pointer had drifted, so it is referenced by heading instead). No config schema, key, auto-converter, or `pstack` dependency was added.
+- **Why:** The migration notes told users `update` auto-fills `execution.engine`, which cannot happen — the key is now an unknown key that makes `devflow/config.json` invalid until it is removed.
+- **Verification:** `npm run check` (`229/229` package tests), `npm run check:static`, `npm run validate:docs` (`PASS 100%`), `npm test` (`77/77`). Out-of-repo proof `D:\devtools\devflow-probe\migration-no-engine-proof.mjs` against the built CLI: 19/19 invariants — fresh install with no `pstack` (both adapters + bundled playbooks + no `engine` key written + `doctor` valid), legacy config with `execution.engine` + custom values (`doctor` warns until only `engine` is removed, then passes, `stepReview=every`/`tier=standard`/`check=always` preserved through read-time resolution, `--dry-run` leaves the file byte-identical), `--cursor` → `grok` on `.agents/skills/`, and the docs checks.
+- **Pending / Notes for next agent:** Not committed/merged/pushed (docs-only authorization). ADR-001 lives under gitignored `devflow/decisions/`, so it is a local record and does not appear in `git status`; the tracked documentation surface is the two READMEs plus `scripts/data/start-pages.ts` and regenerated `docs/`. Real Codex/Claude `/devflow-mode` sessions were not run (Codex at usage limit, Claude CLI proxy down); `/devflow-mode` availability was proven by skill/playbook presence plus the CLI that installs them.
 
 ### 2026-12-01 · Antigravity · First-Class Grok Build (`grok`) Adapter & `cursor` Alias (`main`)
 - **What:** Added [packages/create-nexus-devflow/lib/adapters.ts](packages/create-nexus-devflow/lib/adapters.ts) as the single adapter registry (`VALID_ADAPTERS`, `ADAPTER_ALIASES`, `ADAPTER_CLI_CHOICES`, `ADAPTER_SKILLS_PATHS`, `MANAGED_ADAPTER_ROOTS`, `normalizeLogicalAdapter`, `resolveAdapterList`) supporting `grok` with `cursor` normalized as an alias to `grok` over `.agents/skills/` + `AGENTS.md`; wired `update.ts`, `project-metadata.ts`, `review.ts`, `doctor.ts`, `bin/create-nexus-devflow.ts` (`--grok`, `--cursor`, `--adapter grok|cursor`), `scripts/scaffold-sandbox.ts`, and `scripts/e2e/harness.ts` (`AGENT_ADAPTERS.grok`); added/updated unit tests in `adapters.test.ts`, `update.test.ts`, `project-metadata.test.ts`, `review.test.ts`, `scaffold-sandbox.test.ts`, and `e2e-harness.test.ts`; updated `AGENTS.md`, `devflow/workflow.md`, skill references (`audit`, `devflow-help`), READMEs, `scripts/data/*`, and regenerated `docs/` (`sync:adapters` + `build:docs`).
