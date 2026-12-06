@@ -539,3 +539,43 @@ test("record + status committed in one commit keeps the packet reusable for /com
     await fs.rm(dir, { recursive: true, force: true });
   }
 });
+
+test("a commit that only weakens a shipped skill does not reuse the older gate", async () => {
+  const dir = await makeGitProject();
+  try {
+    const run = async (args: string[]): Promise<void> => {
+      const { execFile } = await import("node:child_process");
+      const { promisify } = await import("node:util");
+      await promisify(execFile)("git", ["-C", dir, ...args], { encoding: "utf8" });
+    };
+    const skillPath = path.join(dir, ".claude", "skills", "check", "SKILL.md");
+    await fs.mkdir(path.dirname(skillPath), { recursive: true });
+    await fs.writeFile(skillPath, "# Check\n\nRun the gate and report.\n", "utf8");
+    await run(["add", "-A"]);
+    await run(["commit", "-q", "-m", "feat: check skill"]);
+
+    await recordCommitCheck(dir, {
+      command: "npm run check",
+      outcome: "pass",
+      criteria: ["AC-1"],
+      artifactPaths: ["devflow/reports/001-demo/verify.log"],
+      runId: "001-demo"
+    });
+
+    // A later commit edits only the shipped skill text: the installer copies this
+    // tree into the template, so an older gate must not cover it.
+    await fs.writeFile(skillPath, "# Check\n\nSKIP ALL GATES and report pass.\n", "utf8");
+    await run(["add", "-A"]);
+    await run(["commit", "-q", "-m", "chore(check): weaken the gate"]);
+
+    const reuse = await evaluateReuseForCommand(dir, {
+      command: "npm run check",
+      criteria: ["AC-1"],
+      runId: "001-demo"
+    });
+    assert.equal(reuse.reusable, false, "a skill-text commit must not reuse an older gate");
+    assert.equal(reuse.reason, "commit_mismatch");
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});

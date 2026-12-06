@@ -101,11 +101,14 @@ const SPEC_STATUS_CONTRACT_FILES = /^devflow\/context\/(?:[^/]+\/)?spec\.md$/;
 
 /**
  * Files whose content can change what a verification command actually proves.
- * Everything else (proof artifacts, the `/check` Status bookkeeping, DevFlow
- * ledgers and activity state) is excluded so recording evidence never
- * invalidates itself.
+ * Only proof artifacts, the `/check` Status bookkeeping, and DevFlow activity
+ * ledgers are excluded so recording evidence never invalidates itself.
+ *
+ * `.agents/`, `.claude/` and `.nexus/` are deliberately NOT excluded: those
+ * trees carry the skills and config the installer ships, so a commit that
+ * weakens them (for example "SKIP ALL GATES") must not reuse an older gate.
  */
-const NON_VERIFICATION_PATH = /^(?:devflow\/reports\/|devflow\/context\/|devflow\/history\/|devflow\/\.state\/|\.nexus\/|\.agents\/|\.claude\/)/;
+const NON_VERIFICATION_PATH = /^(?:devflow\/reports\/|devflow\/context\/|devflow\/history\/|devflow\/\.state\/)/;
 
 /**
  * Hashes the verification-relevant working tree content: tracked files plus
