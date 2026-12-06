@@ -424,6 +424,23 @@ test("/check then /complete reuses the packet once even after the Status line is
     });
     assert.equal(afterScopeEdit.reusable, false);
     assert.equal(afterScopeEdit.reason, "uncommitted_changes_present");
+
+    // A staged Status edit counts too: /check may `git add` the spec before /complete runs.
+    await fs.writeFile(specPath, spec.replace("**Status:** active", "**Status:** verified"), "utf8");
+    await run(["add", "--", "devflow/context/001-demo/spec.md"]);
+    const stagedSnapshot = await readCommitSnapshot(dir);
+    assert.equal(
+      stagedSnapshot.hasUncommittedChanges,
+      false,
+      "a staged Status-only edit must not make the tree look dirty either"
+    );
+    const afterStagedStatus = await evaluateReuseForCommand(dir, {
+      command: "npm run check",
+      criteria: ["AC-1"],
+      runId: "001-demo"
+    });
+    assert.equal(afterStagedStatus.reusable, true);
+    assert.equal(afterStagedStatus.reason, "matched_clean_commit");
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }

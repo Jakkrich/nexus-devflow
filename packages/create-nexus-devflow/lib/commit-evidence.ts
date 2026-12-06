@@ -160,7 +160,7 @@ function isSpecStatusOnlyEdit(projectRoot: string, normalizedPath: string): bool
 
   const result = spawnSync(
     "git",
-    ["-C", projectRoot, "diff", "-U0", "--no-color", "--", normalizedPath],
+    ["-C", projectRoot, "diff", "HEAD", "-U0", "--no-color", "--", normalizedPath],
     { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 }
   );
   if (result.status !== 0) return false;
