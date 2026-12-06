@@ -96,9 +96,7 @@ Before logging or committing, run a short safety pass and report blockers only:
 
 - active spec exists in `devflow/context/{xxx-slug}/spec.md` and the work is not being completed directly from `main` or `master`
 - changed files are tied to the active spec, with no unrelated dirty work mixed in
-- the exact `Verify` command from `AGENTS.md` passed in this session, when one is
-  declared; otherwise the build passed, and tests passed when the project has a
-  declared test command and the change touched logic
+- the exact `Verify` command from `AGENTS.md` passed on this exact `commit`/`HEAD` (or in this session when uncommitted), when declared; otherwise the build and declared tests passed. Reuse passing items from the single Evidence Packet (`devflow/reports/{xxx-slug}/evidence.json`) only when `commit`=`HEAD`, the working tree has no uncommitted edits affecting verification, the exact required command and criteria match, and referenced proof files still exist — check it with `npx nexus-devflow evidence reuse --run-id {xxx-slug} --command "<exact command>"` (exit 0 = reusable). Older reports remain readable, but re-run any item whose metadata is insufficient, stale, failed, or missing artifacts. Never use automated checks to substitute for the independent reviewer gate.
 - behavioral done-whens have `/check` evidence or equivalent proof, and there is
   a clear manual try path
 - any check required by `qualityGates.regular` has evidence, and there is a clear manual try path

@@ -1,0 +1,401 @@
+import { execFile } from "node:child_process";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { promisify } from "node:util";
+import {
+  evaluateCommitEvidenceReuse,
+  type CommitCheckRecord,
+  type CommitEvidencePacket,
+  type EvidenceReuseDecision
+} from "./evidence-packet.js";
+
+const execFileAsync = promisify(execFile);
+
+export const COMMIT_EVIDENCE_FILENAME = "evidence.json";
+export const COMMIT_EVIDENCE_SCHEMA_VERSION = 1;
+const VALID_RUN_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+export interface CommitSnapshot {
+  commit: string;
+  branch: string | null;
+  hasUncommittedChanges: boolean;
+}
+
+export interface StoredCommitEvidence extends CommitEvidencePacket {
+  schemaVersion: number;
+  runId: string;
+  branch: string | null;
+  updatedAt: string;
+}
+
+export interface CommitEvidenceReadResult {
+  packet: StoredCommitEvidence | null;
+  path: string | null;
+  legacyPresent: boolean;
+  warnings: string[];
+}
+
+export interface RecordCheckInput {
+  command: string;
+  outcome: CommitCheckRecord["outcome"];
+  criteria?: string[];
+  artifactPaths?: string[];
+  runId?: string | null;
+}
+
+export interface EvaluateReuseInput {
+  command: string;
+  criteria?: string[];
+  runId?: string | null;
+}
+
+export interface CommitEvidenceReuseReport extends EvidenceReuseDecision {
+  packetPath: string | null;
+  currentCommit: string;
+  hasUncommittedChanges: boolean;
+  requiredCommand: string;
+}
+
+async function runGit(projectRoot: string, args: readonly string[]): Promise<string | null> {
+  try {
+    const result = await execFileAsync("git", ["-C", projectRoot, ...args], {
+      encoding: "utf8",
+      maxBuffer: 1024 * 1024
+    });
+    return result.stdout.trim();
+  } catch {
+    return null;
+  }
+}
+
+/** Porcelain v1 keeps meaningful leading spaces, so this one must not be trimmed. */
+async function runGitRaw(projectRoot: string, args: readonly string[]): Promise<string | null> {
+  try {
+    const result = await execFileAsync("git", ["-C", projectRoot, ...args], {
+      encoding: "utf8",
+      maxBuffer: 1024 * 1024
+    });
+    return result.stdout;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Proof artifacts live under `devflow/reports/`; writing them must not make the
+ * tree look edited, or recording evidence would immediately invalidate itself.
+ */
+function statusLineAffectsVerification(line: string): boolean {
+  if (!line.trim()) return false;
+  // Porcelain v1 is `XY <path>`; keep the two status columns intact before slicing.
+  const raw = line.replace(/\r$/, "");
+  const entry = raw.length >= 4 ? raw.slice(3) : raw.trim();
+  const target = entry.includes(" -> ") ? (entry.split(" -> ").pop() ?? entry) : entry;
+  const normalized = target.replace(/\\/g, "/").trim().replace(/^"|"$/g, "");
+  return !normalized.startsWith("devflow/reports/");
+}
+
+/**
+ * Reads the current HEAD commit, branch, and whether the working tree has edits.
+ * Returns an empty commit when the directory is not a git work tree.
+ */
+export async function readCommitSnapshot(projectRoot: string): Promise<CommitSnapshot> {
+  const resolvedRoot = path.resolve(projectRoot);
+  const inside = await runGit(resolvedRoot, ["rev-parse", "--is-inside-work-tree"]);
+  if (inside !== "true") {
+    return { commit: "", branch: null, hasUncommittedChanges: false };
+  }
+
+  const [commit, branch, status] = await Promise.all([
+    runGit(resolvedRoot, ["rev-parse", "HEAD"]),
+    runGit(resolvedRoot, ["symbolic-ref", "--quiet", "--short", "HEAD"]),
+    runGitRaw(resolvedRoot, ["status", "--porcelain=v1", "--untracked-files=all"])
+  ]);
+
+  return {
+    commit: commit ?? "",
+    branch: branch && branch.length > 0 ? branch : null,
+    hasUncommittedChanges: (status ?? "")
+      .split(/\r?\n/)
+      .some((line) => line.trim().length > 0 && statusLineAffectsVerification(line))
+  };
+}
+
+function resolveReportDir(
+  projectRoot: string,
+  runId: string
+): { error: string } | { absDir: string; relDir: string } {
+  const trimmed = runId.trim();
+  if (!VALID_RUN_ID_PATTERN.test(trimmed) || trimmed.includes("..")) {
+    return { error: `Run ID '${trimmed || "(empty)"}' contains invalid path characters.` };
+  }
+  const relDir = path.posix.join("devflow", "reports", trimmed);
+  const absDir = path.join(path.resolve(projectRoot), "devflow", "reports", trimmed);
+  return { absDir, relDir };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function normalizeChecks(value: unknown): CommitCheckRecord[] {
+  if (!Array.isArray(value)) return [];
+  const checks: CommitCheckRecord[] = [];
+  for (const entry of value) {
+    if (!isRecord(entry)) continue;
+    const command = typeof entry.command === "string" ? entry.command : "";
+    const outcome = entry.outcome;
+    if (!command.trim()) continue;
+    if (outcome !== "pass" && outcome !== "fail" && outcome !== "incomplete") continue;
+    checks.push({
+      command,
+      outcome,
+      criteria: Array.isArray(entry.criteria)
+        ? entry.criteria.filter((c): c is string => typeof c === "string")
+        : [],
+      artifactPaths: Array.isArray(entry.artifactPaths)
+        ? entry.artifactPaths.filter((p): p is string => typeof p === "string")
+        : []
+    });
+  }
+  return checks;
+}
+
+/**
+ * Reads the single per-commit Evidence Packet for a run.
+ * A legacy `evidence.md` with no JSON packet is reported as readable but
+ * insufficient, because it carries no commit/command/criteria metadata.
+ */
+export async function readCommitEvidence(
+  projectRoot: string,
+  runId: string | null | undefined
+): Promise<CommitEvidenceReadResult> {
+  if (!runId || !runId.trim()) {
+    return { packet: null, path: null, legacyPresent: false, warnings: [] };
+  }
+
+  const dir = resolveReportDir(projectRoot, runId);
+  if ("error" in dir) {
+    return { packet: null, path: null, legacyPresent: false, warnings: [dir.error] };
+  }
+
+  const jsonRel = path.posix.join(dir.relDir, COMMIT_EVIDENCE_FILENAME);
+  const jsonPath = path.join(dir.absDir, COMMIT_EVIDENCE_FILENAME);
+  const mdPath = path.join(dir.absDir, "evidence.md");
+  const warnings: string[] = [];
+  let legacyPresent = false;
+
+  try {
+    const stats = await fs.lstat(dir.absDir);
+    if (stats.isSymbolicLink() || !stats.isDirectory()) {
+      return {
+        packet: null,
+        path: null,
+        legacyPresent: false,
+        warnings: [`Report path '${dir.relDir}' is a symlink or non-directory and was refused.`]
+      };
+    }
+  } catch {
+    return { packet: null, path: null, legacyPresent: false, warnings: [] };
+  }
+
+  try {
+    const stats = await fs.lstat(mdPath);
+    legacyPresent = !stats.isSymbolicLink() && stats.isFile();
+  } catch {
+    legacyPresent = false;
+  }
+
+  let raw: string;
+  try {
+    const stats = await fs.lstat(jsonPath);
+    if (stats.isSymbolicLink() || !stats.isFile()) {
+      return {
+        packet: null,
+        path: null,
+        legacyPresent,
+        warnings: [`Evidence Packet '${jsonRel}' is not a regular file and was refused.`]
+      };
+    }
+    raw = await fs.readFile(jsonPath, "utf8");
+  } catch {
+    return { packet: null, path: null, legacyPresent, warnings };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return {
+      packet: null,
+      path: jsonRel,
+      legacyPresent,
+      warnings: [`Evidence Packet '${jsonRel}' is not valid JSON.`]
+    };
+  }
+
+  if (!isRecord(parsed)) {
+    return {
+      packet: null,
+      path: jsonRel,
+      legacyPresent,
+      warnings: [`Evidence Packet '${jsonRel}' is malformed.`]
+    };
+  }
+
+  const packet: StoredCommitEvidence = {
+    schemaVersion:
+      typeof parsed.schemaVersion === "number"
+        ? parsed.schemaVersion
+        : COMMIT_EVIDENCE_SCHEMA_VERSION,
+    runId: runId.trim(),
+    commit: typeof parsed.commit === "string" ? parsed.commit : "",
+    branch: typeof parsed.branch === "string" ? parsed.branch : null,
+    hasUncommittedChanges: parsed.hasUncommittedChanges === true,
+    updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : "",
+    checks: normalizeChecks(parsed.checks)
+  };
+
+  return { packet, path: jsonRel, legacyPresent, warnings };
+}
+
+async function writePacketAtomically(absPath: string, packet: StoredCommitEvidence): Promise<void> {
+  const tmpPath = `${absPath}.tmp-${process.pid}-${Date.now()}`;
+  await fs.writeFile(tmpPath, `${JSON.stringify(packet, null, 2)}\n`, "utf8");
+  await fs.rename(tmpPath, absPath);
+}
+
+/**
+ * Records one check result into the single per-commit Evidence Packet.
+ *
+ * The packet is keyed by `commit`: recording against a different commit than the
+ * stored one replaces it, so results from an older commit can never look
+ * reusable. Repeating the same command on the same commit merges criteria and
+ * artifact paths rather than forking a second report.
+ */
+export async function recordCommitCheck(
+  projectRoot: string,
+  input: RecordCheckInput
+): Promise<{ packet: StoredCommitEvidence; path: string | null; warnings: string[] }> {
+  const command = input.command?.trim();
+  if (!command) {
+    throw new Error("Evidence record requires a non-empty --command value.");
+  }
+
+  const snapshot = await readCommitSnapshot(projectRoot);
+  if (!snapshot.commit) {
+    throw new Error(
+      "Evidence record requires a git work tree with at least one commit (no HEAD found)."
+    );
+  }
+
+  let runId = input.runId?.trim();
+  if (!runId) {
+    runId = snapshot.branch ? snapshot.branch.replace(/^(feature|fix|rollback)\//, "") : "";
+  }
+  if (!runId) {
+    throw new Error("Evidence record could not resolve a run ID; pass --run-id <id>.");
+  }
+
+  const dir = resolveReportDir(projectRoot, runId);
+  if ("error" in dir) {
+    throw new Error(dir.error);
+  }
+
+  const existing = await readCommitEvidence(projectRoot, runId);
+  const warnings = [...existing.warnings];
+
+  const sameCommit = Boolean(existing.packet) && existing.packet?.commit === snapshot.commit;
+  const carried: CommitCheckRecord[] =
+    sameCommit && existing.packet ? [...existing.packet.checks] : [];
+  if (existing.packet && !sameCommit) {
+    warnings.push(
+      `Discarded ${existing.packet.checks.length} check record(s) recorded against commit ${existing.packet.commit || "(unknown)"}.`
+    );
+  }
+
+  const criteria = (input.criteria ?? []).map((c) => c.trim()).filter(Boolean);
+  const artifactPaths = Array.from(
+    new Set((input.artifactPaths ?? []).map((p) => p.replace(/\\/g, "/").trim()).filter(Boolean))
+  );
+
+  const index = carried.findIndex((c) => c.command.trim() === command);
+  if (index >= 0) {
+    const previous = carried[index];
+    carried[index] = {
+      command,
+      outcome: input.outcome,
+      criteria: Array.from(new Set([...previous.criteria, ...criteria])),
+      artifactPaths: Array.from(new Set([...previous.artifactPaths, ...artifactPaths]))
+    };
+  } else {
+    carried.push({ command, outcome: input.outcome, criteria, artifactPaths });
+  }
+
+  const packet: StoredCommitEvidence = {
+    schemaVersion: COMMIT_EVIDENCE_SCHEMA_VERSION,
+    runId,
+    commit: snapshot.commit,
+    branch: snapshot.branch,
+    hasUncommittedChanges: snapshot.hasUncommittedChanges,
+    updatedAt: new Date().toISOString(),
+    checks: carried
+  };
+
+  await fs.mkdir(dir.absDir, { recursive: true });
+  const absPath = path.join(dir.absDir, COMMIT_EVIDENCE_FILENAME);
+  await writePacketAtomically(absPath, packet);
+
+  return {
+    packet,
+    path: path.posix.join(dir.relDir, COMMIT_EVIDENCE_FILENAME),
+    warnings
+  };
+}
+
+/**
+ * Answers "can the next gate reuse this check, or must it run?" against the
+ * current commit and working tree. Reuse never replaces an independent reviewer.
+ */
+export async function evaluateReuseForCommand(
+  projectRoot: string,
+  input: EvaluateReuseInput
+): Promise<CommitEvidenceReuseReport> {
+  const snapshot = await readCommitSnapshot(projectRoot);
+  const read = await readCommitEvidence(projectRoot, input.runId);
+
+  const decision = await evaluateCommitEvidenceReuse(projectRoot, read.packet, {
+    currentCommit: snapshot.commit,
+    hasUncommittedChanges: snapshot.hasUncommittedChanges,
+    requiredCommand: input.command,
+    requiredCriteria: input.criteria ?? []
+  });
+
+  return {
+    ...decision,
+    legacyReadable: decision.legacyReadable || read.legacyPresent,
+    packetPath: read.path,
+    currentCommit: snapshot.commit,
+    hasUncommittedChanges: snapshot.hasUncommittedChanges,
+    requiredCommand: input.command
+  };
+}
+
+export function formatCommitEvidenceHuman(report: CommitEvidenceReuseReport): string {
+  const lines: string[] = [];
+  lines.push(`Evidence Packet: ${report.packetPath ?? "(none recorded)"}`);
+  lines.push(`Commit: ${report.currentCommit || "(no HEAD)"}`);
+  lines.push(`Command: ${report.requiredCommand}`);
+  lines.push(`Verdict: ${report.reusable ? "REUSE (skip re-running)" : "RUN REQUIRED"}`);
+  lines.push(`Reason: ${report.reason}`);
+  if (report.missingCriteria.length > 0) {
+    lines.push(`Missing criteria: ${report.missingCriteria.join(", ")}`);
+  }
+  if (report.missingArtifacts.length > 0) {
+    lines.push(`Missing artifacts: ${report.missingArtifacts.join(", ")}`);
+  }
+  if (report.legacyReadable) {
+    lines.push("Legacy report: readable, but it carries no commit/command/criteria metadata.");
+  }
+  return lines.join("\n");
+}
