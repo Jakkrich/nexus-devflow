@@ -315,6 +315,13 @@ export interface CommitCheckRecord {
 export interface CommitEvidencePacket {
   commit: string;
   hasUncommittedChanges: boolean;
+  /**
+   * Hash of the verification-relevant working tree content at record time.
+   * Lets a packet recorded on a dirty tree (or before the `/check` bookkeeping
+   * commit) still be reused once the content is unchanged, instead of being
+   * blocked forever by a stored `hasUncommittedChanges: true`.
+   */
+  contentFingerprint?: string | null;
   checks: CommitCheckRecord[];
 }
 
@@ -323,6 +330,8 @@ export interface EvidenceReuseRequirement {
   hasUncommittedChanges: boolean;
   requiredCommand: string;
   requiredCriteria?: string[];
+  /** Fingerprint of the current verification-relevant content, when computable. */
+  currentContentFingerprint?: string | null;
 }
 
 export interface EvidenceReuseDecision {
@@ -356,7 +365,17 @@ export async function evaluateCommitEvidenceReuse(
     };
   }
 
-  if (req.hasUncommittedChanges || packet.hasUncommittedChanges) {
+  const fingerprintMatches =
+    typeof packet.contentFingerprint === "string" &&
+    packet.contentFingerprint.length > 0 &&
+    typeof req.currentContentFingerprint === "string" &&
+    req.currentContentFingerprint.length > 0 &&
+    packet.contentFingerprint === req.currentContentFingerprint;
+
+  // A dirty tree *right now* always blocks: something changed after verification.
+  // The stored flag is different — it only recorded that the tree was dirty when
+  // the gate ran, so an unchanged fingerprint proves the checked content landed.
+  if (req.hasUncommittedChanges) {
     return {
       reusable: false,
       reason: "uncommitted_changes_present",
@@ -367,7 +386,18 @@ export async function evaluateCommitEvidenceReuse(
     };
   }
 
-  if (packet.commit.trim() !== req.currentCommit.trim()) {
+  if (packet.hasUncommittedChanges && !fingerprintMatches) {
+    return {
+      reusable: false,
+      reason: "recorded_with_uncommitted_changes",
+      legacyReadable: true,
+      matchingCheck: null,
+      missingCriteria: [],
+      missingArtifacts: []
+    };
+  }
+
+  if (packet.commit.trim() !== req.currentCommit.trim() && !fingerprintMatches) {
     return {
       reusable: false,
       reason: "commit_mismatch",

@@ -1,4 +1,5 @@
-import { execFile } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -95,6 +96,83 @@ function statusLineAffectsVerification(line: string): boolean {
   return !normalized.startsWith("devflow/reports/");
 }
 
+const SPEC_STATUS_LINE = /^\s*[-*]?\s*\*\*Status:\*\*/i;
+const SPEC_STATUS_CONTRACT_FILES = /^devflow\/context\/(?:[^/]+\/)?spec\.md$/;
+
+/**
+ * Files whose content can change what a verification command actually proves.
+ * Everything else (proof artifacts, the `/check` Status bookkeeping, DevFlow
+ * ledgers and activity state) is excluded so recording evidence never
+ * invalidates itself.
+ */
+const NON_VERIFICATION_PATH = /^(?:devflow\/reports\/|devflow\/context\/|devflow\/history\/|devflow\/\.state\/|\.nexus\/|\.agents\/|\.claude\/)/;
+
+/**
+ * Hashes the verification-relevant working tree content: tracked files plus
+ * untracked files that are not proof/ledger bookkeeping. Used so a packet
+ * recorded on a dirty tree can still be reused when the relevant content is
+ * byte-identical, instead of being blocked forever by a stored dirty flag.
+ */
+export async function computeContentFingerprint(projectRoot: string): Promise<string | null> {
+  const resolvedRoot = path.resolve(projectRoot);
+  const tracked = await runGitRaw(resolvedRoot, ["ls-files", "-z"]);
+  if (tracked === null) return null;
+  const untracked = await runGitRaw(resolvedRoot, [
+    "ls-files",
+    "--others",
+    "--exclude-standard",
+    "-z"
+  ]);
+  if (untracked === null) return null;
+
+  const paths = [...tracked.split("\0"), ...untracked.split("\0")]
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0 && !NON_VERIFICATION_PATH.test(entry.replace(/\\/g, "/")))
+    .sort();
+
+  const hash = createHash("sha256");
+  for (const relPath of paths) {
+    hash.update(relPath.replace(/\\/g, "/"));
+    hash.update("\0");
+    try {
+      const content = await fs.readFile(path.join(resolvedRoot, relPath));
+      hash.update(content);
+    } catch {
+      // Deleted-but-tracked files contribute a marker so the hash still changes.
+      hash.update("<missing>");
+    }
+    hash.update("\0");
+  }
+  return hash.digest("hex");
+}
+
+/**
+ * `/check` records its verdict by rewriting the `**Status:**` line of the tracked
+ * `devflow/context/{slug}/spec.md`. That single line is the check's own output,
+ * so it must not count as "code changed since verification" — otherwise every
+ * `/check` would invalidate its own packet and `/complete` would re-run the gate.
+ *
+ * Only that one line is exempted, and only when it is the sole difference in the
+ * file: any other edit to `spec.md` (steps, scope, criteria) still blocks reuse.
+ */
+function isSpecStatusOnlyEdit(projectRoot: string, normalizedPath: string): boolean {
+  if (!SPEC_STATUS_CONTRACT_FILES.test(normalizedPath)) return false;
+
+  const result = spawnSync(
+    "git",
+    ["-C", projectRoot, "diff", "-U0", "--no-color", "--", normalizedPath],
+    { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 }
+  );
+  if (result.status !== 0) return false;
+
+  const changedLines = (result.stdout ?? "")
+    .split(/\r?\n/)
+    .filter((line) => /^[+-]/.test(line) && !/^(\+\+\+|---)/.test(line));
+  if (changedLines.length === 0) return false;
+
+  return changedLines.every((line) => SPEC_STATUS_LINE.test(line.slice(1)));
+}
+
 /**
  * Reads the current HEAD commit, branch, and whether the working tree has edits.
  * Returns an empty commit when the directory is not a git work tree.
@@ -117,7 +195,14 @@ export async function readCommitSnapshot(projectRoot: string): Promise<CommitSna
     branch: branch && branch.length > 0 ? branch : null,
     hasUncommittedChanges: (status ?? "")
       .split(/\r?\n/)
-      .some((line) => line.trim().length > 0 && statusLineAffectsVerification(line))
+      .some((line) => {
+        if (!line.trim() || !statusLineAffectsVerification(line)) return false;
+        const raw = line.replace(/\r$/, "");
+        const entry = raw.length >= 4 ? raw.slice(3) : raw.trim();
+        const target = entry.includes(" -> ") ? (entry.split(" -> ").pop() ?? entry) : entry;
+        const normalized = target.replace(/\\/g, "/").trim().replace(/^"|"$/g, "");
+        return !isSpecStatusOnlyEdit(resolvedRoot, normalized);
+      })
   };
 }
 
@@ -252,6 +337,8 @@ export async function readCommitEvidence(
     commit: typeof parsed.commit === "string" ? parsed.commit : "",
     branch: typeof parsed.branch === "string" ? parsed.branch : null,
     hasUncommittedChanges: parsed.hasUncommittedChanges === true,
+    contentFingerprint:
+      typeof parsed.contentFingerprint === "string" ? parsed.contentFingerprint : null,
     updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : "",
     checks: normalizeChecks(parsed.checks)
   };
@@ -338,6 +425,7 @@ export async function recordCommitCheck(
     commit: snapshot.commit,
     branch: snapshot.branch,
     hasUncommittedChanges: snapshot.hasUncommittedChanges,
+    contentFingerprint: await computeContentFingerprint(projectRoot),
     updatedAt: new Date().toISOString(),
     checks: carried
   };
@@ -368,7 +456,8 @@ export async function evaluateReuseForCommand(
     currentCommit: snapshot.commit,
     hasUncommittedChanges: snapshot.hasUncommittedChanges,
     requiredCommand: input.command,
-    requiredCriteria: input.criteria ?? []
+    requiredCriteria: input.criteria ?? [],
+    currentContentFingerprint: await computeContentFingerprint(projectRoot)
   });
 
   return {

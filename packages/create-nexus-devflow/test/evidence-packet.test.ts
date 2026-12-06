@@ -365,3 +365,113 @@ test("recordCommitCheck rejects unsafe run IDs and missing commands", async () =
     await fs.rm(dir, { recursive: true, force: true });
   }
 });
+
+test("/check then /complete reuses the packet once even after the Status line is written", async () => {
+  const dir = await makeGitProject();
+  try {
+    const specDir = path.join(dir, "devflow", "context", "001-demo");
+    await fs.mkdir(specDir, { recursive: true });
+    const specPath = path.join(specDir, "spec.md");
+    await fs.writeFile(
+      specPath,
+      "# Spec\n\n**Status:** active\n\n## Checklist\n- [x] Task 1\n",
+      "utf8"
+    );
+    const run = async (args: string[]): Promise<void> => {
+      const { execFile } = await import("node:child_process");
+      const { promisify } = await import("node:util");
+      await promisify(execFile)("git", ["-C", dir, ...args], { encoding: "utf8" });
+    };
+    await run(["add", "-A"]);
+    await run(["commit", "-q", "-m", "feat: spec"]);
+
+    // /check records its passing gate on the clean commit...
+    await recordCommitCheck(dir, {
+      command: "npm run check",
+      outcome: "pass",
+      criteria: ["AC-1"],
+      artifactPaths: ["devflow/reports/001-demo/verify.log"],
+      runId: "001-demo"
+    });
+
+    // ...then writes its verdict into the tracked spec, which is the check's own output.
+    const spec = await fs.readFile(specPath, "utf8");
+    await fs.writeFile(specPath, spec.replace("**Status:** active", "**Status:** verified"), "utf8");
+
+    const snapshot = await readCommitSnapshot(dir);
+    assert.equal(
+      snapshot.hasUncommittedChanges,
+      false,
+      "the Status line written by /check must not make the tree look dirty"
+    );
+
+    // /complete therefore reuses the packet instead of running the gate again.
+    const reuse = await evaluateReuseForCommand(dir, {
+      command: "npm run check",
+      criteria: ["AC-1"],
+      runId: "001-demo"
+    });
+    assert.equal(reuse.reusable, true);
+    assert.equal(reuse.reason, "matched_clean_commit");
+
+    // Any *other* edit to the same spec still blocks reuse.
+    const edited = await fs.readFile(specPath, "utf8");
+    await fs.writeFile(specPath, `${edited}\n- [ ] Task 2\n`, "utf8");
+    const afterScopeEdit = await evaluateReuseForCommand(dir, {
+      command: "npm run check",
+      criteria: ["AC-1"],
+      runId: "001-demo"
+    });
+    assert.equal(afterScopeEdit.reusable, false);
+    assert.equal(afterScopeEdit.reason, "uncommitted_changes_present");
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("packet recorded on a dirty tree stays reusable once the relevant content is committed unchanged", async () => {
+  const dir = await makeGitProject();
+  try {
+    const run = async (args: string[]): Promise<void> => {
+      const { execFile } = await import("node:child_process");
+      const { promisify } = await import("node:util");
+      await promisify(execFile)("git", ["-C", dir, ...args], { encoding: "utf8" });
+    };
+
+    // /check ran while the feature file was still uncommitted.
+    await fs.writeFile(path.join(dir, "feature.ts"), "export const a = 1;\n", "utf8");
+    await recordCommitCheck(dir, {
+      command: "npm run check",
+      outcome: "pass",
+      criteria: ["AC-1"],
+      artifactPaths: ["devflow/reports/001-demo/verify.log"],
+      runId: "001-demo"
+    });
+
+    // Committing the same bytes moves HEAD; the stored dirty flag must not block reuse.
+    await run(["add", "-A"]);
+    await run(["commit", "-q", "-m", "feat: land checked work"]);
+
+    const reuse = await evaluateReuseForCommand(dir, {
+      command: "npm run check",
+      criteria: ["AC-1"],
+      runId: "001-demo"
+    });
+    assert.equal(reuse.reusable, true, `expected reuse, got ${reuse.reason}`);
+    assert.equal(reuse.reason, "matched_clean_commit");
+
+    // Changing verification-relevant content afterwards blocks reuse again.
+    await fs.writeFile(path.join(dir, "feature.ts"), "export const a = 2;\n", "utf8");
+    const afterEdit = await evaluateReuseForCommand(dir, {
+      command: "npm run check",
+      criteria: ["AC-1"],
+      runId: "001-demo"
+    });
+    assert.equal(afterEdit.reusable, false);
+    assert.equal(afterEdit.reason, "uncommitted_changes_present");
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+
