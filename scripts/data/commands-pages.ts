@@ -856,8 +856,11 @@ npx nexus-devflow overview check --json</code></pre>
           <pre><code># รันฟีเจอร์ถัดไปด้วย Coordinator + Worktree Subagents
 /devflow-mode 1
 
-# รันทั้งคิวใน build-plan.md ต่อเนื่องบน feature/rework branch
+# รันทั้งคิวใน build-plan.md แล้วหยุดพร้อม Evidence Packet บนสาขา feature/* (ไม่ merge เข้า main)
 /devflow-mode --all
+
+# รันคิวและอนุญาต squash-merge เฉพาะงานที่ผ่านเข้า local main (ยังคงห้าม push)
+/devflow-mode --all --merge
 /devflow-mode --max 3 --merge</code></pre>
         `
       },

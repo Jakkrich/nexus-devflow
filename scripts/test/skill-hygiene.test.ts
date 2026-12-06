@@ -142,7 +142,18 @@ test("115c & 131b core skills expose Adaptive /feature, 2-Track /debug, devflow-
   const devflowMode = fs.readFileSync(path.join(agentsSkillsRoot, "devflow-mode", "SKILL.md"), "utf8");
   assert.match(devflowMode, /--all/);
   assert.match(devflowMode, /autonomous-queue\.md/);
+  assert.match(devflowMode, /--all.*alone never merges/i);
+  assert.doesNotMatch(devflowMode, /with `--all` or `--merge`/);
   assert.doesNotMatch(devflowMode, /(?<![\w.])\/try(?![-\w])/);
+
+  const autonomousQueue = fs.readFileSync(
+    path.join(agentsSkillsRoot, "devflow-mode", "playbooks", "autonomous-queue.md"),
+    "utf8"
+  );
+  assert.match(autonomousQueue, /without `--merge`/i);
+  assert.match(autonomousQueue, /With `--merge`/);
+  assert.doesNotMatch(autonomousQueue, /when `--merge` or `--all` is active/i);
+  assert.doesNotMatch(autonomousQueue, /With `--merge` or `--all`/i);
 
   const workflow = fs.readFileSync(path.join(repoRoot, "devflow", "workflow.md"), "utf8");
   assert.doesNotMatch(workflow, /\/devflow-doctor|\/devflow-status|\/continuous\b/);
