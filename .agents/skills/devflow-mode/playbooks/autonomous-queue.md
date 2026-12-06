@@ -2,6 +2,8 @@
 
 **Execute unchecked `devflow/build-plan.md` features serially in local isolation without remote pushes or deployments. `--all` selects the queue and stops at verified Evidence Packets; `--merge` separately authorizes local squash-merge.**
 
+**Exit predicate:** every queued item has a verdict and a preserved Evidence Packet — never relax it to declare done.
+
 Use this playbook when `/devflow-mode` (or Codex `$devflow-mode`, or legacy aliases `/autopilot`, `/continuous`) is invoked with `--all`, `--max <N>`, or `--merge`. Aliases inherit the exact same split: without `--merge`, never merge into `main`.
 
 ## Safety Boundaries
@@ -24,3 +26,5 @@ Use this playbook when `/devflow-mode` (or Codex `$devflow-mode`, or legacy alia
    - **With `--merge`** (verified item only; never on failure): archive to `devflow/history/features/{xxx-slug}.md`, update `build-plan.md` & `HISTORY.md`, remove `devflow/context/{xxx-slug}/`, squash-merge onto local `main`, delete the merged local branch, and continue to step 2 (up to `--max <N>` / `continuous.maxFeatures`).
    - **Without `--merge`** (`--all`, `--max <N>`, or single-feature `option-a-evidence-packet`): keep `main` unchanged, preserve `feature/{xxx-slug}` and its **Evidence Packet** (do not archive or mark merged/completed in `build-plan.md` or `HISTORY.md`), and continue to the next independent ready item up to `--max <N>` or stop on failure / unmerged dependency.
 7. **Stop & Report**: If `continuous.finalIntegrationAudit` is `true` and items were merged onto `main`, run a cross-feature check from starting SHA to `HEAD`. Report starting/ending `main` SHAs, which items passed vs. failed/blocked, exact stop point, preserved `feature/{xxx-slug}` branches & Evidence Packets (or locally merged features when `--merge` was used), gate verdicts, proof paths, and explicit confirmation that no remote push occurred.
+
+**Reply:** the starting and ending `main` SHA, per-item verdicts, the stop point, the preserved branches and Evidence Packet paths, and confirmation that no remote push occurred.

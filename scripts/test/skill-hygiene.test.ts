@@ -230,8 +230,8 @@ test("131b devflow-mode, devflow-help, bundled playbooks, and adapter contracts"
   // The router table must offer every bundled playbook, so a new one is reachable.
   const devflowModeSkill = fs.readFileSync(path.join(agentsSkillsRoot, "devflow-mode", "SKILL.md"), "utf8");
   const routeRows = devflowModeSkill.split("\n").filter((line) => /^\|\s*[^|]+\|\s*`playbooks\/[a-z-]+\.md`/.test(line));
-  assert.equal(routeRows.length, 7, `Expected 7 playbook rows in the Step 2 table, found ${routeRows.length}`);
-  for (const name of ["visual-parity.md", "perf-issue.md"]) {
+  assert.equal(routeRows.length, 8, `Expected 8 playbook rows in the Step 2 table, found ${routeRows.length}`);
+  for (const name of ["visual-parity.md", "perf-issue.md", "pause-safely.md"]) {
     assert.match(devflowModeSkill, new RegExp(`\\\`playbooks/${name.replace(".", "\\.")}\\\``), `Step 2 table is missing ${name}`);
   }
 
@@ -250,6 +250,31 @@ test("131b devflow-mode, devflow-help, bundled playbooks, and adapter contracts"
   assert.match(perf, /devflow\/reports\/\{run-id\}\/perf\//);
   assert.match(perf, /TDD-Red/);
   assert.match(perf, /not possible/i);
+  assert.match(perf, /decision\.tsv/);
+
+  // Every bundled playbook carries exactly one Reply contract and one Exit predicate.
+  const bundled = fs.readdirSync(path.join(agentsSkillsRoot, "devflow-mode", "playbooks")).filter((f) => f.endsWith(".md"));
+  assert.equal(bundled.length, 8, `Expected 8 bundled playbooks, found ${bundled.length}`);
+  for (const name of bundled) {
+    const body = fs.readFileSync(path.join(agentsSkillsRoot, "devflow-mode", "playbooks", name), "utf8");
+    const replies = (body.match(/^\*\*Reply:\*\*/gm) ?? []).length;
+    const exits = (body.match(/^\*\*Exit predicate:\*\*/gm) ?? []).length;
+    assert.equal(replies, 1, `${name} must carry exactly one **Reply:** contract (found ${replies})`);
+    assert.equal(exits, 1, `${name} must carry exactly one **Exit predicate:** (found ${exits})`);
+    assert.ok(Buffer.byteLength(body, "utf8") <= 32 * 1024, `${name} exceeds the 32KB playbook ceiling`);
+  }
+
+  // pause-safely writes its resume note into AI_HANDOFF.md only, never a new store.
+  const pause = fs.readFileSync(path.join(agentsSkillsRoot, "devflow-mode", "playbooks", "pause-safely.md"), "utf8");
+  assert.match(pause, /AI_HANDOFF\.md/);
+  assert.match(pause, /§1 Current State/);
+  assert.match(pause, /§2 Active Lock/);
+  assert.match(pause, /stage\.md/);
+  assert.match(pause, /Never create a new schema/i);
+  assert.match(pause, /wip:/);
+
+  const bugFix = fs.readFileSync(path.join(agentsSkillsRoot, "devflow-mode", "playbooks", "bug-fix.md"), "utf8");
+  assert.match(bugFix, /decision\.tsv/);
 
   const adaptersRef = fs.readFileSync(
     path.join(agentsSkillsRoot, "devflow-mode", "reference", "platform-adapters.md"),
