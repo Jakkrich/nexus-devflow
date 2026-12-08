@@ -42,7 +42,10 @@ const EXCLUDED_FROM_TEMPLATE: ReadonlyArray<readonly [string, boolean]> = [
   ["devflow/analysis", true],
   ["devflow/scratch", true],
   ["devflow/research", true],
-  ["devflow/reports", true],
+  // `devflow/reports` is deliberately NOT excluded: the folder and its two
+  // ignore files must ship so a fresh project cannot sweep run noise into the
+  // first commit. Its contents are pinned in scripts/smoke-package.ts, which
+  // asserts the built template carries only .gitignore and .gitkeep there.
   ["devflow/check-layers.json", false],
   ["formal", true],
   ["prototypes", true],
