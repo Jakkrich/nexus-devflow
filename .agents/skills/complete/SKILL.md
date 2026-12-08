@@ -1,6 +1,6 @@
 ---
 name: complete
-description: "[devflow] Wrap up a finished feature, fix, or rollback. Supports Multi-Run: given an optional ID (/complete 12), archives that run from devflow/context/{xxx-slug}/ to devflow/history/, verifies independent review receipt and findings ledger, cleans up the run workspace, updates build-plan and HISTORY.md, and makes the work commit. Enforces mandatory user gate (Squash-merge vs MR/PR)."
+description: "[devflow] Wrap up a finished feature, fix, or rollback. Multi-Run: /complete 12 archives that run from devflow/context/{xxx-slug}/ to devflow/history/, verifies independent review receipt and findings ledger, cleans the workspace, updates build-plan and HISTORY.md, commits the work, then enforces the user gate (squash-merge vs MR/PR)."
 argument-hint: "[{run-id, number, or name}]"
 ---
 
