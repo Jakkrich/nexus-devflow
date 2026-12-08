@@ -2,6 +2,8 @@
 
 **Coordinator owns design, 3-Pillars state (`spec.md`, `build-plan.md`, `findings.md`), verification, and verdict. Delegate implementation to isolated worktree subagents.**
 
+**Entry point:** before step 1, take the current state and next command from `../reference/routing.md` (the single routing rule set shared with `/devflow-help`). This playbook only describes how to execute a step, never which step is next.
+
 1. Trace the affected subsystem and load `devflow/context/project-overview.md` plus `devflow/build-plan.md`.
 2. Initialize `devflow/context/{xxx-slug}/spec.md` (`stage.md`, `findings.md`) via `/feature`; proceed autonomously when `execution.autoApproveSpec` is `true` and all 4 pre-flight gates pass.
 3. For multi-shape or boundary-crossing designs (`execution.tier: "high-risk"` or ambiguous architecture), run `/explore` or `/prototype` before locking contracts.
