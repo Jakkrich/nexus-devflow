@@ -699,6 +699,98 @@ export async function reserveNextRunningId(
 }
 
 /**
+ * Allocates a running ID and creates its workspace while the reservation lock is
+ * still held, so a second process cannot be handed the same ID.
+ *
+ * The lock is released in a `finally`: if the workspace write fails, the lock is
+ * still freed, and a success leaves the context directory behind as the durable
+ * record of the ID. The worktree guard runs before the write and its refusal is
+ * re-thrown only after the reservation is released.
+ */
+export async function allocateRunningId(
+  projectRoot: string,
+  options: {
+    slug: string;
+    buildAttempt?: number;
+    intent?: "feature_spec" | "implement";
+    stageStub?: string;
+  }
+): Promise<{
+  id: string;
+  runId: string;
+  contextPath: string;
+  guard: WorktreeGuardVerdict;
+}> {
+  const slug = options.slug?.trim();
+  if (!slug) {
+    throw new Error("A slug is required, for example --slug greet-function.");
+  }
+  if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(slug)) {
+    throw new Error(
+      `Slug "${slug}" must be lowercase letters, digits and dashes (start with a letter or digit).`
+    );
+  }
+
+  const buildAttempt = options.buildAttempt ?? 1;
+  if (!Number.isInteger(buildAttempt) || buildAttempt < 1) {
+    throw new Error("Build attempt must be a positive integer.");
+  }
+  const suffix = buildAttempt > 1 ? `--build-${buildAttempt}` : "";
+
+  const reservation = await reserveNextRunningId(projectRoot);
+  try {
+    const runId = `${reservation.id}-${slug}${suffix}`;
+    const guard = await evaluateWorktreeGuard(projectRoot, runId, {
+      intent: options.intent ?? "implement"
+    });
+    if (!guard.allowed) {
+      throw new Error(
+        `Cannot start ${runId}: ${guard.reason} (worktree ${guard.conflictingWorktreePath ?? "unknown"}). ` +
+          `${guard.recommendedAction ?? "Switch to that worktree or pick another run ID."}`
+      );
+    }
+
+    const contextPath = path.join(projectRoot, "devflow", "context", runId);
+    await fs.mkdir(contextPath, { recursive: true });
+    // `spec.md` is what makes the directory count as a taken ID to
+    // `calculateNextRunningId`, so it is written while the lock is still held.
+    // Without it the next allocation would hand out the same number again.
+    const specStub = [
+      `# Feature: ${runId}`,
+      "",
+      "**Status:** draft",
+      "",
+      "## Implementation Checklist",
+      "",
+      "- [ ] Write the spec sections, then review them",
+      ""
+    ].join("\n");
+    const specPath = path.join(contextPath, "spec.md");
+    await fs.writeFile(specPath, specStub, { encoding: "utf8", flag: "wx" }).catch((error) => {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    });
+    const stagePath = path.join(contextPath, "stage.md");
+    const stub =
+      options.stageStub ??
+      [
+        `# Stage: ${runId}`,
+        "",
+        `- Active Running ID: \`${runId}\``,
+        "- Current Stage: `spec`",
+        "- Next Action: write `spec.md`, then review it",
+        ""
+      ].join("\n");
+    await fs.writeFile(stagePath, stub, { encoding: "utf8", flag: "wx" }).catch((error) => {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    });
+
+    return { id: reservation.id, runId, contextPath, guard };
+  } finally {
+    await reservation.release();
+  }
+}
+
+/**
  * Evaluates whether starting or implementing targetRunId in projectRoot conflicts with
  * an active run in the same checkout or a sibling linked worktree holding targetBranch.
  */

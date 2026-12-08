@@ -235,7 +235,18 @@ function validateOptions(options) {
 
   if (options.action === "start") {
     if (!options.command || !options.summary || !options.boundary) {
-      throw new Error("Start requires --command, --summary, and --boundary.");
+      // Show the whole invocation: the three required flags are easy to miss when
+      // the skill tells an agent to "start a run" without spelling them out.
+      throw new Error(
+        [
+          "Start requires --command, --summary, and --boundary.",
+          "Example:",
+          '  node .agents/skills/devflow-help/scripts/run-state.mjs start \\',
+          '    --command devflow-mode --summary "Starting feature 001" \\',
+          '    --boundary local-only --run-id 001-greet --current 0 --total 3 --label features',
+          "  (--boundary accepts: read-only, reviewed, local-only)"
+        ].join("\n")
+      );
     }
     if (options.status) {
       throw new Error("Start always records running status.");
