@@ -61,6 +61,12 @@ devflow/discoveries/*
 !devflow/discoveries/.gitkeep
 devflow/reports/*
 !devflow/reports/.gitkeep
+!devflow/reports/.gitignore
+# Evidence Packets are deliverables the delivery gate requires, so they must
+# survive a clone. Everything else under reports/ stays ignored.
+!devflow/reports/*/
+!devflow/reports/*/evidence.json
+!devflow/reports/*/*/evidence.json
 devflow/research/*
 !devflow/research/.gitkeep
 devflow/scratch/*
