@@ -8,6 +8,9 @@ import {
   type CheckPipelineResult
 } from "../../check-pipeline.js";
 
+/** The reports ignore shape DevFlow wrote before copied artifacts existed. */
+const LEGACY_REPORTS_GITIGNORE = ["*", "!.gitignore", "!.gitkeep", "!*/", "!**/evidence.json"].join("\n");
+
 export const verifyLayersCommand: ToolCommand<CheckPipelineResult> = {
   name: "verify-layers",
   description:
@@ -41,13 +44,30 @@ export const verifyLayersCommand: ToolCommand<CheckPipelineResult> = {
       const gitignorePath = path.join(reportsDir, ".gitignore");
       // Keep run noise (logs, traces, build output) out of Git, but let the
       // Evidence Packet through: the delivery gate requires `evidence.json`,
-      // and an ignored packet does not survive a clone.
-      const contents = ["*", "!.gitignore", "!.gitkeep", "!*/", "!**/evidence.json", ""].join("\n");
+      // and an ignored packet does not survive a clone. Copied proof artifacts
+      // under `artifacts/` must travel too, or a packet written from a path
+      // outside the repo points at a file the clone never has.
+      const contents = [
+        "*",
+        "!.gitignore",
+        "!.gitkeep",
+        "!*/",
+        "!**/evidence.json",
+        "!**/artifacts/",
+        "!**/artifacts/**",
+        ""
+      ].join("\n");
       if (!fsSync.existsSync(gitignorePath)) {
         fsSync.writeFileSync(gitignorePath, contents, "utf8");
-      } else if (fsSync.readFileSync(gitignorePath, "utf8").trim() === "*") {
-        // Repair the old blanket rule so existing projects start tracking packets.
-        fsSync.writeFileSync(gitignorePath, contents, "utf8");
+      } else {
+        const existing = fsSync.readFileSync(gitignorePath, "utf8").trim();
+        // Repair only the shapes DevFlow itself wrote earlier, so a project's own
+        // rules are never overwritten. The 5-line shape predates the copied
+        // artifact rules and would hide them after a clone.
+        const legacyShapes = ["*", LEGACY_REPORTS_GITIGNORE];
+        if (legacyShapes.includes(existing)) {
+          fsSync.writeFileSync(gitignorePath, contents, "utf8");
+        }
       }
     }
 

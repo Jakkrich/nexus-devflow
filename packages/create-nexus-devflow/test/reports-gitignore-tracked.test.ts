@@ -18,7 +18,16 @@ async function git(dir: string, args: string[]): Promise<{ code: number; stdout:
   }
 }
 
-const REPORTS_GITIGNORE = ["*", "!.gitignore", "!.gitkeep", "!*/", "!**/evidence.json", ""].join("\n");
+const REPORTS_GITIGNORE = [
+  "*",
+  "!.gitignore",
+  "!.gitkeep",
+  "!*/",
+  "!**/evidence.json",
+  "!**/artifacts/",
+  "!**/artifacts/**",
+  ""
+].join("\n");
 
 const ROOT_GITIGNORE_REPORTS_BLOCK = [
   "devflow/reports/*",
@@ -26,7 +35,9 @@ const ROOT_GITIGNORE_REPORTS_BLOCK = [
   "!devflow/reports/.gitignore",
   "!devflow/reports/*/",
   "!devflow/reports/*/evidence.json",
-  "!devflow/reports/*/*/evidence.json"
+  "!devflow/reports/*/*/evidence.json",
+  "!devflow/reports/*/artifacts/",
+  "!devflow/reports/*/artifacts/**"
 ].join("\n");
 
 test("an Evidence Packet is trackable in a real repo while run noise stays ignored", async () => {

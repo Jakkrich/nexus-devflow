@@ -3,4 +3,5 @@
 !.gitkeep
 !*/
 !**/evidence.json
-
+!**/artifacts/
+!**/artifacts/**

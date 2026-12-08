@@ -1461,6 +1461,9 @@ ${style.bold("Advanced, CI & AI Tooling Commands:")}
   ${style.brightCyan("check-gate")} [--strict] [--json]             CI/CD quality gate check (exits 0 or 1)
   ${style.brightCyan("verify-layers")} [target-dir] [--dry-run] [--json] 3-layer code check (lint -> tests -> TLA+/Lean)
   ${style.brightCyan("evidence")} record|reuse [dir] [--command <cmd>] Per-commit Evidence Packet record / reuse check
+  ${style.dim("  record saves a result you verified yourself; it never runs the command.")}
+  ${style.dim("  Run the check first, then record it: npm test && npx nexus-devflow evidence record \\")}
+  ${style.dim("    --command \"npm test\" --outcome pass --artifact devflow/reports/<run>/test.log")}
   ${style.brightCyan("overview")} stamp|check [dir] [--dry-run]     Stamp devflow:source-hash or verify <20KB freshness
   ${style.brightCyan("complete")} prepare|archive [id] [dir]        Prepare completion metadata or write exclusive archive
   ${style.brightCyan("hook")} install|uninstall [pre-commit|pre-push]  Manage local Git gatekeeper hooks
@@ -1482,9 +1485,9 @@ ${style.bold("Common Options:")}
 ${style.bold("Command-Specific Options:")}
   ${style.cyan("--strict")}           Strict check-gate mode (fails unverified active runs)
   ${style.cyan("--command <cmd>")}    Exact check command for evidence record/reuse (e.g. "npm test")
-  ${style.cyan("--outcome <state>")}  Evidence outcome: pass (default), fail, incomplete
+  ${style.cyan("--outcome <state>")}  Evidence outcome you observed: pass, fail, or incomplete (ask: pass is assumed)
   ${style.cyan("--criteria <list>")}  Comma-separated done-when criteria covered by the check
-  ${style.cyan("--artifact <path>")}  Persisted proof file path (repeatable) for the Evidence Packet
+  ${style.cyan("--artifact <path>")}  Proof file to store in devflow/reports/{slug}/ (repeatable; files outside the project are copied in)
   ${style.cyan("--fix")}              Repair missing workspace files (doctor)
   ${style.cyan("--title <text>")}     Custom title for idea add
   ${style.cyan("--severity, -s")}     Finding severity: P0, P1, P2, P3 (default: P2)

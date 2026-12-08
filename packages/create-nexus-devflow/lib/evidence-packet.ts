@@ -37,6 +37,11 @@ const REQUIRED_VERIFY_SECTIONS = [
 
 type AncestorDirCheck = "ok" | "missing" | "unsafe";
 
+/** True when `candidate` is `root` itself or lives beneath it. */
+function isInsideRoot(root: string, candidate: string): boolean {
+  return candidate === root || candidate.startsWith(root + path.sep);
+}
+
 async function checkDirectoryNoSymlink(absPath: string): Promise<AncestorDirCheck> {
   try {
     const stats = await fs.lstat(absPath);
@@ -379,7 +384,7 @@ export async function evaluateCommitEvidenceReuse(
     return {
       reusable: false,
       reason: "uncommitted_changes_present",
-      legacyReadable: true,
+      legacyReadable: false,
       matchingCheck: null,
       missingCriteria: [],
       missingArtifacts: []
@@ -390,7 +395,7 @@ export async function evaluateCommitEvidenceReuse(
     return {
       reusable: false,
       reason: "recorded_with_uncommitted_changes",
-      legacyReadable: true,
+      legacyReadable: false,
       matchingCheck: null,
       missingCriteria: [],
       missingArtifacts: []
@@ -401,7 +406,7 @@ export async function evaluateCommitEvidenceReuse(
     return {
       reusable: false,
       reason: "commit_mismatch",
-      legacyReadable: true,
+      legacyReadable: false,
       matchingCheck: null,
       missingCriteria: [],
       missingArtifacts: []
@@ -417,7 +422,7 @@ export async function evaluateCommitEvidenceReuse(
     return {
       reusable: false,
       reason: "command_not_covered",
-      legacyReadable: true,
+      legacyReadable: false,
       matchingCheck: null,
       missingCriteria: requiredCriteria,
       missingArtifacts: []
@@ -428,7 +433,7 @@ export async function evaluateCommitEvidenceReuse(
     return {
       reusable: false,
       reason: "check_not_passed",
-      legacyReadable: true,
+      legacyReadable: false,
       matchingCheck,
       missingCriteria: [],
       missingArtifacts: []
@@ -441,7 +446,7 @@ export async function evaluateCommitEvidenceReuse(
     return {
       reusable: false,
       reason: "criteria_not_covered",
-      legacyReadable: true,
+      legacyReadable: false,
       matchingCheck,
       missingCriteria,
       missingArtifacts: []
@@ -450,25 +455,34 @@ export async function evaluateCommitEvidenceReuse(
 
   const artifactPaths = Array.isArray(matchingCheck.artifactPaths) ? matchingCheck.artifactPaths : [];
   if (artifactPaths.length === 0) {
+    // The packet itself is well formed (commit, command and criteria are all
+    // present), so calling it legacy would misreport the reason. The real gap is
+    // that the check saved no proof file, and the fix is to record one.
     return {
       reusable: false,
-      reason: "artifact_missing",
-      legacyReadable: true,
+      reason: "no_artifacts_recorded",
+      legacyReadable: false,
       matchingCheck,
       missingCriteria: [],
-      missingArtifacts: ["(none recorded)"]
+      missingArtifacts: []
     };
   }
 
   const resolvedRoot = path.resolve(projectRoot);
   const missingArtifacts: string[] = [];
   for (const relPath of artifactPaths) {
-    if (typeof relPath !== "string" || !relPath.trim() || path.isAbsolute(relPath)) {
+    if (typeof relPath !== "string" || !relPath.trim()) {
       missingArtifacts.push(String(relPath));
       continue;
     }
-    const absPath = path.resolve(resolvedRoot, relPath);
-    if (!absPath.startsWith(resolvedRoot + path.sep)) {
+    // Packets recorded before the path normalisation fix stored the recorder's
+    // absolute path. They stay usable without a hand edit: such a path is
+    // checked as it is. New packets only ever store repo-relative paths.
+    const isAbsoluteArtifact = path.isAbsolute(relPath) || /^[A-Za-z]:[\\/]/.test(relPath);
+    const absPath = isAbsoluteArtifact
+      ? path.resolve(relPath)
+      : path.resolve(resolvedRoot, relPath);
+    if (!isAbsoluteArtifact && !isInsideRoot(resolvedRoot, absPath)) {
       missingArtifacts.push(relPath);
       continue;
     }
@@ -486,7 +500,7 @@ export async function evaluateCommitEvidenceReuse(
     return {
       reusable: false,
       reason: "artifact_missing",
-      legacyReadable: true,
+      legacyReadable: false,
       matchingCheck,
       missingCriteria: [],
       missingArtifacts
@@ -496,7 +510,7 @@ export async function evaluateCommitEvidenceReuse(
   return {
     reusable: true,
     reason: "matched_clean_commit",
-    legacyReadable: true,
+    legacyReadable: false,
     matchingCheck,
     missingCriteria: [],
     missingArtifacts: []
