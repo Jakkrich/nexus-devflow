@@ -286,6 +286,21 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
         if ("annotationLine" in result && result.annotationLine) {
           console.log(`  ${style.dim(result.annotationLine)}`);
         }
+        const warnings = "warnings" in result && Array.isArray(result.warnings) ? result.warnings : [];
+        for (const warning of warnings) {
+          console.log(`  ${style.yellow("⚠")} ${style.dim(warning)}`);
+        }
+        const remaining =
+          "remainingSteps" in result && Array.isArray(result.remainingSteps)
+            ? result.remainingSteps
+            : [];
+        if (remaining.length > 0) {
+          console.log("");
+          console.log(style.bold(style.yellow("Remaining manual steps:")));
+          remaining.forEach((step, index) => {
+            console.log(`  ${index + 1}. ${step}`);
+          });
+        }
       } else {
         console.error(line);
       }
