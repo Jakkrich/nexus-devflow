@@ -42,7 +42,7 @@ export const verifyLayersCommand: ToolCommand<CheckPipelineResult> = {
       // Keep run noise (logs, traces, build output) out of Git, but let the
       // Evidence Packet through: the delivery gate requires `evidence.json`,
       // and an ignored packet does not survive a clone.
-      const contents = ["*", "!.gitignore", "!*/", "!**/evidence.json", ""].join("\n");
+      const contents = ["*", "!.gitignore", "!.gitkeep", "!*/", "!**/evidence.json", ""].join("\n");
       if (!fsSync.existsSync(gitignorePath)) {
         fsSync.writeFileSync(gitignorePath, contents, "utf8");
       } else if (fsSync.readFileSync(gitignorePath, "utf8").trim() === "*") {

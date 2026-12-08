@@ -18,7 +18,7 @@ async function git(dir: string, args: string[]): Promise<{ code: number; stdout:
   }
 }
 
-const REPORTS_GITIGNORE = ["*", "!.gitignore", "!*/", "!**/evidence.json", ""].join("\n");
+const REPORTS_GITIGNORE = ["*", "!.gitignore", "!.gitkeep", "!*/", "!**/evidence.json", ""].join("\n");
 
 const ROOT_GITIGNORE_REPORTS_BLOCK = [
   "devflow/reports/*",
@@ -70,6 +70,9 @@ test("an Evidence Packet is trackable in a real repo while run noise stays ignor
 
     const gitignoreIgnored = await git(dir, ["check-ignore", "-q", "devflow/reports/.gitignore"]);
     assert.equal(gitignoreIgnored.code, 1, "the reports .gitignore must be committable");
+
+    const keepIgnored = await git(dir, ["check-ignore", "-q", "devflow/reports/.gitkeep"]);
+    assert.equal(keepIgnored.code, 1, "the reports .gitkeep must be committable so the folder survives a clone");
 
     // The real proof: the packet shows up as an addition, the noise does not.
     await git(dir, ["add", "-A"]);

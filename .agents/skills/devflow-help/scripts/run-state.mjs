@@ -573,8 +573,8 @@ async function ensureStateGitignore(projectRoot) {
   const reportsGitignorePath = path.join(reportsDir, ".gitignore");
   // Keep run noise ignored but let the Evidence Packet travel with the repo:
   // the delivery gate requires `evidence.json`, and an ignored file does not
-  // survive a clone.
-  const reportsGitignoreContents = ["*", "!.gitignore", "!*/", "!**/evidence.json", ""].join("\n");
+  // survive a clone. `.gitkeep` keeps the folder itself in the tree.
+  const reportsGitignoreContents = ["*", "!.gitignore", "!.gitkeep", "!*/", "!**/evidence.json", ""].join("\n");
   try {
     await fs.writeFile(reportsGitignorePath, reportsGitignoreContents, { encoding: "utf8", flag: "wx" });
   } catch (error) {
@@ -588,6 +588,14 @@ async function ensureStateGitignore(projectRoot) {
       }
     } catch {
       // Unreadable legacy file is left alone; a human can look at it.
+    }
+  }
+  const reportsKeepPath = path.join(reportsDir, ".gitkeep");
+  try {
+    await fs.writeFile(reportsKeepPath, "", { encoding: "utf8", flag: "wx" });
+  } catch (error) {
+    if (error?.code !== "EEXIST") {
+      throw error;
     }
   }
 }
