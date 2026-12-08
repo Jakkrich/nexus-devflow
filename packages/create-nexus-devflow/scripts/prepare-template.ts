@@ -125,6 +125,17 @@ export function shouldCopyTemplateEntry(
   ) {
     return false;
   }
+  // The reports folder ships with its ignore rules but not the reports
+  // themselves. Without these two files a fresh project has no rule keeping
+  // run noise (`build.log`, traces) out of Git, so `git add -A` sweeps it in.
+  // The directory has to be allowed through as well, otherwise the prefix
+  // rejection below stops the walk before it ever reaches these children.
+  if (normalized === "devflow/reports") {
+    return isDirectory;
+  }
+  if (normalized === "devflow/reports/.gitignore" || normalized === "devflow/reports/.gitkeep") {
+    return isTrackedEntry(normalized, isDirectory, trackedIndex);
+  }
   if (
     matchesPrefix(normalized, "devflow/runs") ||
     matchesPrefix(normalized, "devflow/inbox") ||
