@@ -14,6 +14,13 @@ const execFileAsync = promisify(execFile);
 
 export const COMMIT_EVIDENCE_FILENAME = "evidence.json";
 export const COMMIT_EVIDENCE_SCHEMA_VERSION = 1;
+/**
+ * Copied proof files land here, next to the packet but inside a subdirectory
+ * the `devflow/reports` ignore rules keep tracked. A path that Git ignores
+ * would be absent after a clone, which is exactly the failure the packet is
+ * supposed to prevent.
+ */
+export const ARTIFACT_SUBDIR = "artifacts";
 const VALID_RUN_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 export interface CommitSnapshot {
@@ -222,6 +229,227 @@ function resolveReportDir(
   return { absDir, relDir };
 }
 
+function toPosix(value: string): string {
+  return value.replace(/\\/g, "/");
+}
+
+function isInsideRoot(root: string, candidate: string): boolean {
+  return candidate === root || candidate.startsWith(root + path.sep);
+}
+
+/**
+ * Picks a file name inside the report directory that does not clobber a
+ * different proof file, so two artifacts of the same base name (one from a
+ * log folder, one from a build folder) both survive.
+ */
+async function uniqueArtifactName(absDir: string, fileName: string): Promise<string> {
+  const extension = path.extname(fileName);
+  const stem = extension ? fileName.slice(0, -extension.length) : fileName;
+  let candidate = fileName;
+  for (let index = 2; index < 1000; index += 1) {
+    try {
+      await fs.lstat(path.join(absDir, candidate));
+    } catch {
+      return candidate;
+    }
+    candidate = `${stem}-${index}${extension}`;
+  }
+  return `${stem}-${Date.now()}${extension}`;
+}
+
+/** The reports ignore shape DevFlow wrote before copied artifacts existed. */
+const LEGACY_REPORTS_GITIGNORE_SHAPES = [
+  "*",
+  ["*", "!.gitignore", "!.gitkeep", "!*/", "!**/evidence.json", ""].join("\n")
+];
+
+/**
+ * The reports ignore shape that keeps run noise out but lets the packet and its
+ * copied proof files travel with the repo.
+ */
+export const REPORTS_GITIGNORE_CONTENTS = [
+  "*",
+  "!.gitignore",
+  "!.gitkeep",
+  "!*/",
+  "!**/evidence.json",
+  "!**/artifacts/",
+  "!**/artifacts/**",
+  ""
+].join("\n");
+
+/**
+ * Makes sure a copied proof file is not silently ignored.
+ *
+ * Writing a proof copy under `devflow/reports/` is only useful if a clone gets
+ * it, so the run's ignore file has to let `artifacts/` through. A file the
+ * project authored itself is never rewritten: it is reported instead, because
+ * overwriting someone's ignore rules is not ours to do.
+ */
+async function ensureArtifactsTravel(projectRoot: string, warnings: string[]): Promise<void> {
+  const reportsDir = path.join(path.resolve(projectRoot), "devflow", "reports");
+  const gitignorePath = path.join(reportsDir, ".gitignore");
+  let existing: string | null = null;
+  try {
+    const stats = await fs.lstat(gitignorePath);
+    if (stats.isSymbolicLink() || !stats.isFile()) {
+      warnings.push(
+        `devflow/reports/.gitignore is not a regular file, so copied artifacts may not travel with a clone.`
+      );
+      return;
+    }
+    existing = await fs.readFile(gitignorePath, "utf8");
+  } catch {
+    existing = null;
+  }
+
+  if (existing !== null && existing.includes("!**/artifacts/")) {
+    return;
+  }
+
+  const trimmed = (existing ?? "").trim();
+  const isDevflowShape = LEGACY_REPORTS_GITIGNORE_SHAPES.some((shape) => shape.trim() === trimmed);
+  if (existing !== null && !isDevflowShape) {
+    warnings.push(
+      "devflow/reports/.gitignore was written by this project and does not list copied artifacts, so commit devflow/reports/{run}/artifacts/ yourself or add `!**/artifacts/` to it."
+    );
+    return;
+  }
+
+  try {
+    await fs.mkdir(reportsDir, { recursive: true });
+    await fs.writeFile(gitignorePath, REPORTS_GITIGNORE_CONTENTS, "utf8");
+  } catch (error: unknown) {
+    const detail = error instanceof Error ? error.message : String(error);
+    warnings.push(`Could not update devflow/reports/.gitignore (${detail}).`);
+  }
+}
+
+/**
+ * Copies one proof file into the run's tracked `artifacts/` folder and returns
+ * the path the packet should store.
+ */
+async function copyIntoArtifacts(
+  absolute: string,
+  reportAbsDir: string,
+  reportRelDir: string,
+  warnings: string[],
+  originLabel: string
+): Promise<string> {
+  const targetName = await uniqueArtifactName(reportAbsDir, path.basename(absolute));
+  const artifactRelDir = path.posix.join(reportRelDir, ARTIFACT_SUBDIR);
+  await fs.mkdir(path.join(reportAbsDir, ARTIFACT_SUBDIR), { recursive: true });
+  try {
+    await fs.copyFile(absolute, path.join(reportAbsDir, ARTIFACT_SUBDIR, targetName));
+  } catch (error: unknown) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Evidence record could not copy artifact '${originLabel}' into ${artifactRelDir}/ (${detail}). The packet may only name files that travel with the repo.`
+    );
+  }
+  const copiedRelative = path.posix.join(artifactRelDir, targetName);
+  warnings.push(`Artifact '${originLabel}' was copied to ${copiedRelative} so it travels with the repo.`);
+  return copiedRelative;
+}
+
+/** True when Git would ignore this repo-relative path. */
+async function isGitIgnored(resolvedRoot: string, relative: string): Promise<boolean> {
+  const result = spawnSync("git", ["-C", resolvedRoot, "check-ignore", "-q", "--", relative], {
+    encoding: "utf8",
+    windowsHide: true
+  });
+  if (result.error || result.status === null) {
+    return false;
+  }
+  // Exit 0 means ignored, 1 means not ignored, anything else means the check
+  // itself failed and must not be read as "ignored".
+  return result.status === 0;
+}
+
+/**
+ * Normalises one `--artifact` argument to a repo-relative proof path.
+ *
+ * A packet is a deliverable the delivery gate re-reads, so it may only name
+ * files that travel with the repo. A path inside the project keeps its relative
+ * form. A path outside the project is copied into the run's report directory
+ * first, because an absolute path from the recorder's machine is unreadable
+ * after a clone. A copy that cannot be made is an error, never a silent
+ * absolute path in the packet.
+ */
+async function normalizeArtifactPath(
+  projectRoot: string,
+  reportAbsDir: string,
+  reportRelDir: string,
+  rawPath: string,
+  warnings: string[]
+): Promise<{ relative: string; copied: boolean }> {
+  const trimmed = rawPath.trim();
+  if (!trimmed) {
+    return { relative: "", copied: false };
+  }
+
+  const resolvedRoot = path.resolve(projectRoot);
+  const absolute = path.resolve(resolvedRoot, trimmed);
+
+  if (isInsideRoot(resolvedRoot, absolute)) {
+    const relative = toPosix(path.relative(resolvedRoot, absolute));
+    try {
+      const stats = await fs.lstat(absolute);
+      if (stats.isSymbolicLink() || !stats.isFile() || stats.size <= 0) {
+        warnings.push(
+          `Artifact '${relative}' is not a readable non-empty regular file; reuse will refuse this packet until it is.`
+        );
+        return { relative, copied: false };
+      }
+    } catch {
+      warnings.push(
+        `Artifact '${relative}' does not exist yet; reuse will refuse this packet until it does.`
+      );
+      return { relative, copied: false };
+    }
+
+    // A file Git ignores (a `*.log`, a local log folder) is absent after a
+    // clone, so a packet naming it would point at nothing. Copy it into the
+    // tracked `artifacts/` folder and name that instead.
+    const insideArtifacts = relative.startsWith(`${path.posix.join("devflow", "reports")}/`) &&
+      relative.includes(`/${ARTIFACT_SUBDIR}/`);
+    if (!insideArtifacts && (await isGitIgnored(resolvedRoot, relative))) {
+      const copiedRelative = await copyIntoArtifacts(
+        absolute,
+        reportAbsDir,
+        reportRelDir,
+        warnings,
+        relative
+      );
+      return { relative: copiedRelative, copied: true };
+    }
+    return { relative, copied: false };
+  }
+
+  let stats: Awaited<ReturnType<typeof fs.lstat>>;
+  try {
+    stats = await fs.lstat(absolute);
+  } catch {
+    throw new Error(
+      `Evidence record cannot read artifact '${trimmed}': the file does not exist and it is outside the project root, so it cannot be copied into ${reportRelDir}/. Pass a path that exists.`
+    );
+  }
+  if (stats.isSymbolicLink() || !stats.isFile() || stats.size <= 0) {
+    throw new Error(
+      `Evidence record rejected artifact '${trimmed}': it is outside the project root and is not a non-empty regular file, so it cannot be copied into ${reportRelDir}/.`
+    );
+  }
+
+  const copiedRelative = await copyIntoArtifacts(
+    absolute,
+    reportAbsDir,
+    reportRelDir,
+    warnings,
+    trimmed
+  );
+  return { relative: copiedRelative, copied: true };
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -405,21 +633,64 @@ export async function recordCommitCheck(
   }
 
   const criteria = (input.criteria ?? []).map((c) => c.trim()).filter(Boolean);
-  const artifactPaths = Array.from(
-    new Set((input.artifactPaths ?? []).map((p) => p.replace(/\\/g, "/").trim()).filter(Boolean))
-  );
+  const normalizedArtifacts: string[] = [];
+  let copiedAny = false;
+  for (const rawPath of input.artifactPaths ?? []) {
+    const normalized = await normalizeArtifactPath(
+      projectRoot,
+      dir.absDir,
+      dir.relDir,
+      rawPath,
+      warnings
+    );
+    if (normalized.relative) {
+      normalizedArtifacts.push(normalized.relative);
+    }
+    copiedAny = copiedAny || normalized.copied;
+  }
+  const artifactPaths = Array.from(new Set(normalizedArtifacts));
 
   const index = carried.findIndex((c) => c.command.trim() === command);
   if (index >= 0) {
     const previous = carried[index];
+    // Re-recording is also how a packet written by an older CLI gets its
+    // absolute artifact paths normalised, so carried paths go through the same
+    // rule instead of being copied forward untouched. A carried path that can
+    // no longer be read is dropped with a warning rather than failing the
+    // record, because this loop must stay usable for a fresh result.
+    const normalizedPrevious: string[] = [];
+    for (const carriedPath of previous.artifactPaths) {
+      let normalized;
+      try {
+        normalized = await normalizeArtifactPath(
+          projectRoot,
+          dir.absDir,
+          dir.relDir,
+          carriedPath,
+          warnings
+        );
+      } catch (error: unknown) {
+        const detail = error instanceof Error ? error.message : String(error);
+        warnings.push(`Dropped an unreadable earlier artifact (${detail}).`);
+        continue;
+      }
+      if (normalized.relative) {
+        normalizedPrevious.push(normalized.relative);
+      }
+      copiedAny = copiedAny || normalized.copied;
+    }
     carried[index] = {
       command,
       outcome: input.outcome,
       criteria: Array.from(new Set([...previous.criteria, ...criteria])),
-      artifactPaths: Array.from(new Set([...previous.artifactPaths, ...artifactPaths]))
+      artifactPaths: Array.from(new Set([...normalizedPrevious, ...artifactPaths]))
     };
   } else {
     carried.push({ command, outcome: input.outcome, criteria, artifactPaths });
+  }
+
+  if (copiedAny) {
+    await ensureArtifactsTravel(projectRoot, warnings);
   }
 
   const packet: StoredCommitEvidence = {
@@ -485,6 +756,9 @@ export function formatCommitEvidenceHuman(report: CommitEvidenceReuseReport): st
   }
   if (report.missingArtifacts.length > 0) {
     lines.push(`Missing artifacts: ${report.missingArtifacts.join(", ")}`);
+  }
+  if (report.reason === "no_artifacts_recorded") {
+    lines.push("This check recorded no artifacts. Re-record with --artifact <path>.");
   }
   if (report.legacyReadable) {
     lines.push("Legacy report: readable, but it carries no commit/command/criteria metadata.");

@@ -7,6 +7,7 @@ import { inspectRunEvidence, inspectVerifyDriverSkill } from "../lib/evidence-pa
 import {
   COMMIT_EVIDENCE_FILENAME,
   evaluateReuseForCommand,
+  formatCommitEvidenceHuman,
   readCommitEvidence,
   readCommitSnapshot,
   recordCommitCheck
@@ -575,6 +576,384 @@ test("a commit that only weakens a shipped skill does not reuse the older gate",
     });
     assert.equal(reuse.reusable, false, "a skill-text commit must not reuse an older gate");
     assert.equal(reuse.reason, "commit_mismatch");
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("record copies an --artifact from outside the project into the report dir and stores a relative path", async () => {
+  const dir = await makeGitProject();
+  const outsideRoot = await fs.mkdtemp(path.join(os.tmpdir(), "devflow-outside-logs-"));
+  try {
+    const outsideLog = path.join(outsideRoot, "npm-test.log");
+    await fs.writeFile(outsideLog, "1 passing\n", "utf8");
+
+    const recorded = await recordCommitCheck(dir, {
+      command: "npm test",
+      outcome: "pass",
+      criteria: ["AC-1"],
+      artifactPaths: [outsideLog.replace(/\\/g, "/")],
+      runId: "001-demo"
+    });
+
+    const stored = recorded.packet.checks[0].artifactPaths;
+    assert.equal(stored.length, 1);
+    assert.equal(path.isAbsolute(stored[0]), false, `stored path must be relative, got ${stored[0]}`);
+    assert.equal(stored[0], "devflow/reports/001-demo/artifacts/npm-test.log");
+
+    const copied = await fs.readFile(path.join(dir, stored[0]), "utf8");
+    assert.equal(copied, "1 passing\n");
+    assert.ok(
+      recorded.warnings.some((warning) => warning.includes("copied")),
+      "the copy must be reported, not silent"
+    );
+
+    // The packet now survives a clone: the same relative path resolves in the repo.
+    const reuse = await evaluateReuseForCommand(dir, {
+      command: "npm test",
+      criteria: ["AC-1"],
+      runId: "001-demo"
+    });
+    assert.equal(reuse.reusable, true, `expected reuse, got ${reuse.reason}`);
+    assert.equal(reuse.reason, "matched_clean_commit");
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+    await fs.rm(outsideRoot, { recursive: true, force: true });
+  }
+});
+
+test("an absolute --artifact that is already inside the project stays relative and is not copied", async () => {
+  const dir = await makeGitProject();
+  try {
+    await fs.mkdir(path.join(dir, "logs"), { recursive: true });
+    const insideLog = path.join(dir, "logs", "check.log");
+    await fs.writeFile(insideLog, "2 passing\n", "utf8");
+
+    const recorded = await recordCommitCheck(dir, {
+      command: "npm test",
+      outcome: "pass",
+      // An editor or shell often hands over an absolute path for a file the
+      // project already tracks; that must not produce an artifacts/ copy.
+      artifactPaths: [insideLog.replace(/\\/g, "/")],
+      runId: "001-demo"
+    });
+
+    const stored = recorded.packet.checks[0].artifactPaths;
+    assert.deepEqual(stored, ["logs/check.log"]);
+    assert.ok(
+      !recorded.warnings.some((warning) => warning.includes("copied")),
+      "a path already inside the project must not be copied"
+    );
+    await assert.rejects(
+      () => fs.lstat(path.join(dir, "devflow", "reports", "001-demo", "artifacts", "check.log")),
+      "no artifact copy should exist for a path inside the project"
+    );
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("record rejects an --artifact outside the project that cannot be copied", async () => {
+  const dir = await makeGitProject();
+  try {
+    await assert.rejects(
+      () =>
+        recordCommitCheck(dir, {
+          command: "npm test",
+          outcome: "pass",
+          artifactPaths: ["../does-not-exist-anywhere/npm-test.log"],
+          runId: "001-demo"
+        }),
+      /outside the project root/
+    );
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("a packet recorded before the path fix keeps its absolute artifact usable without a hand edit", async () => {
+  const dir = await makeGitProject();
+  const outsideRoot = await fs.mkdtemp(path.join(os.tmpdir(), "devflow-legacy-abs-"));
+  try {
+    const outsideLog = path.join(outsideRoot, "npm-test.log");
+    await fs.writeFile(outsideLog, "legacy proof\n", "utf8");
+
+    await recordCommitCheck(dir, {
+      command: "npm test",
+      outcome: "pass",
+      criteria: ["AC-1"],
+      artifactPaths: ["devflow/reports/001-demo/verify.log"],
+      runId: "001-demo"
+    });
+
+    // Rewrite the packet the way 3.2.1 wrote it: an absolute path on the recorder's machine.
+    const packetPath = path.join(dir, "devflow", "reports", "001-demo", COMMIT_EVIDENCE_FILENAME);
+    const packet = JSON.parse(await fs.readFile(packetPath, "utf8"));
+    packet.checks[0].artifactPaths = [outsideLog.replace(/\\/g, "/")];
+    await fs.writeFile(packetPath, `${JSON.stringify(packet, null, 2)}\n`, "utf8");
+
+    const reuse = await evaluateReuseForCommand(dir, {
+      command: "npm test",
+      criteria: ["AC-1"],
+      runId: "001-demo"
+    });
+    assert.equal(reuse.reusable, true, `a legacy absolute path must still resolve, got ${reuse.reason}`);
+    assert.equal(reuse.reason, "matched_clean_commit");
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+    await fs.rm(outsideRoot, { recursive: true, force: true });
+  }
+});
+
+test("a packet whose relative artifact escapes the project root is refused, not followed", async () => {
+  const dir = await makeGitProject();
+  const outsideRoot = await fs.mkdtemp(path.join(os.tmpdir(), "devflow-escape-proof-"));
+  try {
+    await fs.writeFile(path.join(outsideRoot, "forged.log"), "not ours\n", "utf8");
+    await recordCommitCheck(dir, {
+      command: "npm test",
+      outcome: "pass",
+      criteria: ["AC-1"],
+      artifactPaths: ["devflow/reports/001-demo/verify.log"],
+      runId: "001-demo"
+    });
+
+    const packetPath = path.join(dir, "devflow", "reports", "001-demo", COMMIT_EVIDENCE_FILENAME);
+    const packet = JSON.parse(await fs.readFile(packetPath, "utf8"));
+    const escape = path.relative(dir, path.join(outsideRoot, "forged.log")).replace(/\\/g, "/");
+    packet.checks[0].artifactPaths = [escape];
+    await fs.writeFile(packetPath, `${JSON.stringify(packet, null, 2)}\n`, "utf8");
+
+    const reuse = await evaluateReuseForCommand(dir, {
+      command: "npm test",
+      criteria: ["AC-1"],
+      runId: "001-demo"
+    });
+    assert.equal(reuse.reusable, false, "a proof file outside the root must never count as proof");
+    assert.equal(reuse.reason, "artifact_missing");
+    assert.deepEqual(reuse.missingArtifacts, [escape]);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+    await fs.rm(outsideRoot, { recursive: true, force: true });
+  }
+});
+
+test("a packet with no recorded artifacts is reported as no_artifacts_recorded, never as legacy", async () => {
+  const dir = await makeGitProject();
+  try {
+    await recordCommitCheck(dir, {
+      command: "npm test",
+      outcome: "pass",
+      criteria: ["AC-1"],
+      artifactPaths: ["devflow/reports/001-demo/verify.log"],
+      runId: "001-demo"
+    });
+
+    const packetPath = path.join(dir, "devflow", "reports", "001-demo", COMMIT_EVIDENCE_FILENAME);
+    const packet = JSON.parse(await fs.readFile(packetPath, "utf8"));
+    packet.checks[0].artifactPaths = [];
+    await fs.writeFile(packetPath, `${JSON.stringify(packet, null, 2)}\n`, "utf8");
+
+    const reuse = await evaluateReuseForCommand(dir, {
+      command: "npm test",
+      criteria: ["AC-1"],
+      runId: "001-demo"
+    });
+    assert.equal(reuse.reusable, false);
+    assert.equal(reuse.reason, "no_artifacts_recorded");
+    assert.equal(
+      reuse.legacyReadable,
+      false,
+      "a packet that carries commit and command is not a legacy report"
+    );
+    assert.deepEqual(reuse.missingArtifacts, []);
+
+    const human = formatCommitEvidenceHuman(reuse);
+    assert.match(human, /no artifacts/i);
+    assert.match(human, /--artifact/);
+    assert.doesNotMatch(human, /Legacy report/);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("a well-formed packet that simply blocks reuse is never described as a legacy report", async () => {
+  const dir = await makeGitProject();
+  try {
+    await recordCommitCheck(dir, {
+      command: "npm test",
+      outcome: "pass",
+      criteria: ["AC-1"],
+      artifactPaths: ["devflow/reports/001-demo/verify.log"],
+      runId: "001-demo"
+    });
+
+    // Move HEAD so the packet no longer matches the commit: the reason must be
+    // about the commit, not a claim that the packet carries no metadata.
+    await fs.writeFile(path.join(dir, "extra.ts"), "export const z = 3;\n", "utf8");
+    await commitAll(dir, "chore: move head");
+
+    const reuse = await evaluateReuseForCommand(dir, {
+      command: "npm test",
+      criteria: ["AC-1"],
+      runId: "001-demo"
+    });
+    assert.equal(reuse.reusable, false);
+    assert.equal(reuse.reason, "commit_mismatch");
+    assert.equal(reuse.legacyReadable, false);
+    assert.doesNotMatch(formatCommitEvidenceHuman(reuse), /Legacy report/);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("record never rewrites a project-authored reports gitignore, it warns instead", async () => {
+  const dir = await makeGitProject();
+  const outsideRoot = await fs.mkdtemp(path.join(os.tmpdir(), "devflow-custom-ignore-"));
+  try {
+    const custom = "# ours\n*.log\n";
+    await fs.writeFile(
+      path.join(dir, "devflow", "reports", ".gitignore"),
+      custom,
+      "utf8"
+    );
+    await fs.writeFile(path.join(outsideRoot, "npm-test.log"), "1 passing\n", "utf8");
+
+    const recorded = await recordCommitCheck(dir, {
+      command: "npm test",
+      outcome: "pass",
+      artifactPaths: [path.join(outsideRoot, "npm-test.log")],
+      runId: "001-demo"
+    });
+
+    assert.equal(
+      await fs.readFile(path.join(dir, "devflow", "reports", ".gitignore"), "utf8"),
+      custom,
+      "a project-authored ignore file must not be overwritten"
+    );
+    assert.ok(
+      recorded.warnings.some((warning) => warning.includes("written by this project")),
+      "the skipped repair must be reported"
+    );
+    assert.equal(recorded.packet.checks[0].artifactPaths[0], "devflow/reports/001-demo/artifacts/npm-test.log");
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+    await fs.rm(outsideRoot, { recursive: true, force: true });
+  }
+});
+
+test("an in-repo artifact that Git ignores is copied into artifacts/ so a clone still has it", async () => {
+  const dir = await makeGitProject();
+  try {
+    // A log the project's own ignore rules drop: it would be missing after a clone.
+    await fs.writeFile(path.join(dir, ".gitignore"), "*.log\n", "utf8");
+    await fs.writeFile(path.join(dir, "npm-test.log"), "1 passing\n", "utf8");
+    await commitAll(dir, "chore: ignore logs");
+
+    const recorded = await recordCommitCheck(dir, {
+      command: "npm test",
+      outcome: "pass",
+      criteria: ["AC-1"],
+      artifactPaths: ["npm-test.log"],
+      runId: "001-demo"
+    });
+
+    assert.deepEqual(recorded.packet.checks[0].artifactPaths, [
+      "devflow/reports/001-demo/artifacts/npm-test.log"
+    ]);
+    assert.equal(
+      await fs.readFile(
+        path.join(dir, "devflow", "reports", "001-demo", "artifacts", "npm-test.log"),
+        "utf8"
+      ),
+      "1 passing\n"
+    );
+
+    // The copy itself is not ignored, so committing it is enough for a clone.
+    const check = await (async () => {
+      const { execFile } = await import("node:child_process");
+      const { promisify } = await import("node:util");
+      try {
+        await promisify(execFile)(
+          "git",
+          ["-C", dir, "check-ignore", "-q", "devflow/reports/001-demo/artifacts/npm-test.log"],
+          { encoding: "utf8" }
+        );
+        return 0;
+      } catch (error) {
+        return (error as { code?: number }).code ?? 1;
+      }
+    })();
+    assert.equal(check, 1, "the copied proof file must not be ignored");
+
+    const reuse = await evaluateReuseForCommand(dir, {
+      command: "npm test",
+      criteria: ["AC-1"],
+      runId: "001-demo"
+    });
+    assert.equal(reuse.reusable, true, `expected reuse, got ${reuse.reason}`);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("a project made by an earlier release has its DevFlow-written reports ignore file upgraded", async () => {
+  const dir = await makeGitProject();
+  try {
+    // Exactly the ignore shape the previous release wrote: packets travel, but
+    // nothing allows copied proof files through. Left alone, a copied artifact
+    // would be committed into thin air and be missing after a clone.
+    const reportsDir = path.join(dir, "devflow", "reports");
+    await fs.mkdir(reportsDir, { recursive: true });
+    await fs.writeFile(
+      path.join(reportsDir, ".gitignore"),
+      ["*", "!.gitignore", "!.gitkeep", "!*/", "!**/evidence.json", ""].join("\n"),
+      "utf8"
+    );
+    await commitAll(dir, "chore: reports from the previous release");
+
+    const outsideRoot = await fs.mkdtemp(path.join(os.tmpdir(), "devflow-legacy-outside-"));
+    try {
+      const proofPath = path.join(outsideRoot, "npm-test.log");
+      await fs.writeFile(proofPath, "1 passing\n", "utf8");
+
+      await recordCommitCheck(dir, {
+        command: "npm test",
+        outcome: "pass",
+        criteria: ["AC-1"],
+        artifactPaths: [proofPath],
+        runId: "001-demo"
+      });
+
+      const upgraded = await fs.readFile(path.join(reportsDir, ".gitignore"), "utf8");
+      assert.match(upgraded, /!\*\*\/artifacts\//, "the old shape must gain the artifacts rule");
+
+      // The project still ignores run noise; only the copied proof travels.
+      const { execFile } = await import("node:child_process");
+      const { promisify } = await import("node:util");
+      const ignored = async (rel: string): Promise<boolean> => {
+        try {
+          await promisify(execFile)("git", ["-C", dir, "check-ignore", "-q", rel], {
+            encoding: "utf8"
+          });
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      assert.equal(
+        await ignored("devflow/reports/001-demo/artifacts/npm-test.log"),
+        false,
+        "the copied proof must be committable"
+      );
+      assert.equal(
+        await ignored("devflow/reports/001-demo/build.log"),
+        true,
+        "run noise must stay ignored"
+      );
+    } finally {
+      await fs.rm(outsideRoot, { recursive: true, force: true });
+    }
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }

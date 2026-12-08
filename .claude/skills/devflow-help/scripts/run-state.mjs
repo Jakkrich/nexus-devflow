@@ -573,8 +573,21 @@ async function ensureStateGitignore(projectRoot) {
   const reportsGitignorePath = path.join(reportsDir, ".gitignore");
   // Keep run noise ignored but let the Evidence Packet travel with the repo:
   // the delivery gate requires `evidence.json`, and an ignored file does not
-  // survive a clone. `.gitkeep` keeps the folder itself in the tree.
-  const reportsGitignoreContents = ["*", "!.gitignore", "!.gitkeep", "!*/", "!**/evidence.json", ""].join("\n");
+  // survive a clone. `.gitkeep` keeps the folder itself in the tree. Proof
+  // files copied in from outside the repo land in `artifacts/` and must travel
+  // too, or the packet points at a file the clone never has.
+  const reportsGitignoreContents = [
+    "*",
+    "!.gitignore",
+    "!.gitkeep",
+    "!*/",
+    "!**/evidence.json",
+    "!**/artifacts/",
+    "!**/artifacts/**",
+    ""
+  ].join("\n");
+  // Only the shapes DevFlow itself wrote are repaired; a project's own rules stay.
+  const legacyReportsGitignoreContents = ["*", "!.gitignore", "!.gitkeep", "!*/", "!**/evidence.json", ""].join("\n");
   try {
     await fs.writeFile(reportsGitignorePath, reportsGitignoreContents, { encoding: "utf8", flag: "wx" });
   } catch (error) {
@@ -582,8 +595,8 @@ async function ensureStateGitignore(projectRoot) {
       throw error;
     }
     try {
-      const existing = await fs.readFile(reportsGitignorePath, "utf8");
-      if (existing.trim() === "*") {
+      const existing = (await fs.readFile(reportsGitignorePath, "utf8")).trim();
+      if (existing === "*" || existing === legacyReportsGitignoreContents.trim()) {
         await fs.writeFile(reportsGitignorePath, reportsGitignoreContents, "utf8");
       }
     } catch {

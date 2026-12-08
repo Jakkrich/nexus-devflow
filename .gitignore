@@ -63,10 +63,14 @@ devflow/reports/*
 !devflow/reports/.gitkeep
 !devflow/reports/.gitignore
 # Evidence Packets are deliverables the delivery gate requires, so they must
-# survive a clone. Everything else under reports/ stays ignored.
+# survive a clone. Everything else under reports/ stays ignored. Proof files
+# copied in from outside the repo land in `artifacts/` and travel too, so a
+# packet never points at a file the clone lacks.
 !devflow/reports/*/
 !devflow/reports/*/evidence.json
 !devflow/reports/*/*/evidence.json
+!devflow/reports/*/artifacts/
+!devflow/reports/*/artifacts/**
 devflow/research/*
 !devflow/research/.gitkeep
 devflow/scratch/*
