@@ -48,7 +48,7 @@ Install optional CI extension with `npx nexus-devflow skill add ci` (or `@jakkri
 
 Explain that CI is not required to finish adoption.
 
-## Step 4b - bootstrap or validate project-local `verify` driver skill
+## Step 4b - bootstrap or validate project-local `verify` skill
 
 Brownfield repositories usually already expose runnable commands, routes, or APIs. Inspect `.agents/skills/verify/SKILL.md` (and `verify-*/SKILL.md`):
 
