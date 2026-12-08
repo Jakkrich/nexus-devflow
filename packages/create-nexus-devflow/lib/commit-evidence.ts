@@ -286,7 +286,11 @@ export const REPORTS_GITIGNORE_CONTENTS = [
  * project authored itself is never rewritten: it is reported instead, because
  * overwriting someone's ignore rules is not ours to do.
  */
-async function ensureArtifactsTravel(projectRoot: string, warnings: string[]): Promise<void> {
+async function ensureArtifactsTravel(
+  projectRoot: string,
+  runId: string,
+  warnings: string[]
+): Promise<void> {
   const reportsDir = path.join(path.resolve(projectRoot), "devflow", "reports");
   const gitignorePath = path.join(reportsDir, ".gitignore");
   let existing: string | null = null;
@@ -310,8 +314,21 @@ async function ensureArtifactsTravel(projectRoot: string, warnings: string[]): P
   const trimmed = (existing ?? "").trim();
   const isDevflowShape = LEGACY_REPORTS_GITIGNORE_SHAPES.some((shape) => shape.trim() === trimmed);
   if (existing !== null && !isDevflowShape) {
+    // A project's own rules are never rewritten. Most start from a blanket `*`,
+    // which hides the packet as well as the copied proof files; naming only the
+    // artifacts sends the reader to the wrong file, because the delivery gate
+    // itself fails when a clone has no `evidence.json`. Ask Git which of the two
+    // is actually hidden and say so, but warn either way: a rule that only
+    // ignores `*.log` still leaves the proof copies unrecorded.
+    const hiddenByGit = await findIgnoredDeliverables(projectRoot, runId);
+    const detail =
+      hiddenByGit.length > 0
+        ? `keeps delivery deliverables out of Git: ${hiddenByGit.join(", ")}. A clone will not have them.`
+        : "does not list the copied proof files, so a clone may not receive devflow/reports/{run}/artifacts/.";
     warnings.push(
-      "devflow/reports/.gitignore was written by this project and does not list copied artifacts, so commit devflow/reports/{run}/artifacts/ yourself or add `!**/artifacts/` to it."
+      `devflow/reports/.gitignore was written by this project and ${detail} ` +
+        "Add rules that let the packet and its artifacts through, for example: " +
+        REPORTS_GITIGNORE_CONTENTS.trim().split("\n").join(", ")
     );
     return;
   }
@@ -448,6 +465,88 @@ async function normalizeArtifactPath(
     trimmed
   );
   return { relative: copiedRelative, copied: true };
+}
+
+/**
+ * Creates `devflow/reports/.gitignore` and `.gitkeep` when they are missing.
+ *
+ * Called on every record, not just when proof files are copied in: a project
+ * scaffolded before these files shipped would otherwise have no rule ignoring
+ * run noise, so a plain `git add -A` sweeps `build.log` into the commit. An
+ * existing file is never overwritten, so a project that customised its rules
+ * keeps them.
+ */
+export async function ensureReportsIgnoreFiles(projectRoot: string): Promise<string[]> {
+  const created: string[] = [];
+  const reportsDir = path.join(path.resolve(projectRoot), "devflow", "reports");
+  await fs.mkdir(reportsDir, { recursive: true });
+
+  for (const [fileName, contents] of [
+    [".gitignore", REPORTS_GITIGNORE_CONTENTS],
+    [".gitkeep", ""]
+  ] as const) {
+    const absPath = path.join(reportsDir, fileName);
+    try {
+      await fs.writeFile(absPath, contents, { encoding: "utf8", flag: "wx" });
+      created.push(path.posix.join("devflow", "reports", fileName));
+    } catch (error: unknown) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
+        throw error;
+      }
+    }
+  }
+
+  return created;
+}
+
+/**
+ * Reports which deliverables a project's own rules would still keep out of Git.
+ *
+ * A project that wrote its own `devflow/reports/.gitignore` (say `# ours` + `*`)
+ * silently loses both the Evidence Packet and every copied proof file: the gate
+ * then reads a packet that a clone never receives. This asks Git directly rather
+ * than pattern-matching, so any rule shape is caught, and it runs on paths that
+ * do not exist yet because `check-ignore` answers from the rules alone.
+ *
+ * Returns the ignored paths, empty when everything travels.
+ */
+export async function findIgnoredDeliverables(
+  projectRoot: string,
+  runId: string
+): Promise<string[]> {
+  const resolvedRoot = path.resolve(projectRoot);
+  const runDir = path.posix.join("devflow", "reports", runId);
+  // The artifacts entry is a stand-in for the folder: `check-ignore` answers from
+  // the rules alone, so it does not need to exist. It is reported as the folder
+  // so the warning reads like the thing to commit.
+  const deliverables = [
+    { probe: path.posix.join(runDir, COMMIT_EVIDENCE_FILENAME), label: null },
+    { probe: path.posix.join(runDir, "artifacts", "probe"), label: `${runDir}/artifacts/` }
+  ];
+
+  const ignored: string[] = [];
+  for (const { probe, label } of deliverables) {
+    // Exit 0 means "ignored". Anything else, including Git refusing to run, is
+    // treated as fine so a project is never warned because of a broken call.
+    if ((await runGitExitCode(resolvedRoot, ["check-ignore", "-q", "--", probe])) === 0) {
+      ignored.push(label ?? probe);
+    }
+  }
+  return ignored;
+}
+
+/** Like `runGit`, but keeps the exit code instead of the stdout. */
+async function runGitExitCode(projectRoot: string, args: readonly string[]): Promise<number | null> {
+  try {
+    await execFileAsync("git", ["-C", projectRoot, ...args], {
+      encoding: "utf8",
+      maxBuffer: 1024 * 1024
+    });
+    return 0;
+  } catch (error: unknown) {
+    const code = (error as { code?: unknown }).code;
+    return typeof code === "number" ? code : null;
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -623,6 +722,15 @@ export async function recordCommitCheck(
   const existing = await readCommitEvidence(projectRoot, runId);
   const warnings = [...existing.warnings];
 
+  // A project scaffolded before the reports ignore rules shipped has no rule
+  // keeping run noise out of Git. Create them here so recording evidence cannot
+  // leave `build.log` staged by the next `git add -A`.
+  for (const created of await ensureReportsIgnoreFiles(projectRoot)) {
+    warnings.push(
+      `Created missing ${created} so reports noise stays out of Git and the folder survives a clone.`
+    );
+  }
+
   const sameCommit = Boolean(existing.packet) && existing.packet?.commit === snapshot.commit;
   const carried: CommitCheckRecord[] =
     sameCommit && existing.packet ? [...existing.packet.checks] : [];
@@ -634,7 +742,6 @@ export async function recordCommitCheck(
 
   const criteria = (input.criteria ?? []).map((c) => c.trim()).filter(Boolean);
   const normalizedArtifacts: string[] = [];
-  let copiedAny = false;
   for (const rawPath of input.artifactPaths ?? []) {
     const normalized = await normalizeArtifactPath(
       projectRoot,
@@ -646,7 +753,6 @@ export async function recordCommitCheck(
     if (normalized.relative) {
       normalizedArtifacts.push(normalized.relative);
     }
-    copiedAny = copiedAny || normalized.copied;
   }
   const artifactPaths = Array.from(new Set(normalizedArtifacts));
 
@@ -677,7 +783,6 @@ export async function recordCommitCheck(
       if (normalized.relative) {
         normalizedPrevious.push(normalized.relative);
       }
-      copiedAny = copiedAny || normalized.copied;
     }
     carried[index] = {
       command,
@@ -689,9 +794,10 @@ export async function recordCommitCheck(
     carried.push({ command, outcome: input.outcome, criteria, artifactPaths });
   }
 
-  if (copiedAny) {
-    await ensureArtifactsTravel(projectRoot, warnings);
-  }
+  // Always, not only when a proof file was copied in: a project whose reports
+  // ignore rules predate `artifacts/` would otherwise hide the packet itself
+  // after a clone, and `record` would appear to succeed.
+  await ensureArtifactsTravel(projectRoot, runId, warnings);
 
   const packet: StoredCommitEvidence = {
     schemaVersion: COMMIT_EVIDENCE_SCHEMA_VERSION,

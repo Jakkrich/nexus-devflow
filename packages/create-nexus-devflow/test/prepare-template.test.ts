@@ -89,11 +89,16 @@ test("template packaging strictly excludes devflow development and transient fol
       "template should not contain devflow/research"
     );
 
-    // Must NOT contain devflow/reports
-    await assert.rejects(
-      async () => await fs.stat(path.join(templateDevflow, "reports")),
-      { code: "ENOENT" },
-      "template should not contain devflow/reports"
+    // Must NOT contain devflow/reports content. The folder itself ships, but
+    // only its ignore rules: a fresh project needs them so `git add -A` cannot
+    // sweep run noise (`build.log`, traces) into the first commit. No report,
+    // evidence packet, or proof artifact from this repo may travel.
+    const templateReports = path.join(templateDevflow, "reports");
+    const shippedReports = (await fs.readdir(templateReports)).sort();
+    assert.deepEqual(
+      shippedReports,
+      [".gitignore", ".gitkeep"],
+      "template reports must contain only the ignore rules"
     );
 
     // Must NOT contain prototypes

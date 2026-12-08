@@ -7,6 +7,7 @@ import {
   runCheckPipeline,
   type CheckPipelineResult
 } from "../../check-pipeline.js";
+import { REPORTS_GITIGNORE_CONTENTS } from "../../commit-evidence.js";
 
 /** The reports ignore shape DevFlow wrote before copied artifacts existed. */
 const LEGACY_REPORTS_GITIGNORE = ["*", "!.gitignore", "!.gitkeep", "!*/", "!**/evidence.json"].join("\n");
@@ -46,17 +47,9 @@ export const verifyLayersCommand: ToolCommand<CheckPipelineResult> = {
       // Evidence Packet through: the delivery gate requires `evidence.json`,
       // and an ignored packet does not survive a clone. Copied proof artifacts
       // under `artifacts/` must travel too, or a packet written from a path
-      // outside the repo points at a file the clone never has.
-      const contents = [
-        "*",
-        "!.gitignore",
-        "!.gitkeep",
-        "!*/",
-        "!**/evidence.json",
-        "!**/artifacts/",
-        "!**/artifacts/**",
-        ""
-      ].join("\n");
+      // outside the repo points at a file the clone never has. The rules live
+      // in one place so every writer of this file cannot drift apart.
+      const contents = REPORTS_GITIGNORE_CONTENTS;
       if (!fsSync.existsSync(gitignorePath)) {
         fsSync.writeFileSync(gitignorePath, contents, "utf8");
       } else {
