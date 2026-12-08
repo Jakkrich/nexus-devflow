@@ -21,12 +21,61 @@ export type CompletionArchiveErrorCode =
   | "invalid_run_id"
   | "missing_run_id"
   | "missing_spec"
+  | "mixed_line_endings"
   | "not_ancestor"
   | "not_git_repo"
   | "on_default_branch"
   | "review_blocked"
   | "unmerged_conflict"
   | "unsafe_symlink";
+
+export type EolMode = "lf" | "crlf" | "mixed" | "none";
+
+export interface SpecEolInspection {
+  readonly mode: EolMode;
+  readonly crlf: number;
+  readonly bareLf: number;
+  readonly bareCr: number;
+}
+
+/**
+ * Classifies a spec's line endings.
+ *
+ * The archive annotation pins `specBytes`/`specSha256` over the raw bytes, and
+ * `completion-recovery.md` rebuilds them by trying raw, uniform-LF and
+ * uniform-CRLF candidates. That works for a uniformly LF or uniformly CRLF file,
+ * but a file mixing both cannot be reconstructed after a clone on a machine with
+ * `core.autocrlf=true`: no single candidate hashes to the recorded digest, and
+ * the recovery contract forbids accepting a normalised digest in its place.
+ * So the writer has to refuse mixed endings rather than ship an archive that
+ * only looks recoverable.
+ */
+export function inspectSpecEol(buf: Buffer): SpecEolInspection {
+  const text = buf.toString("latin1");
+  const crlf = (text.match(/\r\n/g) ?? []).length;
+  const bareLf = (text.match(/(^|[^\r])\n/g) ?? []).length;
+  const bareCr = (text.match(/\r(?!\n)/g) ?? []).length;
+
+  if (crlf === 0 && bareLf === 0 && bareCr === 0) {
+    return { mode: "none", crlf, bareLf, bareCr };
+  }
+  if (crlf > 0 && bareLf === 0 && bareCr === 0) {
+    return { mode: "crlf", crlf, bareLf, bareCr };
+  }
+  if (bareLf > 0 && crlf === 0 && bareCr === 0) {
+    return { mode: "lf", crlf, bareLf, bareCr };
+  }
+  return { mode: "mixed", crlf, bareLf, bareCr };
+}
+
+function describeMixedEndings(relPath: string, eol: SpecEolInspection): string {
+  return (
+    `${relPath} mixes line endings (${eol.crlf} CRLF, ${eol.bareLf} LF-only` +
+    `${eol.bareCr > 0 ? `, ${eol.bareCr} CR-only` : ""}), so the archive could not be ` +
+    `recovered after a clone on a machine with core.autocrlf=true. Resave the file with a single ` +
+    `line ending (an editor's "convert to LF" or "convert to CRLF") and run /complete again.`
+  );
+}
 
 export interface CompletionAnnotation {
   readonly schemaVersion: 1;
@@ -414,6 +463,10 @@ export async function prepareCompletionArchive(
   }
 
   const specBuf = await fs.readFile(specAbsPath);
+  const specEol = inspectSpecEol(specBuf);
+  if (specEol.mode === "mixed") {
+    return failPrepare("mixed_line_endings", describeMixedEndings(specRelPath, specEol), { runId });
+  }
   const specBytes = specBuf.length;
   const specSha256 = createHash("sha256").update(specBuf).digest("hex");
   const runType = detectRunType(specBuf.toString("utf8"));
@@ -728,6 +781,21 @@ export async function executeCompletionArchive(
 
   // 4. Assemble and validate against raw spec inputs
   const specBuffer = await fs.readFile(path.join(resolvedRoot, `devflow/context/${runId}/spec.md`));
+  // Re-check here too: the spec may have been edited between prepare and execute.
+  // In practice prepare (called at the top) already guarded the same file, and the
+  // prefix integrity check below would catch any byte change as `invalid_archive`.
+  // This guard exists so that one specific cause reports itself precisely as
+  // `mixed_line_endings` instead of a generic integrity failure the user cannot act
+  // on. It is defence in depth, not the primary gate, and a deterministic test
+  // cannot reach it without an injection hook between prepare and this read.
+  const executeEol = inspectSpecEol(specBuffer);
+  if (executeEol.mode === "mixed") {
+    return failArchive(
+      "mixed_line_endings",
+      describeMixedEndings(`devflow/context/${runId}/spec.md`, executeEol),
+      { runId, runType, destinationRelPath, dryRun, annotation }
+    );
+  }
   const archiveBuffer = buildCompletionArchiveBuffer({
     specBuffer,
     annotationLine,
