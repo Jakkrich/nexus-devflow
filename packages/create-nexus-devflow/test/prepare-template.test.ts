@@ -17,7 +17,6 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const packageRoot = path.resolve(__dirname, "..");
 const repoRoot = path.resolve(packageRoot, "..", "..");
-const templateRoot = path.join(packageRoot, "template");
 
 test("root .gitignore covers transient, raw inbox, analysis, and development files", async () => {
   const gitignoreContent = await fs.readFile(path.join(repoRoot, ".gitignore"), "utf8");
@@ -37,73 +36,38 @@ test("root .gitignore covers transient, raw inbox, analysis, and development fil
   assert.match(gitignoreContent, /\.nexus\//);
 });
 
+const EXCLUDED_FROM_TEMPLATE: ReadonlyArray<readonly [string, boolean]> = [
+  ["devflow/inbox", true],
+  ["devflow/inbox/raw", true],
+  ["devflow/analysis", true],
+  ["devflow/scratch", true],
+  ["devflow/research", true],
+  ["devflow/reports", true],
+  ["devflow/check-layers.json", false],
+  ["formal", true],
+  ["prototypes", true],
+  [".agents/skills/run-isolation-formal", true]
+];
+
 test("template packaging strictly excludes devflow development and transient folders", async () => {
-  // Check if template exists (or run check after build)
-  try {
-    const templateDevflow = path.join(templateRoot, "devflow");
-    const stat = await fs.stat(templateDevflow);
-    if (!stat.isDirectory()) return;
-
-    // Must NOT contain devflow/inbox
-    await assert.rejects(
-      async () => await fs.stat(path.join(templateDevflow, "inbox")),
-      { code: "ENOENT" },
-      "template should not contain devflow/inbox"
+  // Assert the rule, not the state of a directory on disk. `template/` is
+  // gitignored and only exists between `npm run prepare-template` and the
+  // postpack that deletes it, so a run interrupted in that window leaves a stale
+  // copy behind. Reading it here made this test depend on ambient state: it could
+  // fail on the first run (stale copy) and pass on the next, after the package
+  // smoke test's own prepare-template/postpack cycle rewrote the directory. That
+  // is the "fails once then passes twice" signature this file was blamed for.
+  //
+  // The predicate cannot drift with the disk, and the real built template is
+  // checked where it is freshly produced: scripts/smoke-package.ts, right after it
+  // runs prepare-template.
+  const inventory = await loadCoreSkillInventory(path.join(repoRoot, "agent-bundle.manifest.json"));
+  for (const [relPath, isDirectory] of EXCLUDED_FROM_TEMPLATE) {
+    assert.equal(
+      shouldCopyTemplateEntry(relPath, isDirectory, inventory, null),
+      false,
+      `template packaging must exclude ${relPath}`
     );
-
-    // Must NOT contain devflow/analysis
-    await assert.rejects(
-      async () => await fs.stat(path.join(templateDevflow, "analysis")),
-      { code: "ENOENT" },
-      "template should not contain devflow/analysis"
-    );
-
-    // Must NOT contain devflow/scratch
-    await assert.rejects(
-      async () => await fs.stat(path.join(templateDevflow, "scratch")),
-      { code: "ENOENT" },
-      "template should not contain devflow/scratch"
-    );
-
-    // Must NOT contain DevFlow's own formal specs, guard config, or formal verification skills
-    await assert.rejects(
-      async () => await fs.stat(path.join(templateRoot, "formal")),
-      { code: "ENOENT" },
-      "template should not contain formal/"
-    );
-    await assert.rejects(
-      async () => await fs.stat(path.join(templateDevflow, "check-layers.json")),
-      { code: "ENOENT" },
-      "template should not contain devflow/check-layers.json"
-    );
-    await assert.rejects(
-      async () => await fs.stat(path.join(templateRoot, ".agents", "skills", "run-isolation-formal")),
-      { code: "ENOENT" },
-      "template should not bundle local run-isolation-formal skill"
-    );
-
-    // Must NOT contain devflow/research
-    await assert.rejects(
-      async () => await fs.stat(path.join(templateDevflow, "research")),
-      { code: "ENOENT" },
-      "template should not contain devflow/research"
-    );
-
-    // Must NOT contain devflow/reports
-    await assert.rejects(
-      async () => await fs.stat(path.join(templateDevflow, "reports")),
-      { code: "ENOENT" },
-      "template should not contain devflow/reports"
-    );
-
-    // Must NOT contain prototypes
-    await assert.rejects(
-      async () => await fs.stat(path.join(templateRoot, "prototypes")),
-      { code: "ENOENT" },
-      "template should not contain prototypes"
-    );
-  } catch (err: unknown) {
-    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
   }
 });
 

@@ -40,6 +40,41 @@ async function validateInstalledSkillContracts(
   }
 }
 
+async function assertTemplateExcludesDevOnlyFolders(): Promise<void> {
+  // Checked here, not in the unit test, because this is the only place the
+  // template is known to be freshly built by prepare-template. The unit test used
+  // to read whatever `template/` happened to be on disk; that directory is
+  // gitignored and survives an interrupted pack, so the assertion could fail on a
+  // stale copy and pass once the pack cycle rewrote it.
+  const templateDir = path.join(pkgDir, "template");
+  const forbidden = [
+    "devflow/inbox",
+    "devflow/inbox/raw",
+    "devflow/analysis",
+    "devflow/scratch",
+    "devflow/research",
+    "devflow/reports",
+    "devflow/check-layers.json",
+    "formal",
+    "prototypes",
+    ".agents/skills/run-isolation-formal"
+  ];
+  const leaked: string[] = [];
+  for (const rel of forbidden) {
+    try {
+      await fs.stat(path.join(templateDir, rel));
+      leaked.push(rel);
+    } catch (err: unknown) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+    }
+  }
+  if (leaked.length > 0) {
+    throw new Error(
+      `freshly built template/ carries ${leaked.join(", ")}; packaging must exclude DevFlow-only and transient folders`
+    );
+  }
+}
+
 async function smokeTestPackage(): Promise<void> {
   console.log("Running smoke test for create-nexus-devflow package...\n");
 
@@ -47,6 +82,7 @@ async function smokeTestPackage(): Promise<void> {
   console.log("1. Building create-nexus-devflow...");
   execSync("npm run build", { cwd: pkgDir, stdio: "inherit" });
   execSync("npm run prepare-template", { cwd: pkgDir, stdio: "inherit" });
+  await assertTemplateExcludesDevOnlyFolders();
 
   // 2. NPM Pack
   console.log("\n2. Packaging create-nexus-devflow...");
