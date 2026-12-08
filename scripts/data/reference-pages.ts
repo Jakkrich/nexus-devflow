@@ -354,12 +354,12 @@ metadata_version: 1
     "uiEvidence": "when-available"
   },
   "execution": {
-    "tier": "auto",                   // "auto" หรือ "manual"
+    "tier": "auto",                   // "auto", "docs", "standard", "high-risk"
     "autoApproveSpec": true,
     "autoCommitFeatureBranch": true
   },
   "delivery": {
-    "gate": "option-a-evidence-packet"
+    "gate": "option-a-evidence-packet"  // "option-a-evidence-packet", "ask", "local-squash", "pr-ready"
   },
   "qualityGates": {
     "regular": {
