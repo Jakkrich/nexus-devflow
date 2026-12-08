@@ -107,6 +107,7 @@ export interface PrepareCompletionArchiveResult {
   readonly annotation: CompletionAnnotation | null;
   readonly annotationLine: string | null;
   readonly message: string;
+  readonly warnings: string[];
 }
 
 const RUN_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/;
@@ -141,6 +142,22 @@ function gitRefExists(cwd: string, ref: string): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * The root commit of the current branch.
+ *
+ * A repository whose first branch is `feature/x` has no `main` and no `master`:
+ * the initial commit lives on the feature branch itself. The root commit is then
+ * the only honest base, because it is the commit the branch was actually cut from.
+ */
+function resolveRootCommit(cwd: string): string | null {
+  try {
+    const root = runGit(cwd, ["rev-list", "--max-parents=0", "HEAD"]).split(/\r?\n/)[0]?.trim();
+    return root ? root : null;
+  } catch {
+    return null;
   }
 }
 
@@ -191,7 +208,8 @@ function failPrepare(
     archiveExists: extra.archiveExists ?? false,
     annotation: extra.annotation ?? null,
     annotationLine: extra.annotationLine ?? null,
-    message
+    message,
+    warnings: extra.warnings ?? []
   };
 }
 
@@ -415,12 +433,33 @@ export async function prepareCompletionArchive(
     );
   }
 
-  const baseRef = resolveBaseRef(resolvedRoot, options.baseRef);
-  if (!baseRef) {
-    return failPrepare(
-      "git_error",
-      `Could not locate local base branch ref (${options.baseRef ?? "refs/heads/main or refs/heads/master"}).`,
-      { runId }
+  const warnings: string[] = [];
+  const detectedBaseRef = resolveBaseRef(resolvedRoot, options.baseRef);
+  let baseRef: string;
+  if (detectedBaseRef) {
+    baseRef = detectedBaseRef;
+  } else {
+    // A repository whose first branch is `feature/x` has no main/master at all.
+    // The root commit is the closest honest base: it is reachable from HEAD and
+    // it is what the branch was actually cut from. Say so instead of failing.
+    if (options.baseRef) {
+      return failPrepare(
+        "git_error",
+        `Base ref "${options.baseRef}" does not exist. Create it first: git branch ${options.baseRef.replace(/^refs\/heads\//, "")} $(git rev-list --max-parents=0 HEAD)`,
+        { runId }
+      );
+    }
+    const rootCommit = resolveRootCommit(resolvedRoot);
+    if (!rootCommit) {
+      return failPrepare(
+        "git_error",
+        "Could not locate a base branch (refs/heads/main, refs/heads/master) or a root commit. Create one first: git branch main $(git rev-list --max-parents=0 HEAD)",
+        { runId }
+      );
+    }
+    baseRef = rootCommit;
+    warnings.push(
+      `No local main/master branch found; using the root commit ${rootCommit.slice(0, 7)} as the base for this archive.`
     );
   }
 
@@ -546,7 +585,8 @@ export async function prepareCompletionArchive(
     annotationLine,
     message: destCheck.exists
       ? `Prepared completion metadata for ${runId}; destination ${destinationRelPath} already exists (enter recovery).`
-      : `Prepared completion metadata for ${runId} -> ${destinationRelPath} (sourceTree ${sourceTree.slice(0, 12)}).`
+      : `Prepared completion metadata for ${runId} -> ${destinationRelPath} (sourceTree ${sourceTree.slice(0, 12)}).`,
+    warnings
   };
 }
 
@@ -575,6 +615,12 @@ export interface ExecuteCompletionArchiveResult {
   readonly bytes: number;
   readonly annotation: CompletionAnnotation | null;
   readonly message: string;
+  readonly warnings: string[];
+  /**
+   * Ledger/bookkeeping work `complete/SKILL.md` still expects after the archive
+   * file exists. Empty when the run is fully wrapped up.
+   */
+  readonly remainingSteps: string[];
 }
 
 function normalizeSectionHeading(heading: string, body: string): string {
@@ -624,6 +670,58 @@ function extractReviewBody(reviewMarkdown: string): string {
   return withoutH1.trim();
 }
 
+/**
+ * Lists the bookkeeping `complete/SKILL.md` still expects after the archive file
+ * exists, computed from the workspace as it is now.
+ *
+ * These are reported rather than performed on purpose: a wrong build-plan tick
+ * silently credits someone else's item, and fix/rollback runs have no build-plan
+ * number at all. The caller gets an actionable line instead of a guess.
+ */
+async function collectRemainingSteps(
+  projectRoot: string,
+  runId: string,
+  runType: CompletionRunType
+): Promise<string[]> {
+  const steps: string[] = [];
+
+  if (runType === "feature") {
+    const buildPlanPath = path.join(projectRoot, "devflow", "build-plan.md");
+    const planText = await fs.readFile(buildPlanPath, "utf8").catch(() => null);
+    const rawItemNumber = /^(\d+)/.exec(runId)?.[1];
+    // `001-demo` maps to build-plan item `1`: the run id pads to three digits but
+    // the plan numbers items without padding, so compare on the numeric value.
+    const itemNumber = rawItemNumber ? String(parseInt(rawItemNumber, 10)) : null;
+    if (planText !== null && itemNumber) {
+      const uncheckedPattern = new RegExp(`^\\s*-\\s+\\[ \\]\\s+${itemNumber}\\.`, "m");
+      const checkedPattern = new RegExp(`^\\s*-\\s+\\[x\\]\\s+${itemNumber}\\.`, "mi");
+      if (uncheckedPattern.test(planText)) {
+        steps.push(`Tick build-plan item ${itemNumber} in devflow/build-plan.md.`);
+      } else if (!checkedPattern.test(planText)) {
+        steps.push(
+          `Confirm devflow/build-plan.md reflects ${runId} (no item ${itemNumber} found unchecked or checked).`
+        );
+      }
+    }
+  }
+
+  const historyPath = path.join(projectRoot, "devflow", "history", "HISTORY.md");
+  const historyText = await fs.readFile(historyPath, "utf8").catch(() => null);
+  if (historyText === null || !historyText.includes(runId)) {
+    steps.push(`Append a row for ${runId} to devflow/history/HISTORY.md.`);
+  }
+
+  // The context delete is always last: following the list in order must never
+  // remove the source spec before the archive commit has landed.
+  const contextDir = path.join(projectRoot, "devflow", "context", runId);
+  const contextStats = await fs.lstat(contextDir).catch(() => null);
+  if (contextStats && !contextStats.isSymbolicLink()) {
+    steps.push(`Delete devflow/context/${runId}/ once the archive is committed.`);
+  }
+
+  return steps;
+}
+
 function failArchive(
   code: CompletionArchiveErrorCode,
   message: string,
@@ -640,7 +738,9 @@ function failArchive(
     dryRun: extra.dryRun ?? false,
     bytes: extra.bytes ?? 0,
     annotation: extra.annotation ?? null,
-    message
+    message,
+    warnings: extra.warnings ?? [],
+    remainingSteps: extra.remainingSteps ?? []
   };
 }
 
@@ -691,7 +791,14 @@ export async function executeCompletionArchive(
   const dryRun = options.dryRun ?? false;
   const prepared = await prepareCompletionArchive(resolvedRoot, options);
 
-  if (!prepared.ok || !prepared.runId || !prepared.destinationRelPath || !prepared.annotation || !prepared.annotationLine) {
+  if (
+    !prepared.ok ||
+    !prepared.runId ||
+    !prepared.runType ||
+    !prepared.destinationRelPath ||
+    !prepared.annotation ||
+    !prepared.annotationLine
+  ) {
     return failArchive(
       prepared.code === "ready" ? "invalid_archive" : prepared.code,
       prepared.message,
@@ -840,6 +947,8 @@ export async function executeCompletionArchive(
     }
   }
 
+  const remainingSteps = dryRun || !runType ? [] : await collectRemainingSteps(resolvedRoot, runId, runType);
+
   return {
     ok: true,
     action: "archive",
@@ -853,6 +962,8 @@ export async function executeCompletionArchive(
     annotation,
     message: dryRun
       ? `Dry run: validated completion archive for ${runId} (${archiveBuffer.length} bytes -> ${destinationRelPath}).`
-      : `Wrote completion archive to ${destinationRelPath} (${archiveBuffer.length} bytes).`
+      : `Wrote completion archive to ${destinationRelPath} (${archiveBuffer.length} bytes).`,
+    warnings: prepared.warnings ?? [],
+    remainingSteps
   };
 }

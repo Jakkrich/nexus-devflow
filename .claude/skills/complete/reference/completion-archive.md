@@ -28,4 +28,6 @@ This writes local Git objects, not a commit or ref, and leaves the normal index 
 <!-- devflow:completion {"schemaVersion":1,"specBytes":123,"specSha256":"<64 hex>","branch":"refs/heads/feature/name","head":"<full SHA>","baseRef":"refs/heads/main","baseCommit":"<full SHA>","sourceTree":"<full tree SHA>","absentOptional":[]} -->
 ```
 
+`baseRef` normally names the default branch (`refs/heads/main` or `refs/heads/master`). In a repository whose first branch is a feature branch there is no such ref, so `baseRef` holds the root commit SHA instead and `baseCommit` is that same SHA. A reader must treat `baseRef` as "whatever identifies the base" rather than a ref name it can pass to `git rev-parse --verify refs/...`.
+
 It validates findings/review gates and the assembled buffer against its inputs before placing it exclusively (`wx`) at the intended absent archive path in `devflow/history/features/`, `fixes/`, or `rollbacks/`. Never overwrite an existing archive: an existing matching archive (`archive_exists`) enters recovery (`complete/reference/completion-recovery.md`); a conflicting one stops for an exact path decision. Finish plan/overview bookkeeping, update `devflow/history/HISTORY.md`, then clean up the run workspace `devflow/context/{xxx-slug}/`. Do not append sections incrementally to an existing archive during recovery.
