@@ -958,3 +958,91 @@ test("a project made by an earlier release has its DevFlow-written reports ignor
     await fs.rm(dir, { recursive: true, force: true });
   }
 });
+
+test("a real git clone can reuse the packet, and a CRLF checkout fails on the fingerprint, never on the artifact", async () => {
+  const dir = await makeGitProject();
+  const outsideRoot = await fs.mkdtemp(path.join(os.tmpdir(), "devflow-clone-proof-"));
+  const cloneRoot = await fs.mkdtemp(path.join(os.tmpdir(), "devflow-clone-target-"));
+  const crlfRoot = await fs.mkdtemp(path.join(os.tmpdir(), "devflow-clone-crlf-"));
+  try {
+    const { execFile } = await import("node:child_process");
+    const { promisify } = await import("node:util");
+    const exec = promisify(execFile);
+
+    const proofPath = path.join(outsideRoot, "npm-test.log");
+    await fs.writeFile(proofPath, "1 passing\n", "utf8");
+
+    await recordCommitCheck(dir, {
+      command: "npm test",
+      outcome: "pass",
+      criteria: ["AC-1"],
+      artifactPaths: [proofPath],
+      runId: "001-demo"
+    });
+    await commitAll(dir, "test: record the gate and its proof");
+
+    const clone = async (target: string, autocrlf: string): Promise<string> => {
+      const destination = path.join(target, "clone");
+      await exec(
+        "git",
+        ["clone", "--quiet", "--no-local", "-c", `core.autocrlf=${autocrlf}`, dir, destination],
+        { encoding: "utf8" }
+      );
+      return destination;
+    };
+
+    // 1. A checkout whose bytes match what was recorded reuses the packet. This is
+    //    the case the ticket exists for: the proof file has to be inside the
+    //    clone, or reuse would stop at artifact_missing.
+    const exact = await clone(cloneRoot, "false");
+    const clonedProof = path.join(exact, "devflow", "reports", "001-demo", "artifacts", "npm-test.log");
+    assert.equal(
+      await fs.readFile(clonedProof, "utf8"),
+      "1 passing\n",
+      "the copied proof must be present in a clone"
+    );
+    const exactReuse = await evaluateReuseForCommand(exact, {
+      command: "npm test",
+      criteria: ["AC-1"],
+      runId: "001-demo"
+    });
+    assert.equal(exactReuse.reusable, true, `expected reuse in a clone, got ${exactReuse.reason}`);
+    assert.equal(exactReuse.reason, "matched_clean_commit");
+    assert.deepEqual(exactReuse.missingArtifacts, []);
+
+    // 2. A CRLF checkout rewrites the bytes on disk, so the stored fingerprint no
+    //    longer matches and reuse is conservatively refused. That refusal is about
+    //    the commit content, never about a lost proof file: the artifact still
+    //    resolves, which is the half this ticket fixes.
+    const crlf = await clone(crlfRoot, "true");
+    const crlfProof = path.join(crlf, "devflow", "reports", "001-demo", "artifacts", "npm-test.log");
+    // This clone checks out text with CRLF, so compare content, not exact line
+    // endings: what must survive is the proof itself.
+    assert.equal(
+      (await fs.readFile(crlfProof, "utf8")).replace(/\r\n/g, "\n"),
+      "1 passing\n",
+      "the copied proof travels even into a CRLF checkout"
+    );
+    const crlfReuse = await evaluateReuseForCommand(crlf, {
+      command: "npm test",
+      criteria: ["AC-1"],
+      runId: "001-demo"
+    });
+    assert.notEqual(
+      crlfReuse.reason,
+      "artifact_missing",
+      "a CRLF checkout must never lose the proof file"
+    );
+    assert.notEqual(
+      crlfReuse.reason,
+      "no_artifacts_recorded",
+      "the packet does carry a proof file"
+    );
+    assert.deepEqual(crlfReuse.missingArtifacts, []);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+    await fs.rm(outsideRoot, { recursive: true, force: true });
+    await fs.rm(cloneRoot, { recursive: true, force: true });
+    await fs.rm(crlfRoot, { recursive: true, force: true });
+  }
+});
