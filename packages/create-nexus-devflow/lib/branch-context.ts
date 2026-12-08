@@ -110,6 +110,39 @@ export interface ParsedChecklistStep {
   checked: boolean;
   line: number;
   title: string;
+  /** Leading-whitespace width, used to work out parent/child nesting. */
+  indent?: number;
+}
+
+/**
+ * A parent line like `- [ ] 4. Authentication` with every child ticked is done,
+ * not outstanding. Templates ship that shape (`feature/SKILL.md`), so counting
+ * the parent as unchecked blocked finished work.
+ *
+ * Only direct-or-deeper descendants count, and a parent with no children keeps
+ * its own checkbox state: an empty parent is still an unfinished task.
+ */
+function applyNestedCompletion(steps: ParsedChecklistStep[]): ParsedChecklistStep[] {
+  const resolved = steps.map((step) => ({ ...step }));
+  // Deepest first, so a grandparent sees its children already resolved.
+  for (let index = resolved.length - 1; index >= 0; index -= 1) {
+    const parent = resolved[index];
+    if (parent.checked) continue;
+    const parentIndent = parent.indent ?? 0;
+
+    const children: ParsedChecklistStep[] = [];
+    for (let child = index + 1; child < resolved.length; child += 1) {
+      const candidate = resolved[child];
+      const candidateIndent = candidate.indent ?? 0;
+      if (candidateIndent <= parentIndent) break;
+      children.push(candidate);
+    }
+
+    if (children.length > 0 && children.every((child) => child.checked)) {
+      parent.checked = true;
+    }
+  }
+  return resolved;
 }
 
 function parseStepTitleLabel(content: string): string {
@@ -148,12 +181,13 @@ export function parseChecklistSteps(markdown: string): ParsedChecklistStep[] {
       steps.push({
         checked: match[1].toLowerCase() === "x",
         line: index + 1,
-        title: parseStepTitleLabel(match[2].trim())
+        title: parseStepTitleLabel(match[2].trim()),
+        indent: (line.match(/^\s*/)?.[0] ?? "").replace(/\t/g, "  ").length
       });
     }
   }
 
-  return steps;
+  return applyNestedCompletion(steps);
 }
 
 /**

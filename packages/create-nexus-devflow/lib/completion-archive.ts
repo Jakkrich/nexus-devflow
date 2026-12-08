@@ -4,7 +4,7 @@ import fsSync from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { fuzzyMatchRunId, listActiveRunContexts } from "./branch-context.js";
+import { fuzzyMatchRunId, listActiveRunContexts, parseChecklistSteps } from "./branch-context.js";
 import { parseFindings } from "./findings.js";
 import { readIndependentReview } from "./review.js";
 
@@ -16,6 +16,7 @@ export type CompletionArchiveErrorCode =
   | "dirty_submodule"
   | "finding_blocker"
   | "git_error"
+  | "incomplete_checklist"
   | "invalid_archive"
   | "invalid_run_id"
   | "missing_run_id"
@@ -416,6 +417,25 @@ export async function prepareCompletionArchive(
   const specBytes = specBuf.length;
   const specSha256 = createHash("sha256").update(specBuf).digest("hex");
   const runType = detectRunType(specBuf.toString("utf8"));
+
+  // Archiving a spec whose checklist still has open steps hides the work that is
+  // left. The gate already blocks such a run, so the archive must refuse too
+  // instead of filing an unfinished spec as delivered. Nested parents whose
+  // children are all ticked count as done (`parseChecklistSteps` resolves that).
+  const checklist = parseChecklistSteps(specBuf.toString("utf8"));
+  const openSteps = checklist.filter((step) => !step.checked);
+  if (openSteps.length > 0) {
+    const preview = openSteps
+      .slice(0, 3)
+      .map((step) => `line ${step.line}: ${step.title}`)
+      .join("; ");
+    return failPrepare(
+      "incomplete_checklist",
+      `Living spec still has ${openSteps.length} unchecked step(s) (${preview}). Finish them and re-run verification before archiving.`,
+      { runId, runType }
+    );
+  }
+
   const destinationRelPath = buildDestinationRelPath(runType, runId, options.now ?? new Date());
 
   const destCheck = await checkDestinationState(resolvedRoot, destinationRelPath);
