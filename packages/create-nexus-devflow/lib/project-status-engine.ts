@@ -149,6 +149,12 @@ export interface WorkEvidence {
 
 export interface ProjectStatusEngineOptions {
   readGitStatus?: (projectRoot: string) => Promise<GitStatusSummary>;
+  /**
+   * Bypass the 2s git-status cache. A delivery gate decides whether the work is
+   * safe to hand off, so it must read the tree as it is right now, not as it was
+   * when some earlier command happened to look.
+   */
+  freshGitStatus?: boolean;
 }
 
 export class ProjectStatusEngine {
@@ -158,7 +164,11 @@ export class ProjectStatusEngine {
     private projectRoot: string = process.cwd(),
     options: ProjectStatusEngineOptions = {}
   ) {
-    this.gitStatusReader = options.readGitStatus || readGitStatus;
+    this.gitStatusReader =
+      options.readGitStatus ||
+      (options.freshGitStatus
+        ? (root: string) => readGitStatus(root, { forceFresh: true })
+        : readGitStatus);
   }
 
   async getStatus(): Promise<ProjectStatus> {
