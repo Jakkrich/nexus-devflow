@@ -176,7 +176,8 @@ test("run-state.mjs creates devflow/.state/.gitignore and inherits previous prog
     const gitignore = await fs.readFile(path.join(tempDir, "devflow", ".state", ".gitignore"), "utf8");
     assert.match(gitignore, /^\*\r?\n!\.gitignore/m);
     const reportsGitignore = await fs.readFile(path.join(tempDir, "devflow", "reports", ".gitignore"), "utf8");
-    assert.equal(reportsGitignore, "*\n");
+    // Evidence Packets must stay trackable; only run noise is ignored.
+    assert.match(reportsGitignore, /^\*\r?\n!\.gitignore\r?\n!\*\/\r?\n!\*\*\/evidence\.json/m);
 
     await execFileAsync(process.execPath, [
       scriptPath,

@@ -571,11 +571,23 @@ async function ensureStateGitignore(projectRoot) {
   const reportsDir = path.join(projectRoot, "devflow", "reports");
   await ensureRealDir(reportsDir, "DevFlow reports path");
   const reportsGitignorePath = path.join(reportsDir, ".gitignore");
+  // Keep run noise ignored but let the Evidence Packet travel with the repo:
+  // the delivery gate requires `evidence.json`, and an ignored file does not
+  // survive a clone.
+  const reportsGitignoreContents = ["*", "!.gitignore", "!*/", "!**/evidence.json", ""].join("\n");
   try {
-    await fs.writeFile(reportsGitignorePath, "*\n", { encoding: "utf8", flag: "wx" });
+    await fs.writeFile(reportsGitignorePath, reportsGitignoreContents, { encoding: "utf8", flag: "wx" });
   } catch (error) {
     if (error?.code !== "EEXIST") {
       throw error;
+    }
+    try {
+      const existing = await fs.readFile(reportsGitignorePath, "utf8");
+      if (existing.trim() === "*") {
+        await fs.writeFile(reportsGitignorePath, reportsGitignoreContents, "utf8");
+      }
+    } catch {
+      // Unreadable legacy file is left alone; a human can look at it.
     }
   }
 }
