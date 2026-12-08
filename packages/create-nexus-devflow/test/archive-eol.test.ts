@@ -183,7 +183,11 @@ test("a uniformly LF spec stays recoverable after a clone with core.autocrlf=tru
       .digest("hex");
 
     const clone = path.join(root, "clone");
-    await git(root, ["clone", "-q", "--no-local", origin, clone]);
+    // Pass autocrlf explicitly on the clone instead of relying on the machine's
+    // global or system config. This test has to reproduce a Windows checkout, and
+    // a CI runner (Linux) has no autocrlf set, so an implicit clone would check
+    // out LF and the assertion below would fail for the wrong reason.
+    await git(root, ["clone", "-q", "--no-local", "-c", "core.autocrlf=true", origin, clone]);
 
     // After the clone the working tree holds CRLF (autocrlf=true), exactly the
     // situation the fieldtest reported without a uniformly LF original.
