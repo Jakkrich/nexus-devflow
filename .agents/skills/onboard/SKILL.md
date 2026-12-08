@@ -241,7 +241,7 @@ Run /ci or $ci when you want automatic GitHub checks.
 Explain that CI is not required to continue with planning or the Blueprint build
 loop. The `/ci` skill owns project-specific GitHub workflow setup.
 
-## Step 5b - bootstrap or validate project-local `verify` driver skill
+## Step 5b - bootstrap or validate project-local `verify` skill
 
 Check whether `.agents/skills/verify/SKILL.md` (or a `verify-*/SKILL.md` driver under `.agents/skills/` or `.claude/skills/`) already exists:
 
@@ -369,7 +369,7 @@ Stop with a concise onboarding report:
 - files changed
 - commands now available
 - testing gate status
-- verification command, `verify` driver skill status (`.agents/skills/verify/SKILL.md`), and GitHub checks status
+- verification command, `verify` skill status (`.agents/skills/verify/SKILL.md`), and GitHub checks status
 - adapter recommendation
 - TODOs or uncertainties
 - exact next files for the user to fill in:

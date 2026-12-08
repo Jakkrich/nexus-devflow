@@ -78,7 +78,7 @@ Hard stop rule: if `verify-layers` exits non-zero, **do not continue** to later 
 
 ## Step 2 - get the app running
 
-First inspect whether a project-local `verify` driver skill (`.agents/skills/verify/SKILL.md`, `.claude/skills/verify/SKILL.md`, or `verify-*/SKILL.md`) exists. When present, read its `Launch`, `Doctor`, and `features/README.md` map and prefer driving the real surface through that maintained driver inside an isolated workspace, port, or browser profile. When verifying multiple independent feature flows, you may fan out parallel read-only/isolated verification subagents and merge their evidence under `devflow/reports/{xxx-slug}/`.
+First inspect whether a project-local `verify` skill (`.agents/skills/verify/SKILL.md`, `.claude/skills/verify/SKILL.md`, or `verify-*/SKILL.md`) exists. When present, read its `Launch`, `Doctor`, and `features/README.md` map and prefer driving the real surface through that maintained driver inside an isolated workspace, port, or browser profile. When verifying multiple independent feature flows, you may fan out parallel read-only/isolated verification subagents and merge their evidence under `devflow/reports/{xxx-slug}/`.
 
 Otherwise, use the project's real commands (see Commands in `AGENTS.md`) matching the project type:
 
