@@ -656,7 +656,9 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
 
   if (options.command === "update") {
     const style = createStyle();
-    const spinner = createSpinner("Checking for DevFlow updates...").start();
+    // This compares the shipped template with the project on disk. It never
+    // reaches the network, so the spinner must not claim it checks for updates.
+    const spinner = createSpinner("Comparing the local template with your project...").start();
     const prepared = await prepareUpdate({
       targetDir,
       templateRoot,
@@ -1162,7 +1164,17 @@ function parseArgs(args: readonly string[]): CliOptions {
     ]);
 
     if (aiSkills.has(normalizedCmd)) {
-      if (!((normalizedCmd === "overview" || normalizedCmd === "complete") && positional.length > 1)) {
+      // `idea`, `ideas`, `overview` and `complete` are both an AI skill and a real
+      // CLI command (see the dispatch below), so a real invocation must fall
+      // through instead of exiting with a "not a terminal CLI command" note.
+      const hasRealCliSubcommand =
+        (normalizedCmd === "overview" ||
+          normalizedCmd === "complete" ||
+          normalizedCmd === "idea" ||
+          normalizedCmd === "ideas") &&
+        positional.length > 1;
+
+      if (!hasRealCliSubcommand) {
         const style = createStyle();
         console.log(`\n${style.yellow("💡 Note:")} "${positional[0]}" is an AI workflow skill, not a terminal CLI command.`);
         console.log(`To use this skill, open your project in an AI-powered assistant (Google Antigravity, Claude Code, Codex, or Grok Build (formerly Cursor)) and prompt:`);

@@ -238,10 +238,10 @@ test("parseArgs parses idea, findings, doctor, and archive subcommands correctly
   assert.throws(() => parseArgs(["drift"]), /has been removed/);
   assert.throws(() => parseArgs(["reconcile"]), /has been removed/);
   assert.throws(() => parseArgs(["skill", "add", "--recommended"]), /has been removed/);
-
-  const skillRestore = parseArgs(["skill", "restore"]);
-  assert.equal(skillRestore.command, "skill");
-  assert.equal(skillRestore.subcommandAction, "restore");
+  // `skill restore` was retired on purpose (see bin/create-nexus-devflow.ts); the
+  // old assertion here only survived because the process died earlier in this
+  // test, so tests 4-15 never ran.
+  assert.throws(() => parseArgs(["skill", "restore"]), /has been removed/);
 });
 
 test("readProjectStatus prioritizes current-stage.md Root Switch and calculates nextAction", async () => {
