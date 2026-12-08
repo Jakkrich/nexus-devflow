@@ -106,6 +106,12 @@ Before touching code or executing build tasks, perform a positive **Input Covera
 
 ## Step 1 - branch
 
+Before touching the branch, confirm this checkout may run the spec's ID:
+`npx nexus-devflow id guard --run-id {xxx-slug}`. It prints the conflicting worktree path and the
+recommended action when another checkout already owns that run. If it exits non-zero, stop and
+report what it printed instead of switching branches. If the command is unavailable, fall back to
+the manual inspection below.
+
 Inspect `git worktree list --porcelain` and `devflow/.state/runs/*.json` alongside `git.featureBranchPrefix`, `git.fixBranchPrefix`, or `git.rollbackBranchPrefix` from config (defaults: `feature/`, `fix/`, `rollback/`). If another `runId` currently has `status === "running"` in the *same* checkout (`same_checkout_active_run`), stop before switching branches and guide the user to create an isolated worktree (`git worktree add ../wt-{xxx-slug} -b feature/{xxx-slug}`) so concurrent chats never overwrite each other's working tree. If already inside the linked worktree (or checkout) whose `HEAD` is the spec's pre-created/resumed branch, continue directly there. If that branch is already checked out in a *sibling* worktree, stop and report its exact worktree path instead of running `git checkout`. Otherwise preserve unrelated working-tree changes and create or check out the branch normally. If the
 project isn't a git repo yet, say so and ask the user to run `git init` first;
 the loop needs branches. On resume inside the owning checkout, switch back to the existing branch instead of creating a new one.

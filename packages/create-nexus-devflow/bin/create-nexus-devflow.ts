@@ -69,6 +69,7 @@ import {
   evaluateReuseForCommand,
   recordCommitCheck
 } from "../lib/commit-evidence.js";
+import { allocateRunningId, evaluateWorktreeGuard } from "../lib/branch-context.js";
 import {
   ADAPTER_CLI_CHOICES,
   normalizeLogicalAdapter
@@ -127,6 +128,7 @@ interface CliOptions {
   | "check-gate"
   | "verify-layers"
   | "evidence"
+  | "id"
   | "hook"
   | "mcp"
   | "skill"
@@ -140,6 +142,9 @@ interface CliOptions {
   evidenceOutcome: "pass" | "fail" | "incomplete";
   evidenceCriteria: string[];
   evidenceArtifacts: string[];
+  idSlug?: string;
+  idBuildAttempt?: number;
+  idIntent: "feature_spec" | "implement";
   allowDefaultBranch: boolean;
   hookType?: GitHookType;
   ideaTitle?: string;
@@ -374,6 +379,88 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
     }
 
     if (!report.reusable) {
+      process.exitCode = 1;
+    }
+    return;
+  }
+
+  if (options.command === "id") {
+    if (options.subcommandAction === "check") {
+      const targetRunId = options.runId?.trim();
+      if (!targetRunId) {
+        const message = "`id guard` needs the run you are about to start: --run-id <id>.";
+        if (options.json) {
+          console.log(JSON.stringify({ ok: false, error: message }, null, 2));
+        } else {
+          console.error(`${createStyle(shouldUseColor()).red("✖")} ${message}`);
+        }
+        process.exitCode = 1;
+        return;
+      }
+      const guard = await evaluateWorktreeGuard(targetDir, targetRunId, {
+        intent: options.idIntent
+      });
+      if (options.json) {
+        console.log(JSON.stringify(guard, null, 2));
+      } else {
+        const style = createStyle(shouldUseColor());
+        if (guard.allowed) {
+          console.log(
+            `${style.green("✔")} ${targetRunId} may start here (${guard.mode ?? "isolated_worktree"}).`
+          );
+        } else {
+          console.error(`${style.red("✖")} ${targetRunId} cannot start here: ${guard.reason}.`);
+          console.error(`  ${style.dim("Worktree:")} ${guard.conflictingWorktreePath ?? "unknown"}`);
+          console.error(`  ${style.dim("Action  :")} ${guard.recommendedAction}`);
+        }
+      }
+      if (!guard.allowed) {
+        process.exitCode = 1;
+      }
+      return;
+    }
+
+    try {
+      const allocated = await allocateRunningId(targetDir, {
+        slug: options.idSlug || "",
+        buildAttempt: options.idBuildAttempt,
+        intent: options.idIntent
+      });
+
+      if (options.json) {
+        console.log(
+          JSON.stringify(
+            {
+              ok: true,
+              id: allocated.id,
+              runId: allocated.runId,
+              contextPath: path.relative(targetDir, allocated.contextPath).replace(/\\/g, "/"),
+              guard: {
+                allowed: allocated.guard.allowed,
+                mode: allocated.guard.allowed ? allocated.guard.mode : null
+              }
+            },
+            null,
+            2
+          )
+        );
+      } else {
+        const style = createStyle(shouldUseColor());
+        console.log(`\n${style.green("✔")} ${style.bold(`Reserved running ID ${allocated.id}`)}`);
+        console.log(`  ${style.dim("Run ID  :")} ${style.cyan(allocated.runId)}`);
+        console.log(
+          `  ${style.dim("Workspace:")} ${path.relative(targetDir, allocated.contextPath).replace(/\\/g, "/")}`
+        );
+        console.log(`  ${style.dim("Next     :")} write spec.md, then run /implement ${allocated.runId}`);
+      }
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (options.json) {
+        console.log(JSON.stringify({ ok: false, error: message }, null, 2));
+      } else {
+        const style = createStyle(shouldUseColor());
+        console.error(`${style.red("✖")} ${message}`);
+      }
       process.exitCode = 1;
     }
     return;
@@ -813,6 +900,9 @@ function parseArgs(args: readonly string[]): CliOptions {
   let evidenceOutcome: "pass" | "fail" | "incomplete" = "pass";
   const evidenceCriteria: string[] = [];
   const evidenceArtifacts: string[] = [];
+  let idSlug: string | undefined;
+  let idBuildAttempt: number | undefined;
+  let idIntent: "feature_spec" | "implement" = "implement";
   let allowDefaultBranch = false;
 
   const positional: string[] = [];
@@ -973,6 +1063,56 @@ function parseArgs(args: readonly string[]): CliOptions {
 
     if (arg.startsWith("--artifact=")) {
       evidenceArtifacts.push(arg.slice("--artifact=".length));
+      continue;
+    }
+
+    if (arg === "--slug") {
+      const next = args[++i];
+      if (!next) throw new Error(`${arg} requires a slug, e.g. --slug greet-function`);
+      idSlug = next;
+      continue;
+    }
+
+    if (arg.startsWith("--slug=")) {
+      idSlug = arg.slice("--slug=".length);
+      continue;
+    }
+
+    if (arg === "--build") {
+      const next = args[++i];
+      const parsed = Number(next);
+      if (!Number.isInteger(parsed) || parsed < 1) {
+        throw new Error(`--build must be a positive integer (got "${next}")`);
+      }
+      idBuildAttempt = parsed;
+      continue;
+    }
+
+    if (arg.startsWith("--build=")) {
+      const raw = arg.slice("--build=".length);
+      const parsed = Number(raw);
+      if (!Number.isInteger(parsed) || parsed < 1) {
+        throw new Error(`--build must be a positive integer (got "${raw}")`);
+      }
+      idBuildAttempt = parsed;
+      continue;
+    }
+
+    if (arg === "--intent") {
+      const next = (args[++i] || "").toLowerCase();
+      if (next !== "feature_spec" && next !== "implement") {
+        throw new Error(`--intent must be feature_spec or implement (got "${next}")`);
+      }
+      idIntent = next;
+      continue;
+    }
+
+    if (arg.startsWith("--intent=")) {
+      const next = arg.slice("--intent=".length).toLowerCase();
+      if (next !== "feature_spec" && next !== "implement") {
+        throw new Error(`--intent must be feature_spec or implement (got "${next}")`);
+      }
+      idIntent = next;
       continue;
     }
 
@@ -1225,6 +1365,16 @@ function parseArgs(args: readonly string[]): CliOptions {
       }
       subcommandAction = action === "record" ? "record" : "reuse";
       target = positional[2] || target || ".";
+    } else if (first === "id" || first === "ids") {
+      command = "id";
+      const action = (positional[1] || "allocate").toLowerCase();
+      if (action !== "allocate" && action !== "guard") {
+        throw new Error(
+          `Unknown id action "${positional[1]}". Use \`id allocate --slug <slug>\` or \`id guard --run-id <id>\`.`
+        );
+      }
+      subcommandAction = action === "guard" ? "check" : "add";
+      target = positional[2] || target || ".";
     } else if (first === "hook" || first === "hooks") {
       command = "hook";
       if (positional[1] === "uninstall") {
@@ -1395,6 +1545,17 @@ function parseArgs(args: readonly string[]): CliOptions {
       command = "install";
       target = positional[1] || target || ".";
     } else {
+      // A misspelled command used to be treated as the target directory, so
+      // `npx nexus-devflow featre` installed 122 files into ./featre and exited 0.
+      // Catch near-misses and say what was probably meant; an intentional
+      // directory name keeps working because it is not near any command.
+      const nearMiss = findNearMissCommand(first);
+      if (nearMiss) {
+        throw new Error(
+          `Unknown command "${positional[0]}". Did you mean "${nearMiss}"? ` +
+            `To install into a directory instead, pass --target <dir>.`
+        );
+      }
       target = positional[0];
     }
   }
@@ -1408,6 +1569,9 @@ function parseArgs(args: readonly string[]): CliOptions {
     evidenceOutcome,
     evidenceCriteria,
     evidenceArtifacts,
+    idSlug,
+    idBuildAttempt,
+    idIntent,
     ideaTitle,
     findingStatus,
     findingSeverity,
@@ -1442,6 +1606,53 @@ function readPackageVersion(): string {
   return (JSON.parse(content) as { version: string }).version;
 }
 
+/** Levenshtein distance, used only for short command names. */
+function editDistance(a: string, b: string): number {
+  const rows = a.length + 1;
+  const cols = b.length + 1;
+  const grid: number[][] = Array.from({ length: rows }, () => new Array<number>(cols).fill(0));
+  for (let i = 0; i < rows; i += 1) grid[i][0] = i;
+  for (let j = 0; j < cols; j += 1) grid[0][j] = j;
+  for (let i = 1; i < rows; i += 1) {
+    for (let j = 1; j < cols; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      grid[i][j] = Math.min(
+        grid[i - 1][j] + 1,
+        grid[i][j - 1] + 1,
+        grid[i - 1][j - 1] + cost
+      );
+    }
+  }
+  return grid[rows - 1][cols - 1];
+}
+
+/**
+ * The command a mistyped word most likely meant, or null when nothing is close.
+ *
+ * Deliberately conservative: a word must be at least four characters and within
+ * two edits of a real command. That keeps a genuine target directory such as
+ * `my-app` working as a positional argument.
+ */
+function findNearMissCommand(word: string): string | null {
+  const candidates = [
+    "install", "status", "update", "uninstall", "eject", "idea", "ideas",
+    "findings", "doctor", "overview", "complete", "archive", "check-gate",
+    "verify-layers", "evidence", "hook", "mcp", "skill", "skills",
+    "feature", "fix", "implement", "check", "audit", "onboard", "discover",
+    "discovery", "explore", "prototype", "devflow-mode", "devflow-help"
+  ];
+  if (word.length < 4) return null;
+
+  let best: { command: string; distance: number } | null = null;
+  for (const candidate of candidates) {
+    const distance = editDistance(word, candidate);
+    if (distance <= 2 && (!best || distance < best.distance)) {
+      best = { command: candidate, distance };
+    }
+  }
+  return best ? best.command : null;
+}
+
 function printHelp(): void {
   const style = createStyle();
   console.log(`
@@ -1464,6 +1675,7 @@ ${style.bold("Advanced, CI & AI Tooling Commands:")}
   ${style.dim("  record saves a result you verified yourself; it never runs the command.")}
   ${style.dim("  Run the check first, then record it: npm test && npx nexus-devflow evidence record \\")}
   ${style.dim("    --command \"npm test\" --outcome pass --artifact devflow/reports/<run>/test.log")}
+  ${style.brightCyan("id")} allocate --slug <slug> [--build <N>]   Reserve the next running ID and create its workspace
   ${style.brightCyan("overview")} stamp|check [dir] [--dry-run]     Stamp devflow:source-hash or verify <20KB freshness
   ${style.brightCyan("complete")} prepare|archive [id] [dir]        Prepare completion metadata or write exclusive archive
   ${style.brightCyan("hook")} install|uninstall [pre-commit|pre-push]  Manage local Git gatekeeper hooks

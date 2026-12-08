@@ -19,7 +19,7 @@ Verifies two concurrency invariants for DevFlow's multi-run orchestration:
   - `formal/RunStateAllocation.cfg`
   - `formal/check-run-isolation.ts`
   - `formal/check-layers.json`
-- **Last confirmed in sync at commit:** `99b327b6818dd25a79bc6f143194ce49bddb755a`
+- **Last confirmed in sync at commit:** `de549fb2135e4d4f1a4e0967bed18557dfa56a19`
 
 ## Tool Choice & Scope Bounds
 

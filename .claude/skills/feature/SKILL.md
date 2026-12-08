@@ -147,7 +147,12 @@ Before review, allocate the selected feature ID's build attempt using
 `reference/build-history.md`: first build 1, otherwise one greater than
 the maximum proven prior attempt after all prior builds were reversed. For attempt N > 1, append `--build-N` to the slug and archive path (e.g. `086-export--build-2.md`).
 
-For the one (sub-)feature being built now, allocate sequential ID (`xxx-slug`) using cross-worktree/branch-aware reservation (scanning `devflow/history/*`, `devflow/context/*`, linked worktrees, local `refs/heads/`, and `<gitCommonDir>/devflow-id-reservations/`) and create a dedicated workspace at `devflow/context/{xxx-slug}/`. Keep one work item per worktree/clone; if running inside a linked worktree pre-created on `feature/{xxx-slug}`, allow that empty current-worktree branch when it passes `reference/build-history.md` collision checks (zero sibling checkout lock, zero prior commits/archives). Write the full living spec to
+For the one (sub-)feature being built now, reserve its sequential ID (`xxx-slug`) by running
+`npx nexus-devflow id allocate --slug {xxx-slug}` (add `--build N` for a re-attempt). The command
+holds the cross-worktree reservation lock, runs the worktree guard, writes
+`devflow/context/{xxx-slug}/spec.md` and `stage.md`, and releases the lock, so two chats can never
+take the same number. If that command is unavailable, fall back to the manual scan described next:
+reserve using cross-worktree/branch-aware reservation (scanning `devflow/history/*`, `devflow/context/*`, linked worktrees, local `refs/heads/`, and `<gitCommonDir>/devflow-id-reservations/`) and create a dedicated workspace at `devflow/context/{xxx-slug}/`. Keep one work item per worktree/clone; if running inside a linked worktree pre-created on `feature/{xxx-slug}`, allow that empty current-worktree branch when it passes `reference/build-history.md` collision checks (zero sibling checkout lock, zero prior commits/archives). The workspace must contain `spec.md` **before** you consider the ID taken: `devflow/context` counts a directory as used only when it holds `spec.md`. Write the full living spec to
 `devflow/context/{xxx-slug}/spec.md`, following `reference/feature-spec-template.md`. Also initialize `stage.md` (with `## Handoff Summary`) and `findings.md` in that folder. The first heading and build-plan identity must use this canonical form:
 
 ```markdown
