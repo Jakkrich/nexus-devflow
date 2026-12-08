@@ -1028,6 +1028,21 @@ test("a real git clone can reuse the packet, and a CRLF checkout fails on the fi
       criteria: ["AC-1"],
       runId: "001-demo"
     });
+    // The refusal itself is pinned, not just its wording: a CRLF checkout changes
+    // the bytes Git stores, so the recorded fingerprint cannot match and reuse
+    // must say so. Without these two assertions the test would still pass if the
+    // fingerprint comparison was weakened to "always true" (a mutation of
+    // fingerprintMatches proves it).
+    assert.equal(
+      crlfReuse.reusable,
+      false,
+      "a CRLF checkout must not reuse a packet recorded over LF bytes"
+    );
+    assert.equal(
+      crlfReuse.reason,
+      "commit_mismatch",
+      `a CRLF checkout must be refused on the fingerprint, got ${crlfReuse.reason}`
+    );
     assert.notEqual(
       crlfReuse.reason,
       "artifact_missing",
