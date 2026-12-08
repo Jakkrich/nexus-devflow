@@ -1,0 +1,97 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/Jakkrich/nexus-devflow/main/schemas/config.schema.json",
+  "title": "Nexus-DevFlow project configuration",
+  "description": "Schema for devflow/config.json. Unknown keys are rejected by readProjectConfig, so this file lists every supported key.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional editor pointer to this schema file."
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "workflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "role": { "enum": ["dev", "sa", "full"] },
+        "stepReview": { "enum": ["every", "feature"] },
+        "checkpointCommits": { "enum": ["disabled", "enabled"] }
+      }
+    },
+    "git": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "featureBranchPrefix": { "type": "string" },
+        "fixBranchPrefix": { "type": "string" },
+        "rollbackBranchPrefix": { "type": "string" }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "logicTests": { "enum": ["required", "when-configured"] },
+        "uiEvidence": { "enum": ["required", "when-available"] }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "independentExecution": { "enum": ["automatic", "manual"] }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tier": { "enum": ["auto", "docs", "standard", "high-risk"] },
+        "autoApproveSpec": { "type": "boolean" },
+        "autoCommitFeatureBranch": { "type": "boolean" }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "gate": { "enum": ["option-a-evidence-packet", "ask", "local-squash", "pr-ready"] }
+      }
+    },
+    "qualityGates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "regular": { "$ref": "#/definitions/qualityGatePolicy" },
+        "continuous": { "$ref": "#/definitions/qualityGatePolicy" }
+      }
+    },
+    "continuous": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxFeatures": { "type": ["integer", "null"], "minimum": 1 },
+        "maxRepairAttempts": { "type": "integer", "minimum": 0 },
+        "finalIntegrationAudit": { "type": "boolean" }
+      }
+    }
+  },
+  "definitions": {
+    "qualityGatePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "specCheck": { "enum": ["always", "manual"] },
+        "audit": { "enum": ["always", "manual", "when-sensitive"] },
+        "independentReview": { "enum": ["always", "manual", "when-sensitive"] },
+        "check": { "enum": ["always", "manual", "when-behavioral"] },
+        "tryGuide": { "enum": ["always", "manual", "when-user-facing", "when-testable"] }
+      }
+    }
+  }
+}
