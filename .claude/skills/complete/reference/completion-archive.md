@@ -20,6 +20,8 @@ This writes local Git objects, not a commit or ref, and leaves the normal index 
 
 `complete prepare` / `complete archive` also computes `absentOptional` as an array containing only `devflow/context/{xxx-slug}/findings.md` and/or `devflow/context/{xxx-slug}/review.md` when each exact path returns `ENOENT` from `lstat`, its parents are ordinary directories, and neither `HEAD` nor `sourceTree` contains it (omitting otherwise). Ignored existing files and symlinks are not absent. Reject other paths, duplicates, or contradictions; a missing field in an older annotation proves no absence.
 
+**The spec must use one line ending throughout.** `complete prepare` and `complete archive` refuse a `spec.md` that mixes CRLF with LF (or with lone CR), returning `mixed_line_endings` in human and `--json` output alike. The archive pins raw bytes and a raw SHA-256, and `completion-recovery.md` rebuilds them from raw, uniform-LF or uniform-CRLF candidates only, so a mixed file could not be recovered after a clone on a machine with `core.autocrlf=true`. Fix it by resaving the file with a single ending (the editor's "convert to LF" or "convert to CRLF") and running `/complete` again.
+
 `complete archive` starts the archive with the exact raw `spec.md` bytes (`Buffer.length` and SHA-256 over the exact file bytes), appends two LF bytes and this single-line JSON comment before any `## Findings`, `## Independent review`, or `## Try it now` section:
 
 ```text
