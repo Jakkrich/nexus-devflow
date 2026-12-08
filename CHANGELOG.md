@@ -5,6 +5,32 @@ All notable changes to **Nexus-DevFlow** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.2.2] - 2026-12-08
+
+### Fixed
+- **`complete` finishes the job**: `complete prepare` no longer fails with "Could not locate local base branch ref" in a repository whose first branch is a feature branch; it falls back to the root commit and says so. `complete archive` now lists the ledger work that is still open (build-plan tick, HISTORY row, context cleanup) instead of silently leaving three manual steps behind, and never deletes the source context itself.
+- **Evidence Packets travel with the repo, proof included**: `evidence record --artifact` used to store the recorder's absolute path, so `evidence reuse` rejected it on any other machine. Files outside the project are now copied into `devflow/reports/{run}/artifacts/` and stored relative. Packets written by older versions keep working without a hand edit.
+- **A packet with no artifacts is no longer mislabelled**: it reports `no_artifacts_recorded` with a re-record hint instead of claiming to be a legacy report, and `evidence reuse` no longer describes a well-formed packet as legacy.
+- **The CLI stops installing into a typo**: `npx nexus-devflow featre` used to create a 122-file project inside `./featre` and exit 0. Near-miss command names are now refused with `Did you mean "feature"?`, while an intentional directory such as `my-app` and `--target <dir>` keep working.
+- **A missed line-ending mix is caught at archive time**: a `spec.md` that mixes CRLF with LF cannot be recovered after a clone on a machine with `core.autocrlf=true`, so `complete prepare` and `complete archive` now refuse it with `mixed_line_endings`. Uniform LF, uniform CRLF, and a file with no newline all still pass.
+- **A fresh scaffold ships its reports ignore rules**: `devflow/reports/.gitignore` and `.gitkeep` are now created at install and repaired on every `evidence record`, so `git add -A` cannot sweep run noise into the first commit. A project that authored its own ignore file is warned about, never overwritten, and the warning names both the packet and the artifacts it hides.
+- **Skill descriptions fit under the size cap again**: `complete` was at 386 of 400 characters, 14 short of the limit.
+
+### Added
+- **`npx nexus-devflow id allocate --slug <slug>`** reserves the next sequential running ID with a cross-worktree lock, runs the worktree guard, and creates the run workspace before releasing the lock.
+- **`npx nexus-devflow id guard --run-id <id>`** reports whether this checkout may run that ID, naming the conflicting worktree path when another one already holds it.
+- The `feature` and `implement` skills now call those commands instead of asking the agent to scan history, context folders, worktrees, and refs by hand, with the manual scan kept as a fallback when the CLI is unavailable.
+
+### Tests
+- A real `git clone --no-local` now has to reuse a recorded packet, and a CRLF checkout is asserted to be refused on the fingerprint rather than only described as such.
+- Four command typos are pinned as refused, alongside `my-app` and `--target` as cases that must keep working.
+- Packaging assertions moved to the package smoke test, where the template is known to be freshly built; the unit test previously read whatever `template/` happened to be on disk, which could fail on a stale copy and pass once the pack cycle rewrote it.
+
+### Migration & Upgrade
+- No breaking changes to existing `.agents/skills/`, `.claude/skills/`, or `devflow/` project layouts.
+- Run `npx nexus-devflow update --dry-run` followed by `npx nexus-devflow update` to refresh framework files. Existing projects gain the reports ignore rules on their next `evidence record`, or from the updated scaffold.
+- If a run's `spec.md` mixes line endings, resave it with a single ending before running `/complete`; the command now refuses it with an explanation rather than writing an archive that a clone could not recover.
+
 ## [3.2.1] - 2026-12-08
 
 ### Fixed
