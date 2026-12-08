@@ -84,6 +84,16 @@ export function formatGateReport(
     if (report.completionState === "needs_verification" || report.strict) {
       lines.push(`  - Verify living spec: ${style.bold("/check")}`);
     }
+  } else if (!report.workingTree.available) {
+    lines.push(
+      style.yellow("  Ledgers are clear, but Git status was unavailable, so uncommitted work was not checked.")
+    );
+  } else if (report.workingTree.clean === false) {
+    lines.push(
+      style.yellow(
+        `  Ledgers are clear, but ${report.workingTree.changedFiles} file(s) are uncommitted. Commit them in the task branch before handing off.`
+      )
+    );
   } else {
     lines.push(style.green("  All quality gates passed. Safe to merge and commit."));
   }

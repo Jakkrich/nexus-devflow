@@ -32,6 +32,15 @@ export interface GateReport {
   findingsBlockers: number;
   remainingTasks: number;
   evidence: RunEvidenceSummary;
+  /**
+   * What the working tree looked like when the gate ran. A gate that says
+   * "safe to merge" without looking at uncommitted work is lying to the user.
+   */
+  workingTree: {
+    available: boolean;
+    clean: boolean | null;
+    changedFiles: number;
+  };
   twoStage: {
     stage1SpecFidelity: boolean;
     stage2CodeQuality: boolean;
@@ -217,15 +226,42 @@ export class GatekeeperEngine {
       );
     const stage2CodeQuality = blockers.length === 0;
 
+    // The gate must look at the working tree, not just the ledgers: a report that
+    // calls an uncommitted workspace clean is the exact dishonesty FIELDTEST hit.
+    const workingTree = {
+      available: status.git.available === true,
+      clean: status.git.clean,
+      changedFiles: status.git.changedFiles ?? 0
+    };
+    const hasUncommittedWork = workingTree.available && workingTree.clean === false;
+
+    if (!workingTree.available) {
+      warnings.push(
+        "Warning (working_tree_unavailable): Could not read Git status, so uncommitted work was not checked."
+      );
+    } else if (hasUncommittedWork) {
+      warnings.push(
+        `Warning (uncommitted_changes): ${workingTree.changedFiles} file(s) are uncommitted or untracked in this checkout. Commit them inside the task branch before treating the work as delivered.`
+      );
+    }
+
     const passed = violations.length === 0;
     const exitCode: 0 | 1 = passed ? 0 : 1;
 
     let summary = "";
     if (passed) {
-      summary =
-        status.currentWork.state === "idle"
-          ? "Quality Gate Passed: Workspace is clean with 0 blockers."
-          : "Quality Gate Passed: Active run satisfies all gatekeeper criteria (Stage 1 Spec & Stage 2 Quality).";
+      if (hasUncommittedWork) {
+        summary =
+          `Quality Gate Passed: No blockers in the ledgers, but ${workingTree.changedFiles} file(s) are uncommitted in the working tree.`;
+      } else if (!workingTree.available) {
+        summary =
+          "Quality Gate Passed: No blockers in the ledgers; Git status was unavailable, so uncommitted work was not checked.";
+      } else {
+        summary =
+          status.currentWork.state === "idle"
+            ? "Quality Gate Passed: Workspace is clean with 0 blockers."
+            : "Quality Gate Passed: Active run satisfies all gatekeeper criteria (Stage 1 Spec & Stage 2 Quality).";
+      }
     } else {
       summary = `Quality Gate Failed: ${violations.length} blocker(s) detected.`;
     }
@@ -240,6 +276,7 @@ export class GatekeeperEngine {
       findingsBlockers: blockers.length,
       remainingTasks: remaining,
       evidence,
+      workingTree,
       twoStage: {
         stage1SpecFidelity,
         stage2CodeQuality
