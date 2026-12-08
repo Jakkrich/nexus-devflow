@@ -100,7 +100,7 @@ Progress lives in persistent files, not in transient chat history:
 ## 9. `devflow-mode` & Autonomous Policy
 
 - `devflow-mode` (`/devflow-mode`, legacy `/autopilot`) is the primary autonomous Coordinator mode for end-to-end feature/fix execution with isolated subagents and Verifier Swarm.
-- On `feature/*` / `fix/*` branches, reversible steps run autonomously and **MUST stop** at `delivery.gate: "option-a-evidence-packet"` before `main`/`master` merge, PR/MR, push, deploy, or any destructive action (unless `--all` / `--merge` local queue mode was explicitly invoked, which still forbids remote push/deploy).
+- On `feature/*` / `fix/*` branches, reversible steps run autonomously and **MUST stop** at `delivery.gate: "option-a-evidence-packet"` before `main`/`master` merge, PR/MR, push, deploy, or any destructive action (unless `--merge` local queue mode was explicitly invoked, which still forbids remote push/deploy; `--all` alone stops at Evidence Packet without merging).
 
 ---
 

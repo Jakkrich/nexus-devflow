@@ -177,7 +177,7 @@ export const WORKFLOW_PAGES: DocPage[] = [
         id: 'run-the-remaining-plan-continuously',
         title: 'การรันแผนงานแบบต่อเนื่องอัตโนมัติ (Run the remaining plan continuously)',
         contentHtml: `
-          <p>คำสั่ง <code>/devflow-mode --all</code> (หรือ <code>/devflow-mode --max &lt;N&gt; --merge</code>, รองรับ alias เดิม <code>/autopilot --all</code>) เป็นโหมด Coordinator อัตโนมัติสำหรับรันฟีเจอร์ที่ยังไม่ได้ทำใน <code>devflow/build-plan.md</code> ผ่าน Isolated Subagents และ Verifier Swarm แล้วหยุดที่ Option A Evidence Packet:</p>
+          <p>คำสั่ง <code>/devflow-mode --all</code> (รองรับ alias เดิม <code>/autopilot --all</code>) เป็นโหมด Coordinator อัตโนมัติสำหรับรันฟีเจอร์ที่ยังไม่ได้ทำใน <code>devflow/build-plan.md</code> ผ่าน Isolated Subagents และ Verifier Swarm แล้วหยุดที่ Option A Evidence Packet โดยคง <code>main</code> ไว้เหมือนเดิมและเก็บสาขา <code>feature/*</code> ไว้ให้ตัดสินใจ (หากต้องการอนุญาตให้ local squash-merge เฉพาะงานที่ผ่านเข้า <code>main</code> ให้ระบุ <code>--merge</code> เพิ่ม เช่น <code>/devflow-mode --all --merge</code> หรือ <code>/devflow-mode --max &lt;N&gt; --merge</code>):</p>
           <pre><code>/devflow-mode --all ──▶ Coordinator ──▶ Worktree Subagents (TDD) ──▶ Verifier Swarm ──▶ Option A Gate</code></pre>
           <p>Build Plan จะทำหน้าที่เป็นคิวงานโดยตรง แต่ละฟีเจอร์ยังคงแยก Branch, รันการทดสอบ TDD + Prove-by-Run และเก็บหลักฐานใน <code>devflow/reports/{run-id}/</code> อย่างปลอดภัย</p>
         `
