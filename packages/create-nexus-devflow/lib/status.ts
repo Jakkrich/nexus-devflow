@@ -4,6 +4,7 @@ import {
   type CompletionState,
   type HumanStatusOptions,
   type ProjectStatus,
+  type ProjectStatusEngineOptions,
   type StatusActivity,
   type StatusActiveRun,
   type StatusCompletion,
@@ -15,9 +16,10 @@ import {
 } from "./project-status-engine.js";
 
 async function readProjectStatus(
-  startPath: string = process.cwd()
+  startPath: string = process.cwd(),
+  options: ProjectStatusEngineOptions = {}
 ): Promise<ProjectStatus> {
-  const engine = new ProjectStatusEngine(startPath);
+  const engine = new ProjectStatusEngine(startPath, options);
   return engine.getStatus();
 }
 

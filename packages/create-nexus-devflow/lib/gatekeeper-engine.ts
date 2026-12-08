@@ -105,7 +105,9 @@ export class GatekeeperEngine {
       ? options.strict
       : gatePolicy.check === "always";
 
-    const status = options.status || (await readProjectStatus(this.projectRoot));
+    const status =
+      options.status ||
+      (await readProjectStatus(this.projectRoot, { freshGitStatus: true }));
     const violations: string[] = [];
     const warnings: string[] = [];
 
