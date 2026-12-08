@@ -6,6 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
 import {
+  executeCompletionArchive,
   inspectSpecEol,
   prepareCompletionArchive
 } from "../lib/completion-archive.js";
@@ -115,6 +116,40 @@ test("uniform LF, uniform CRLF, and a single-line spec with no newline all pass 
     } finally {
       await fs.rm(dir, { recursive: true, force: true });
     }
+  }
+});
+
+/**
+ * The archive path re-checks the spec because it can change after prepare.
+ *
+ * `executeCompletionArchive` calls prepare again first, so in practice the
+ * prepare guard catches a mixed spec on a fresh archive call. This test pins the
+ * behaviour a user sees from the archive side: it is refused, and no archive file
+ * is left behind for a spec that could not be recovered after a clone.
+ */
+test("archive refuses a mixed-ending spec and writes no archive file", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "devflow-eol-archive-"));
+  try {
+    await initRepo(dir);
+    const runId = "001-archive-mixed";
+    const runDir = path.join(dir, "devflow", "context", runId);
+    await fs.mkdir(runDir, { recursive: true });
+    await writeRaw(path.join(runDir, "spec.md"), MIXED_SPEC);
+    await git(dir, ["add", "-A"]);
+    await git(dir, ["commit", "-q", "-m", "feat: mixed endings spec"]);
+
+    const result = await executeCompletionArchive(dir, { runId, allowDefaultBranch: true });
+    assert.equal(result.ok, false, "archive must not accept a mixed-ending spec");
+    assert.equal(result.code, "mixed_line_endings");
+    assert.equal(result.written, false);
+
+    const archiveExists = await fs
+      .stat(path.join(dir, "devflow", "history", "features", `${runId}.md`))
+      .then(() => true)
+      .catch(() => false);
+    assert.equal(archiveExists, false, "no archive file may be left behind");
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
   }
 });
 

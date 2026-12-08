@@ -782,6 +782,12 @@ export async function executeCompletionArchive(
   // 4. Assemble and validate against raw spec inputs
   const specBuffer = await fs.readFile(path.join(resolvedRoot, `devflow/context/${runId}/spec.md`));
   // Re-check here too: the spec may have been edited between prepare and execute.
+  // In practice prepare (called at the top) already guarded the same file, and the
+  // prefix integrity check below would catch any byte change as `invalid_archive`.
+  // This guard exists so that one specific cause reports itself precisely as
+  // `mixed_line_endings` instead of a generic integrity failure the user cannot act
+  // on. It is defence in depth, not the primary gate, and a deterministic test
+  // cannot reach it without an injection hook between prepare and this read.
   const executeEol = inspectSpecEol(specBuffer);
   if (executeEol.mode === "mixed") {
     return failArchive(
