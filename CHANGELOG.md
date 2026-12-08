@@ -5,6 +5,15 @@ All notable changes to **Nexus-DevFlow** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.2.3] - 2026-12-08
+
+### Changed
+- **One name for the project verification skill**: five shipped passages still said "verify driver skill" while the playbooks and the rest of the framework said "verify skill". All five now say `` `verify` skill ``, so the docs agree with each other and with the hygiene rule that already lists "driver skill" as a phrase not to ship.
+
+### Migration & Upgrade
+- Documentation and skill wording only; no behaviour changes and no config changes. Installing 3.2.3 over 3.2.2 is safe, and skipping it is also safe because the CLI is unchanged.
+- Run `npx nexus-devflow update` if you want the corrected skill text in an existing project.
+
 ## [3.2.2] - 2026-12-08
 
 ### Fixed
