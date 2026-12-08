@@ -1,6 +1,6 @@
 {
   "skill": "check",
-  "description": "\"[devflow] Check the running app, CLI, or server against the active spec's done-when criteria and capture observable pass or fail evidence without editing source. Use /check to verify real feature behavior, or /check guide [latest|scope] for a read-only manual walkthrough: how to test manually, where to click, expected and incorrect results, or a human review path.\"",
+  "description": "\"[devflow] Check the running app, CLI, or server against the active spec's done-when criteria and capture observable pass or fail evidence without editing source. /check verifies real behavior; /check guide [latest|scope] is a read-only walkthrough: how to test, where to click, expected and incorrect results, or a human path.\"",
   "positive": [
     "run check skill",
     "invoke /check command",
