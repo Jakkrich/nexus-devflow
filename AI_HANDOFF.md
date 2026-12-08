@@ -14,7 +14,7 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 | Field | Value |
 |---|---|
 | Repository / Owner | `Jakkrich/nexus-devflow` (active branch `main`) |
-| Last known commit | `b7c7af6` (`main`, `v3.2.0` released; uncommitted `--all` / `--merge` split pending review) |
+| Last known commit | `820b8c5` (`main`, `v3.2.1` release prep; evidence/gate honesty fixes merged) |
 | Runtime / Stack | TypeScript + Node.js `>=18.17` + ESM CLI (`@jakkrichm/create-nexus-devflow`, `nexus-devflow`) + Markdown adapter skills |
 | Build command | `npm run sync:adapters && npm --prefix packages/create-nexus-devflow run prepack` |
 | Test / Verify command | `npm run check && npm run check:static && npm run check:budgets && npm run validate:docs && npm test && npm run verify:update-resilience && npm run test:browser && npm run check:release` |

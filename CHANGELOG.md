@@ -5,6 +5,27 @@ All notable changes to **Nexus-DevFlow** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.2.1] - 2026-12-08
+
+### Fixed
+- **Evidence Packets survive a clone**: `devflow/reports/.gitignore` was a bare `*`, so the packet the delivery gate requires was ignored and never reached a fresh clone. The generated ignore file now keeps `evidence.json` while every other report artifact stays out.
+- **Quality gate no longer calls a dirty tree clean**: `check-gate` now reads the working tree and reports uncommitted files instead of printing "Workspace is clean with 0 blockers" while edits were pending. The gate also reads Git fresh rather than from the 2 second status cache.
+- **`complete archive` respects the checklist**: a living spec with open `- [ ]` steps is refused with `incomplete_checklist`, matching what the gate already blocked. Nested checklists whose children are all ticked now count as done.
+- **`idea add` is a real command again**: it was swallowed as an AI-skill name and exited with a note, so the CLI could never create an idea.
+- **`update` no longer claims to check for updates**: the spinner said "Checking for DevFlow updates..." although the command only compares the local template with the project on disk.
+- **Config docs match the validator**: `execution.tier` no longer advertises `manual`, and `delivery.gate` documents all four accepted values. A JSON Schema for `devflow/config.json` is now published at `schemas/config.schema.json`, so the documented `$schema` URL resolves.
+
+### Tests
+- Restored 12 tests in `status.test.ts` that never ran: `parseArgs(["idea", "add", ...])` called `process.exit(0)` and killed the file after three tests.
+- Schema/docs parity now checks every enum in the published schema against the union type that governs it, with guards for an unmapped or removed enum.
+
+### Migration & Upgrade
+- No breaking changes to existing `.agents/skills/`, `.claude/skills/`, or `devflow/` project layouts.
+- Run `npx nexus-devflow update --dry-run` followed by `npx nexus-devflow update` to refresh framework files.
+
+### Rollback Steps
+- Restore previous framework files from `devflow/.state/backups/` or pin `3.2.0` (`npx @jakkrichm/create-nexus-devflow@3.2.0`).
+
 ## [3.2.0] - 2026-12-01
 
 ### Added
