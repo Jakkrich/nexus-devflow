@@ -147,6 +147,72 @@ export interface WorkEvidence {
   recordFaults: Array<{ blocker: string; path: string }>;
 }
 
+/**
+ * True when the repository already produced a run artifact: an archived run
+ * under `devflow/history/*` or a recorded Evidence Packet under
+ * `devflow/reports/*`. Such a repo has clearly been worked in, so telling the
+ * user to run `/onboard` first would contradict the archive sitting beside it.
+ */
+async function hasRunArtifacts(projectRoot: string): Promise<boolean> {
+  const resolvedRoot = path.resolve(projectRoot);
+
+  const hasHistoryEntry = async (): Promise<boolean> => {
+    const historyRoot = path.join(resolvedRoot, "devflow", "history");
+    let groups;
+    try {
+      groups = await fs.readdir(historyRoot, { withFileTypes: true });
+    } catch {
+      return false;
+    }
+    for (const group of groups) {
+      // The empty `features/`, `fixes/` and `rollbacks/` groups always exist, so
+      // only a real entry inside one counts as completed work.
+      if (!group.isDirectory() || group.isSymbolicLink()) continue;
+      if (group.name.toLowerCase() === "archive") continue;
+      try {
+        const entries = await fs.readdir(path.join(historyRoot, group.name), {
+          withFileTypes: true
+        });
+        const archived = entries.some(
+          (entry) =>
+            !entry.isSymbolicLink() &&
+            (entry.isDirectory() ||
+              (entry.isFile() &&
+                entry.name.endsWith(".md") &&
+                !/^(readme|history)\.md$/i.test(entry.name)))
+        );
+        if (archived) return true;
+      } catch {
+        // An unreadable group cannot prove anything.
+      }
+    }
+    return false;
+  };
+
+  const hasEvidencePacket = async (): Promise<boolean> => {
+    const reportsDir = path.join(resolvedRoot, "devflow", "reports");
+    let runs;
+    try {
+      runs = await fs.readdir(reportsDir, { withFileTypes: true });
+    } catch {
+      return false;
+    }
+    for (const run of runs) {
+      if (!run.isDirectory() || run.isSymbolicLink()) continue;
+      try {
+        const stats = await fs.lstat(path.join(reportsDir, run.name, "evidence.json"));
+        if (stats.isFile() && !stats.isSymbolicLink()) return true;
+      } catch {
+        // A run directory with no packet is not proof of completed work.
+      }
+    }
+    return false;
+  };
+
+  const [history, packet] = await Promise.all([hasHistoryEntry(), hasEvidencePacket()]);
+  return history || packet;
+}
+
 export interface ProjectStatusEngineOptions {
   readGitStatus?: (projectRoot: string) => Promise<GitStatusSummary>;
   /**
@@ -222,7 +288,10 @@ export class ProjectStatusEngine {
   let onboardingRequired = false;
   try {
     const agentsContent = await fs.readFile(path.join(metadata.project.root, "AGENTS.md"), "utf8");
-    onboardingRequired = agentsContent.includes("<!-- devflow:onboarding-required -->");
+    const markerPresent = agentsContent.includes("<!-- devflow:onboarding-required -->");
+    // Work that already produced an archive or an Evidence Packet proves the
+    // repository is in use, so /onboard is no longer the honest next step.
+    onboardingRequired = markerPresent && !(await hasRunArtifacts(metadata.project.root));
   } catch {}
 
   const evidence = classifyWorkEvidence(currentWork, findings, review, stageMarkdown);

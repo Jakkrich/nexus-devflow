@@ -703,3 +703,75 @@ test("readProjectStatus handles Multi-Run slug fallback, ignores AC checkboxes, 
     await fs.rm(tempDir, { recursive: true, force: true });
   }
 });
+
+test("an un-onboarded repo that already archived a run or recorded a packet is not sent to /onboard", async () => {
+  const historyDir = await fs.mkdtemp(path.join(os.tmpdir(), "nexus-test-status-onboard-history-"));
+  const packetDir = await fs.mkdtemp(path.join(os.tmpdir(), "nexus-test-status-onboard-packet-"));
+  const emptyDir = await fs.mkdtemp(path.join(os.tmpdir(), "nexus-test-status-onboard-empty-"));
+  try {
+    // 1. Marker still present, but a feature was already archived.
+    await fs.mkdir(path.join(historyDir, "devflow", "context"), { recursive: true });
+    await fs.mkdir(path.join(historyDir, ".agents", "skills"), { recursive: true });
+    await fs.mkdir(path.join(historyDir, "devflow", "history", "features"), { recursive: true });
+    await fs.writeFile(
+      path.join(historyDir, "AGENTS.md"),
+      "# Project\n\n<!-- devflow:onboarding-required -->\n",
+      "utf8"
+    );
+    await fs.writeFile(
+      path.join(historyDir, "devflow", "history", "features", "001-greet-function.md"),
+      "# Feature: 001-greet-function\n**Status:** archived\n",
+      "utf8"
+    );
+
+    const historyStatus = await readProjectStatus(historyDir);
+    assert.equal(historyStatus.currentWork.state, "idle");
+    assert.notEqual(
+      historyStatus.nextAction.command,
+      "/onboard",
+      "an archived run must not leave /onboard as the first next action"
+    );
+
+    // 2. Marker still present, but an Evidence Packet was recorded.
+    await fs.mkdir(path.join(packetDir, "devflow", "context"), { recursive: true });
+    await fs.mkdir(path.join(packetDir, ".agents", "skills"), { recursive: true });
+    await fs.mkdir(path.join(packetDir, "devflow", "reports", "001-greet-function"), {
+      recursive: true
+    });
+    await fs.writeFile(
+      path.join(packetDir, "AGENTS.md"),
+      "# Project\n\n<!-- devflow:onboarding-required -->\n",
+      "utf8"
+    );
+    await fs.writeFile(
+      path.join(packetDir, "devflow", "reports", "001-greet-function", "evidence.json"),
+      JSON.stringify({ commit: "abc", checks: [] }),
+      "utf8"
+    );
+
+    const packetStatus = await readProjectStatus(packetDir);
+    assert.notEqual(
+      packetStatus.nextAction.command,
+      "/onboard",
+      "a recorded Evidence Packet must not leave /onboard as the first next action"
+    );
+
+    // 3. Marker present and no run artifacts at all still routes to /onboard.
+    await fs.mkdir(path.join(emptyDir, "devflow", "context"), { recursive: true });
+    await fs.mkdir(path.join(emptyDir, ".agents", "skills"), { recursive: true });
+    await fs.mkdir(path.join(emptyDir, "devflow", "history", "features"), { recursive: true });
+    await fs.mkdir(path.join(emptyDir, "devflow", "reports"), { recursive: true });
+    await fs.writeFile(
+      path.join(emptyDir, "AGENTS.md"),
+      "# Project\n\n<!-- devflow:onboarding-required -->\n",
+      "utf8"
+    );
+
+    const emptyStatus = await readProjectStatus(emptyDir);
+    assert.equal(emptyStatus.nextAction.command, "/onboard");
+  } finally {
+    await fs.rm(historyDir, { recursive: true, force: true });
+    await fs.rm(packetDir, { recursive: true, force: true });
+    await fs.rm(emptyDir, { recursive: true, force: true });
+  }
+});
