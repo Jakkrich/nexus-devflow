@@ -8,7 +8,6 @@ import { promisify } from "node:util";
 import { GatekeeperEngine } from "../lib/gatekeeper-engine.js";
 import { prepareCompletionArchive } from "../lib/completion-archive.js";
 import { parseChecklistSteps } from "../lib/branch-context.js";
-import { clearGitStatusCache } from "../lib/git-status.js";
 
 const exec = promisify(execFile);
 
