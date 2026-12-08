@@ -222,10 +222,34 @@ test("131a autonomous feature-branch policies are present across feature, implem
 });
 
 test("131b devflow-mode, devflow-help, bundled playbooks, and adapter contracts", () => {
-  for (const name of ["feature.md", "bug-fix.md", "refactor.md", "discovery.md", "autonomous-queue.md"]) {
+  for (const name of ["feature.md", "bug-fix.md", "refactor.md", "discovery.md", "autonomous-queue.md", "visual-parity.md", "perf-issue.md"]) {
     const pbPath = path.join(agentsSkillsRoot, "devflow-mode", "playbooks", name);
     assert.equal(fs.existsSync(pbPath), true, `Missing bundled playbook: ${name}`);
   }
+
+  // The router table must offer every bundled playbook, so a new one is reachable.
+  const devflowModeSkill = fs.readFileSync(path.join(agentsSkillsRoot, "devflow-mode", "SKILL.md"), "utf8");
+  const routeRows = devflowModeSkill.split("\n").filter((line) => /^\|\s*[^|]+\|\s*`playbooks\/[a-z-]+\.md`/.test(line));
+  assert.equal(routeRows.length, 7, `Expected 7 playbook rows in the Step 2 table, found ${routeRows.length}`);
+  for (const name of ["visual-parity.md", "perf-issue.md"]) {
+    assert.match(devflowModeSkill, new RegExp(`\\\`playbooks/${name.replace(".", "\\.")}\\\``), `Step 2 table is missing ${name}`);
+  }
+
+  // Visual/perf playbooks must carry their blocking prerequisites and banned phrasings.
+  const banned = /driver skill|benchmark-checklist|sequence-verifiable-units|architect|Opening a PR|\/deslop|gh pr|babysit/i;
+  for (const name of ["visual-parity.md", "perf-issue.md"]) {
+    const body = fs.readFileSync(path.join(agentsSkillsRoot, "devflow-mode", "playbooks", name), "utf8");
+    assert.doesNotMatch(body, banned, `${name} still contains a banned phrase`);
+  }
+  const visual = fs.readFileSync(path.join(agentsSkillsRoot, "devflow-mode", "playbooks", "visual-parity.md"), "utf8");
+  assert.match(visual, /npm run test:browser/);
+  assert.match(visual, /playwright\.config\.ts/);
+  assert.match(visual, /blocking prerequisite/i);
+  assert.match(visual, /devflow\/reports\/\{run-id\}\/visual-parity\//);
+  const perf = fs.readFileSync(path.join(agentsSkillsRoot, "devflow-mode", "playbooks", "perf-issue.md"), "utf8");
+  assert.match(perf, /devflow\/reports\/\{run-id\}\/perf\//);
+  assert.match(perf, /TDD-Red/);
+  assert.match(perf, /not possible/i);
 
   const adaptersRef = fs.readFileSync(
     path.join(agentsSkillsRoot, "devflow-mode", "reference", "platform-adapters.md"),

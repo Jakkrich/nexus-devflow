@@ -1,6 +1,6 @@
 ---
 name: devflow-mode
-description: "[devflow] Autonomous Coordinator mode, playbook router (feature, bug-fix, refactor, discovery), isolated subagent orchestration, and continuous build-plan queue (--all / --max / --merge). Use for /devflow-mode (legacy aliases: /autopilot, /continuous)."
+description: "[devflow] Autonomous Coordinator mode, playbook router (feature, bug-fix, refactor, discovery, visual-parity, perf-issue), isolated subagent orchestration, and continuous build-plan queue (--all / --max / --merge). Use for /devflow-mode (legacy aliases: /autopilot, /continuous)."
 argument-hint: "[<task | build-plan-id | resume | fix \"...\">] [--all] [--max <N>] [--merge]"
 ---
 
@@ -52,6 +52,8 @@ Pick one playbook from `playbooks/` and copy its numbered steps into your task c
 | Structural cleanup / debt | `playbooks/refactor.md` | Behavior-preserving code deepening or dead-code deletion |
 | Architecture / pre-flight exploration | `playbooks/discovery.md` | Broad trade-offs, ADRs, glossary alignment (read-only/docs) |
 | Continuous build-plan queue | `playbooks/autonomous-queue.md` | Invoked with `--all`, `--max <N>`, `--merge` (or legacy `/autopilot --all`, `/continuous`) |
+| UI parity / pixel difference | `playbooks/visual-parity.md` | Matching a reference surface; the baseline diff must reach zero, not "looks close" |
+| Performance regression / slow path | `playbooks/perf-issue.md` | A measured slow path needing a numeric before/after delta, cheapest fix first |
 
 If `devflow/playbooks/*.md`, `.agents/playbooks/*.md`, or `~/.agents/playbooks/*.md` extends any bundled playbook with `extends:`, run `node .agents/skills/devflow-mode/scripts/check-playbooks.mjs` first (prefer `devflow/playbooks/` for project extensions, or prefix `devflow:` / `namespace: devflow` inside shared `.agents/playbooks/`), report any broken anchor, and apply valid `**After**` / `**Before**` / `**Replace**` / `**In**` adjustments.
 
