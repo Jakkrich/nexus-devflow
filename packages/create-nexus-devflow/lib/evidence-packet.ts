@@ -304,3 +304,201 @@ function emptyEvidence(
     warnings
   };
 }
+
+export interface CommitCheckRecord {
+  command: string;
+  outcome: "pass" | "fail" | "incomplete";
+  criteria: string[];
+  artifactPaths: string[];
+}
+
+export interface CommitEvidencePacket {
+  commit: string;
+  hasUncommittedChanges: boolean;
+  /**
+   * Hash of the verification-relevant working tree content at record time.
+   * Lets a packet recorded on a dirty tree (or before the `/check` bookkeeping
+   * commit) still be reused once the content is unchanged, instead of being
+   * blocked forever by a stored `hasUncommittedChanges: true`.
+   */
+  contentFingerprint?: string | null;
+  checks: CommitCheckRecord[];
+}
+
+export interface EvidenceReuseRequirement {
+  currentCommit: string;
+  hasUncommittedChanges: boolean;
+  requiredCommand: string;
+  requiredCriteria?: string[];
+  /** Fingerprint of the current verification-relevant content, when computable. */
+  currentContentFingerprint?: string | null;
+}
+
+export interface EvidenceReuseDecision {
+  reusable: boolean;
+  reason: string;
+  legacyReadable: boolean;
+  matchingCheck: CommitCheckRecord | null;
+  missingCriteria: string[];
+  missingArtifacts: string[];
+}
+
+/**
+ * Evaluates whether a single per-commit Evidence Packet record can be reused
+ * for a downstream gate without re-running the check.
+ * Automated check reuse never substitutes for an independent reviewer receipt.
+ */
+export async function evaluateCommitEvidenceReuse(
+  projectRoot: string,
+  packet: Partial<CommitEvidencePacket> | null | undefined,
+  req: EvidenceReuseRequirement
+): Promise<EvidenceReuseDecision> {
+  const requiredCriteria = req.requiredCriteria ?? [];
+  if (!packet || typeof packet.commit !== "string" || !packet.commit.trim() || !Array.isArray(packet.checks)) {
+    return {
+      reusable: false,
+      reason: "missing_or_legacy_metadata",
+      legacyReadable: Boolean(packet),
+      matchingCheck: null,
+      missingCriteria: requiredCriteria,
+      missingArtifacts: []
+    };
+  }
+
+  const fingerprintMatches =
+    typeof packet.contentFingerprint === "string" &&
+    packet.contentFingerprint.length > 0 &&
+    typeof req.currentContentFingerprint === "string" &&
+    req.currentContentFingerprint.length > 0 &&
+    packet.contentFingerprint === req.currentContentFingerprint;
+
+  // A dirty tree *right now* always blocks: something changed after verification.
+  // The stored flag is different — it only recorded that the tree was dirty when
+  // the gate ran, so an unchanged fingerprint proves the checked content landed.
+  if (req.hasUncommittedChanges) {
+    return {
+      reusable: false,
+      reason: "uncommitted_changes_present",
+      legacyReadable: true,
+      matchingCheck: null,
+      missingCriteria: [],
+      missingArtifacts: []
+    };
+  }
+
+  if (packet.hasUncommittedChanges && !fingerprintMatches) {
+    return {
+      reusable: false,
+      reason: "recorded_with_uncommitted_changes",
+      legacyReadable: true,
+      matchingCheck: null,
+      missingCriteria: [],
+      missingArtifacts: []
+    };
+  }
+
+  if (packet.commit.trim() !== req.currentCommit.trim() && !fingerprintMatches) {
+    return {
+      reusable: false,
+      reason: "commit_mismatch",
+      legacyReadable: true,
+      matchingCheck: null,
+      missingCriteria: [],
+      missingArtifacts: []
+    };
+  }
+
+  const matchingCheck =
+    packet.checks.find(
+      (c) => typeof c?.command === "string" && c.command.trim() === req.requiredCommand.trim()
+    ) ?? null;
+
+  if (!matchingCheck) {
+    return {
+      reusable: false,
+      reason: "command_not_covered",
+      legacyReadable: true,
+      matchingCheck: null,
+      missingCriteria: requiredCriteria,
+      missingArtifacts: []
+    };
+  }
+
+  if (matchingCheck.outcome !== "pass") {
+    return {
+      reusable: false,
+      reason: "check_not_passed",
+      legacyReadable: true,
+      matchingCheck,
+      missingCriteria: [],
+      missingArtifacts: []
+    };
+  }
+
+  const covered = new Set(Array.isArray(matchingCheck.criteria) ? matchingCheck.criteria : []);
+  const missingCriteria = requiredCriteria.filter((c) => !covered.has(c));
+  if (missingCriteria.length > 0) {
+    return {
+      reusable: false,
+      reason: "criteria_not_covered",
+      legacyReadable: true,
+      matchingCheck,
+      missingCriteria,
+      missingArtifacts: []
+    };
+  }
+
+  const artifactPaths = Array.isArray(matchingCheck.artifactPaths) ? matchingCheck.artifactPaths : [];
+  if (artifactPaths.length === 0) {
+    return {
+      reusable: false,
+      reason: "artifact_missing",
+      legacyReadable: true,
+      matchingCheck,
+      missingCriteria: [],
+      missingArtifacts: ["(none recorded)"]
+    };
+  }
+
+  const resolvedRoot = path.resolve(projectRoot);
+  const missingArtifacts: string[] = [];
+  for (const relPath of artifactPaths) {
+    if (typeof relPath !== "string" || !relPath.trim() || path.isAbsolute(relPath)) {
+      missingArtifacts.push(String(relPath));
+      continue;
+    }
+    const absPath = path.resolve(resolvedRoot, relPath);
+    if (!absPath.startsWith(resolvedRoot + path.sep)) {
+      missingArtifacts.push(relPath);
+      continue;
+    }
+    try {
+      const stats = await fs.lstat(absPath);
+      if (stats.isSymbolicLink() || !stats.isFile() || stats.size <= 0) {
+        missingArtifacts.push(relPath);
+      }
+    } catch {
+      missingArtifacts.push(relPath);
+    }
+  }
+
+  if (missingArtifacts.length > 0) {
+    return {
+      reusable: false,
+      reason: "artifact_missing",
+      legacyReadable: true,
+      matchingCheck,
+      missingCriteria: [],
+      missingArtifacts
+    };
+  }
+
+  return {
+    reusable: true,
+    reason: "matched_clean_commit",
+    legacyReadable: true,
+    matchingCheck,
+    missingCriteria: [],
+    missingArtifacts: []
+  };
+}

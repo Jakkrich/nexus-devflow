@@ -65,6 +65,11 @@ import {
   renderStepHeader
 } from "../lib/ui.js";
 import {
+  formatCommitEvidenceHuman,
+  evaluateReuseForCommand,
+  recordCommitCheck
+} from "../lib/commit-evidence.js";
+import {
   ADAPTER_CLI_CHOICES,
   normalizeLogicalAdapter
 } from "../lib/adapters.js";
@@ -121,15 +126,20 @@ interface CliOptions {
   | "archive"
   | "check-gate"
   | "verify-layers"
+  | "evidence"
   | "hook"
   | "mcp"
   | "skill"
   | "skills";
-  subcommandAction?: "add" | "list" | "resolve" | "stats" | "install" | "uninstall" | "remove" | "sync" | "update" | "upgrade" | "restore" | "stamp" | "check" | "prepare" | "archive";
+  subcommandAction?: "add" | "list" | "resolve" | "stats" | "install" | "uninstall" | "remove" | "sync" | "update" | "upgrade" | "restore" | "stamp" | "check" | "prepare" | "archive" | "record" | "reuse";
   subcommandArg?: string;
   runId?: string;
   baseRef?: string;
   tryGuideFile?: string;
+  evidenceCommand?: string;
+  evidenceOutcome: "pass" | "fail" | "incomplete";
+  evidenceCriteria: string[];
+  evidenceArtifacts: string[];
   allowDefaultBranch: boolean;
   hookType?: GitHookType;
   ideaTitle?: string;
@@ -282,6 +292,73 @@ async function main(args: readonly string[] = process.argv.slice(2)): Promise<vo
     }
 
     if (!result.ok) {
+      process.exitCode = 1;
+    }
+    return;
+  }
+
+  if (options.command === "evidence") {
+    if (options.subcommandAction === "record") {
+      try {
+        const recorded = await recordCommitCheck(targetDir, {
+          command: options.evidenceCommand || "",
+          outcome: options.evidenceOutcome,
+          criteria: options.evidenceCriteria,
+          artifactPaths: options.evidenceArtifacts,
+          runId: options.runId
+        });
+
+        if (options.json) {
+          console.log(
+            JSON.stringify(
+              { ok: true, path: recorded.path, packet: recorded.packet, warnings: recorded.warnings },
+              null,
+              2
+            )
+          );
+        } else {
+          const style = createStyle(shouldUseColor());
+          console.log(`\n${style.green("✔")} ${style.bold("Evidence Packet updated")}`);
+          console.log(`  ${style.dim("Path:")} ${style.cyan(recorded.path ?? "(none)")}`);
+          console.log(`  ${style.dim("Commit:")} ${recorded.packet.commit}`);
+          console.log(`  ${style.dim("Checks:")} ${recorded.packet.checks.length}`);
+          for (const check of recorded.packet.checks) {
+            console.log(
+              `    - ${check.command} [${check.outcome}]` +
+                (check.criteria.length > 0 ? ` criteria: ${check.criteria.join(", ")}` : "")
+            );
+          }
+          for (const warning of recorded.warnings) {
+            console.log(`  ${style.yellow("⚠")} ${style.dim(warning)}`);
+          }
+        }
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (options.json) {
+          console.log(JSON.stringify({ ok: false, error: message }, null, 2));
+        } else {
+          const style = createStyle(shouldUseColor());
+          console.error(`${style.red("✖")} ${message}`);
+        }
+        process.exitCode = 1;
+      }
+      return;
+    }
+
+    // Default: reuse check
+    const report = await evaluateReuseForCommand(targetDir, {
+      command: options.evidenceCommand || "",
+      criteria: options.evidenceCriteria,
+      runId: options.runId
+    });
+
+    if (options.json) {
+      console.log(JSON.stringify(report, null, 2));
+    } else {
+      console.log(formatCommitEvidenceHuman(report));
+    }
+
+    if (!report.reusable) {
       process.exitCode = 1;
     }
     return;
@@ -715,6 +792,10 @@ function parseArgs(args: readonly string[]): CliOptions {
   let runId: string | undefined;
   let baseRef: string | undefined;
   let tryGuideFile: string | undefined;
+  let evidenceCommand: string | undefined;
+  let evidenceOutcome: "pass" | "fail" | "incomplete" = "pass";
+  const evidenceCriteria: string[] = [];
+  const evidenceArtifacts: string[] = [];
   let allowDefaultBranch = false;
 
   const positional: string[] = [];
@@ -815,6 +896,66 @@ function parseArgs(args: readonly string[]): CliOptions {
 
     if (arg.startsWith("--try-guide-file=")) {
       tryGuideFile = arg.slice("--try-guide-file=".length);
+      continue;
+    }
+
+    if (arg === "--command") {
+      const next = args[++i];
+      if (!next) throw new Error(`${arg} requires the exact check command string`);
+      evidenceCommand = next;
+      continue;
+    }
+
+    if (arg.startsWith("--command=")) {
+      evidenceCommand = arg.slice("--command=".length);
+      continue;
+    }
+
+    if (arg === "--outcome") {
+      const next = (args[++i] || "").toLowerCase();
+      if (next !== "pass" && next !== "fail" && next !== "incomplete") {
+        throw new Error(`--outcome must be pass, fail, or incomplete (got "${next}")`);
+      }
+      evidenceOutcome = next;
+      continue;
+    }
+
+    if (arg.startsWith("--outcome=")) {
+      const next = arg.slice("--outcome=".length).toLowerCase();
+      if (next !== "pass" && next !== "fail" && next !== "incomplete") {
+        throw new Error(`--outcome must be pass, fail, or incomplete (got "${next}")`);
+      }
+      evidenceOutcome = next;
+      continue;
+    }
+
+    if (arg === "--criteria") {
+      const next = args[++i];
+      if (!next) throw new Error(`${arg} requires a criterion or comma-separated criteria`);
+      evidenceCriteria.push(...next.split(",").map((c) => c.trim()).filter(Boolean));
+      continue;
+    }
+
+    if (arg.startsWith("--criteria=")) {
+      evidenceCriteria.push(
+        ...arg
+          .slice("--criteria=".length)
+          .split(",")
+          .map((c) => c.trim())
+          .filter(Boolean)
+      );
+      continue;
+    }
+
+    if (arg === "--artifact") {
+      const next = args[++i];
+      if (!next) throw new Error(`${arg} requires a proof file path`);
+      evidenceArtifacts.push(next);
+      continue;
+    }
+
+    if (arg.startsWith("--artifact=")) {
+      evidenceArtifacts.push(arg.slice("--artifact=".length));
       continue;
     }
 
@@ -1047,6 +1188,16 @@ function parseArgs(args: readonly string[]): CliOptions {
     } else if (first === "verify-layers") {
       command = "verify-layers";
       target = positional[1] || target || ".";
+    } else if (first === "evidence") {
+      command = "evidence";
+      const action = (positional[1] || "reuse").toLowerCase();
+      if (action !== "record" && action !== "reuse" && action !== "check") {
+        throw new Error(
+          `Unknown evidence action "${positional[1]}". Use \`evidence record\` or \`evidence reuse\` (alias: check).`
+        );
+      }
+      subcommandAction = action === "record" ? "record" : "reuse";
+      target = positional[2] || target || ".";
     } else if (first === "hook" || first === "hooks") {
       command = "hook";
       if (positional[1] === "uninstall") {
@@ -1226,6 +1377,10 @@ function parseArgs(args: readonly string[]): CliOptions {
     subcommandAction,
     subcommandArg,
     hookType,
+    evidenceCommand,
+    evidenceOutcome,
+    evidenceCriteria,
+    evidenceArtifacts,
     ideaTitle,
     findingStatus,
     findingSeverity,
@@ -1278,6 +1433,7 @@ ${style.bold("Quick Start & Everyday Commands:")}
 ${style.bold("Advanced, CI & AI Tooling Commands:")}
   ${style.brightCyan("check-gate")} [--strict] [--json]             CI/CD quality gate check (exits 0 or 1)
   ${style.brightCyan("verify-layers")} [target-dir] [--dry-run] [--json] 3-layer code check (lint -> tests -> TLA+/Lean)
+  ${style.brightCyan("evidence")} record|reuse [dir] [--command <cmd>] Per-commit Evidence Packet record / reuse check
   ${style.brightCyan("overview")} stamp|check [dir] [--dry-run]     Stamp devflow:source-hash or verify <20KB freshness
   ${style.brightCyan("complete")} prepare|archive [id] [dir]        Prepare completion metadata or write exclusive archive
   ${style.brightCyan("hook")} install|uninstall [pre-commit|pre-push]  Manage local Git gatekeeper hooks
@@ -1298,6 +1454,10 @@ ${style.bold("Common Options:")}
 
 ${style.bold("Command-Specific Options:")}
   ${style.cyan("--strict")}           Strict check-gate mode (fails unverified active runs)
+  ${style.cyan("--command <cmd>")}    Exact check command for evidence record/reuse (e.g. "npm test")
+  ${style.cyan("--outcome <state>")}  Evidence outcome: pass (default), fail, incomplete
+  ${style.cyan("--criteria <list>")}  Comma-separated done-when criteria covered by the check
+  ${style.cyan("--artifact <path>")}  Persisted proof file path (repeatable) for the Evidence Packet
   ${style.cyan("--fix")}              Repair missing workspace files (doctor)
   ${style.cyan("--title <text>")}     Custom title for idea add
   ${style.cyan("--severity, -s")}     Finding severity: P0, P1, P2, P3 (default: P2)

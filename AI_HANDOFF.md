@@ -1,4 +1,4 @@
-# AI_HANDOFF — `Jakkrich/nexus-devflow`
+﻿# AI_HANDOFF — `Jakkrich/nexus-devflow`
 
 Project governance, live engineering handbook, and cross-provider agent handoff hub for **Nexus-DevFlow** (`main` & active development branches).
 Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/history/HISTORY.md). Repository rules, active locks, architecture notes, known pitfalls, and recent cross-provider change logs live in §0–§6 below.
@@ -14,7 +14,7 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 | Field | Value |
 |---|---|
 | Repository / Owner | `Jakkrich/nexus-devflow` (active branch `main`) |
-| Last known commit | `c005be3` (`main`, preparing `v3.2.0` with `grok` + `cursor` alias adapter support) |
+| Last known commit | `b7c7af6` (`main`, `v3.2.0` released; uncommitted `--all` / `--merge` split pending review) |
 | Runtime / Stack | TypeScript + Node.js `>=18.17` + ESM CLI (`@jakkrichm/create-nexus-devflow`, `nexus-devflow`) + Markdown adapter skills |
 | Build command | `npm run sync:adapters && npm --prefix packages/create-nexus-devflow run prepack` |
 | Test / Verify command | `npm run check && npm run check:static && npm run check:budgets && npm run validate:docs && npm test && npm run verify:update-resilience && npm run test:browser && npm run check:release` |
@@ -62,6 +62,12 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 ---
 
 ## 6. Recent Handoffs / Change Log (newest at top)
+
+### 2026-12-07 · ENGINEERING · Single Evidence Packet per commit shared by `/check` and `/complete` (`main`, uncommitted)
+- **What:** Added `packages/create-nexus-devflow/lib/commit-evidence.ts` (read/record/reuse of one `devflow/reports/{run-id}/evidence.json` keyed by `commit`, with `criteria`, exact `command`, `outcome`, and existing `artifactPaths`) plus a real CLI surface `npx nexus-devflow evidence record|reuse` (`--command`, `--outcome`, `--criteria`, `--artifact`, `--run-id`, `--json`; `reuse` exits 0 only when the passing result may be reused, 1 otherwise) wired in `packages/create-nexus-devflow/bin/create-nexus-devflow.ts` (command union, parser, help). `.agents/skills/{check/reference/verify.md,complete/SKILL.md}` + `.claude` mirrors now name that command instead of prose-only advice; `scripts/data/cli-pages.ts` (+ regenerated `docs/`) documents it. Tests: restored the three `inspectRunEvidence`/`inspectVerifyDriverSkill` tests that were removed by the previous task, added 7 packet/reuse tests in `test/evidence-packet.test.ts`, a `parseArgs` dispatch test in `test/check-pipeline.test.ts`, and `/check`–`/complete` wiring guards in `scripts/test/skill-hygiene.test.ts`.
+- **Why:** `/check` and `/complete` had no shared artifact to reuse, so a clean commit re-ran the same gate and copied a second report; agents could also claim readiness off a stale or metadata-free report.
+- **Verification:** `npm run check`, `npm run check:static`, `npm run check:budgets`, `npm run validate:docs`, `npm test` (77/77), `npm --prefix packages/create-nexus-devflow test` (229/229), `npm run test:package` — all pass on `b7c7af6` + working tree. Behaviour proven out-of-repo (`D:\devtools\devflow-probe\single-evidence-proof.mjs`) against the built CLI: 15/15 invariants (no-packet, one-file packet, same-commit reuse, command mismatch, uncovered criteria, commit change, artifact missing, dirty tree, record-does-not-self-invalidate, failed check, legacy `evidence.md` readable-but-not-reusable, unsafe run ID, reviewer gate untouched).
+- **Pending / Notes for next agent:** Not committed/merged/pushed (authorization covered edits + out-of-repo proof only). Real Codex/Claude `/check`→`/complete` sessions were **not** run: Codex is at its usage limit and the Claude CLI proxy (`localhost:8082`) is down, so the behaviour was proven through the CLI that both adapters call. `devflow/reports/` is an active run directory in some repos, so the "clean commit" check deliberately ignores edits under it.
 
 ### 2026-12-01 · Antigravity · First-Class Grok Build (`grok`) Adapter & `cursor` Alias (`main`)
 - **What:** Added [packages/create-nexus-devflow/lib/adapters.ts](packages/create-nexus-devflow/lib/adapters.ts) as the single adapter registry (`VALID_ADAPTERS`, `ADAPTER_ALIASES`, `ADAPTER_CLI_CHOICES`, `ADAPTER_SKILLS_PATHS`, `MANAGED_ADAPTER_ROOTS`, `normalizeLogicalAdapter`, `resolveAdapterList`) supporting `grok` with `cursor` normalized as an alias to `grok` over `.agents/skills/` + `AGENTS.md`; wired `update.ts`, `project-metadata.ts`, `review.ts`, `doctor.ts`, `bin/create-nexus-devflow.ts` (`--grok`, `--cursor`, `--adapter grok|cursor`), `scripts/scaffold-sandbox.ts`, and `scripts/e2e/harness.ts` (`AGENT_ADAPTERS.grok`); added/updated unit tests in `adapters.test.ts`, `update.test.ts`, `project-metadata.test.ts`, `review.test.ts`, `scaffold-sandbox.test.ts`, and `e2e-harness.test.ts`; updated `AGENTS.md`, `devflow/workflow.md`, skill references (`audit`, `devflow-help`), READMEs, `scripts/data/*`, and regenerated `docs/` (`sync:adapters` + `build:docs`).
