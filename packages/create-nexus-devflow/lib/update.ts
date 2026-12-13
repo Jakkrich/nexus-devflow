@@ -9,6 +9,7 @@ import {
   type ValidAdapter
 } from "./adapters.js";
 import { type DevFlowRole, getSkillsForRole } from "./skill-manager.js";
+import { REPORTS_GITIGNORE_CONTENTS } from "./commit-evidence.js";
 
 export const CONTROL_DIR = ".nexus";
 export const MANIFEST_PATH = `${CONTROL_DIR}/nexus-devflow.json`;
@@ -191,6 +192,13 @@ async function collectSourceFiles(
 
     if (!stats.isFile()) {
       throw new Error(`Managed template path is not a regular file: ${relativePath}`);
+    }
+
+    // npm renames packaged `.gitignore` files to `.npmignore` on install;
+    // restoreReportsIgnoreFiles materializes the real `.gitignore` instead of
+    // copying or tracking npm's artefact (which could also overwrite a user's).
+    if (relativePath === "devflow/reports/.npmignore") {
+      return;
     }
 
     files.set(relativePath, {
@@ -571,11 +579,60 @@ export async function applyPreparedUpdate(
     await fs.rm(stagingDir, { recursive: true, force: true });
   }
 
+  await restoreReportsIgnoreFiles(prepared.targetDir);
+
   return {
     appliedCount,
     removedCount,
     backupDir
   };
+}
+
+/**
+ * Puts the reports ignore rules back after npm has been through the template.
+ *
+ * npm renames a packaged `.gitignore` to `.npmignore` on install, so a project
+ * scaffolded from a published package ends up with `devflow/reports/.npmignore`
+ * and no rules at all: `git check-ignore devflow/reports/build.log` then reports
+ * the file as trackable, and run noise reaches the first commit. The rules are
+ * written here rather than shipped as a file, so the installer layout is what
+ * npm actually delivers.
+ */
+async function restoreReportsIgnoreFiles(targetDir: string): Promise<void> {
+  const reportsDir = path.join(targetDir, "devflow", "reports");
+  try {
+    const stats = await fs.lstat(reportsDir);
+    if (!stats.isDirectory() || stats.isSymbolicLink()) return;
+  } catch {
+    return;
+  }
+
+  const gitignorePath = path.join(reportsDir, ".gitignore");
+  const npmignorePath = path.join(reportsDir, ".npmignore");
+
+  // npm's rename artefact is only removed when we are the ones who will replace
+  // it; a project that deliberately authored `.npmignore` keeps it.
+  const npmignoreIsOurArtefact = await fs
+    .readFile(npmignorePath, "utf8")
+    .then((body) => body.includes("!**/artifacts/**") || body.includes("!**/evidence.json"))
+    .catch(() => false);
+
+  try {
+    await fs.writeFile(gitignorePath, REPORTS_GITIGNORE_CONTENTS, { encoding: "utf8", flag: "wx" });
+  } catch (error: unknown) {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+  }
+
+  if (npmignoreIsOurArtefact) {
+    await fs.rm(npmignorePath, { force: true });
+  }
+
+  const gitkeepPath = path.join(reportsDir, ".gitkeep");
+  try {
+    await fs.writeFile(gitkeepPath, "", { encoding: "utf8", flag: "wx" });
+  } catch (error: unknown) {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+  }
 }
 
 export async function cleanEmptyParentDirectories(targetDir: string, filePath: string): Promise<void> {
