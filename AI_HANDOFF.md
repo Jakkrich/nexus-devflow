@@ -14,7 +14,7 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 | Field | Value |
 |---|---|
 | Repository / Owner | `Jakkrich/nexus-devflow` (active branch `main`) |
-| Last known commit | `820b8c5` (`main`, `v3.2.1` release prep; evidence/gate honesty fixes merged) |
+| Last known commit | `cb5c586` (`main`, merged `DEVFLOW-NPM-RENAMES-GITIGNORE` & cleaned up 27 linked worktrees) |
 | Runtime / Stack | TypeScript + Node.js `>=18.17` + ESM CLI (`@jakkrichm/create-nexus-devflow`, `nexus-devflow`) + Markdown adapter skills |
 | Build command | `npm run sync:adapters && npm --prefix packages/create-nexus-devflow run prepack` |
 | Test / Verify command | `npm run check && npm run check:static && npm run check:budgets && npm run validate:docs && npm test && npm run verify:update-resilience && npm run test:browser && npm run check:release` |
@@ -62,6 +62,12 @@ Released delivery history lives in [`devflow/history/HISTORY.md`](./devflow/hist
 ---
 
 ## 6. Recent Handoffs / Change Log (newest at top)
+
+### 2026-12-13 · Antigravity · Worktree Cleanup & `DEVFLOW-NPM-RENAMES-GITIGNORE` Merge (`main`, `cb5c586`)
+- **What:** Audited all 28 linked worktrees and leftover folders in `D:/devtools/nexus-devflow-wt/`. Safely unlinked `node_modules` NTFS junctions and removed 22 already-merged worktrees (21 strict `main` ancestors + `DEVFLOW-STATUS-ONBOARD-STALE` equivalent to `787fd27`), 5 superseded/scratch worktrees (`DEVFLOW-CONFIG-DOCS-MISMATCH`, `DEVFLOW-CONTRIB-PREPARE-TEMPLATE-NOTE`, `DEVFLOW-EVIDENCE-ARTIFACT-ABSPATH`, `DEVFLOW-FIX-B-EVIDENCE-PACKET`, and `feat/grok-build-adapter`), and 3 empty/junction-only leftover dirs (`INTEGRATION-CHECK`, `ORDER-CHECK`, `VERIFY-COVERAGE`), leaving unrelated `E:/Godot/duelyst` worktrees (`STEP7-*`) untouched. Fixed `packages/create-nexus-devflow/test/reports-install-npmignore.test.ts` (object parameter signature for `prepareUpdate` + self-contained npm-style fixture independent of transient `template/`), skipped `devflow/reports/.npmignore` in `collectSourceFiles` (`packages/create-nexus-devflow/lib/update.ts`) so npm's rename artefact never overwrites a user-authored `.npmignore` or enters `managedFiles`, committed `1600a76`, merged `--no-ff` into `main` (`cb5c586`), and removed `DEVFLOW-NPM-RENAMES-GITIGNORE`.
+- **Why:** Reconcile lingering worktrees into `main` without losing unfinished npm `.npmignore` restoration work or touching `main/node_modules` via junctions.
+- **Verification:** `npm run check`, `npm run check:static`, `npm test` (`297/297` package + `6/6` overview + `12/12` sandbox + `7/7` run-state + `81/81` tooling), and `npm run verify:update-resilience` passed in worktree before merge; re-verifying on `main`.
+- **Pending / Notes for next agent:** `git worktree list` now has only `main` (`D:/devtools/nexus-devflow`); no active lock.
 
 ### 2026-12-07 · ENGINEERING · Single Evidence Packet per commit shared by `/check` and `/complete` (`main`, uncommitted)
 - **What:** Added `packages/create-nexus-devflow/lib/commit-evidence.ts` (read/record/reuse of one `devflow/reports/{run-id}/evidence.json` keyed by `commit`, with `criteria`, exact `command`, `outcome`, and existing `artifactPaths`) plus a real CLI surface `npx nexus-devflow evidence record|reuse` (`--command`, `--outcome`, `--criteria`, `--artifact`, `--run-id`, `--json`; `reuse` exits 0 only when the passing result may be reused, 1 otherwise) wired in `packages/create-nexus-devflow/bin/create-nexus-devflow.ts` (command union, parser, help). `.agents/skills/{check/reference/verify.md,complete/SKILL.md}` + `.claude` mirrors now name that command instead of prose-only advice; `scripts/data/cli-pages.ts` (+ regenerated `docs/`) documents it. Tests: restored the three `inspectRunEvidence`/`inspectVerifyDriverSkill` tests that were removed by the previous task, added 7 packet/reuse tests in `test/evidence-packet.test.ts`, a `parseArgs` dispatch test in `test/check-pipeline.test.ts`, and `/check`–`/complete` wiring guards in `scripts/test/skill-hygiene.test.ts`.
