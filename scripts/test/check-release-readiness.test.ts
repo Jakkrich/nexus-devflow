@@ -112,6 +112,8 @@ function buildValidTarballFiles(): { createFiles: string[]; wrapperFiles: string
     "template/devflow/project-plan.md",
     "template/devflow/build-plan.md",
     "template/devflow/context/project-overview.md",
+    "template/devflow/reports/.gitignore",
+    "template/devflow/reports/.gitkeep",
     ...coreSkills.flatMap((s) => [
       `template/.agents/skills/${s}/SKILL.md`,
       `template/.claude/skills/${s}/SKILL.md`
@@ -172,7 +174,8 @@ test("evaluateReleaseReadiness rejects version mismatches, missing CHANGELOG/rol
         "template/formal/RunStateAllocation.tla",
         "template/.agents/skills/publish-devflow/SKILL.md",
         "template/.agents/skills/archify/SKILL.md",
-        "template/devflow/context/125-production-release-readiness/spec.md"
+        "template/devflow/context/125-production-release-readiness/spec.md",
+        "template/devflow/reports/001-demo/evidence.json"
       ],
       wrapperFiles: [...validPack.wrapperFiles, ".env.local"]
     };
@@ -185,6 +188,7 @@ test("evaluateReleaseReadiness rejects version mismatches, missing CHANGELOG/rol
     const tarballCheck = badReport.checks.find((c) => c.id === "tarball_hygiene");
     assert.equal(tarballCheck?.ok, false);
     assert.match(tarballCheck?.message ?? "", /archify/);
+    assert.match(tarballCheck?.message ?? "", /evidence\.json/);
     assert.match(tarballCheck?.message ?? "", /nexus-devflow\/\.env\.local/);
 
     // 3. F-05 regression: missing CHANGELOG.md must fail cleanly

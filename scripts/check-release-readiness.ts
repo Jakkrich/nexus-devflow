@@ -58,7 +58,7 @@ const FORBIDDEN_TARBALL_PATTERNS: readonly RegExp[] = [
   /(^|\/)evals\//,
   /(^|\/)prototypes\//,
   /(^|\/)devflow\/\.state\//,
-  /(^|\/)devflow\/reports\//,
+  /(^|\/)devflow\/reports\/(?!\.gitignore$|\.gitkeep$).+/,
   /(^|\/)devflow\/research\//,
   /(^|\/)devflow\/scratch\//,
   /(^|\/)devflow\/analysis\//,
