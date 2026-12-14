@@ -5,6 +5,18 @@ All notable changes to **Nexus-DevFlow** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.2.4] - 2026-12-14
+
+### Fixed
+- **Restore `devflow/reports/.gitignore` when installed via npm**: npm renames a packaged `.gitignore` to `.npmignore` on install, so projects initialized or updated from the published package ended up with `devflow/reports/.npmignore` and no ignore rules for run logs. `applyPreparedUpdate` now skips copying `devflow/reports/.npmignore` as a managed template file (so a project-authored `.npmignore` is never overwritten or tracked in `.nexus/nexus-devflow.json`), materializes the real `devflow/reports/.gitignore` and `.gitkeep`, and removes npm's renamed `.npmignore` artefact only when it matches DevFlow's shipped rules.
+
+### Tests
+- Added `packages/create-nexus-devflow/test/reports-install-npmignore.test.ts` covering both npm-installed package layouts (`.gitignore` restored, artefact `.npmignore` removed, `build.log` ignored, `evidence.json` trackable) and preservation of a user-authored `devflow/reports/.npmignore`.
+
+### Migration & Rollback
+- **Migration**: Safe drop-in patch over `3.2.3`. Run `npx nexus-devflow update` (or `npx nexus-devflow update --dry-run` first) to ensure `devflow/reports/.gitignore` is restored in existing projects without overwriting custom `devflow/reports/.npmignore` files.
+- **Rollback**: If reverting to `3.2.3`, run `npm install @jakkrichm/create-nexus-devflow@3.2.3` (or `git revert` the release commit) and verify `devflow/reports/.gitignore` remains intact.
+
 ## [3.2.3] - 2026-12-08
 
 ### Changed
